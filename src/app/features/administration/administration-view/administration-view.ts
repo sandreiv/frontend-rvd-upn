@@ -61,14 +61,29 @@ export class AdministrationView {
           path: 'tablas-basicas/novedades',
         },
         {
-      label: 'Estados',
-      icon: 'adjustmentsHorizontal',
-      path: 'estados',
+          label: 'Estados',
+          icon: 'adjustmentsHorizontal',
+          path: 'estados',
+        },
+        {
+          label: 'Perfiles',
+          icon: 'userCircle',
+          path: 'perfiles',
         },
         {
           label: 'Coordinaciones',
           icon: 'home',
           path: 'coordinaciones',
+        },
+        {
+          label: 'Vinculación actividades',
+          icon: 'academicCap',
+          path: 'vinculacion-actividades',
+        },
+        {
+          label: 'Tipos de documentos',
+          icon: 'file',
+          path: 'tipos-documentos',
         },
       ],
     },
