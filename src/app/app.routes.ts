@@ -28,7 +28,7 @@ export const routes: Routes = [
   {
     path: 'publico',
     component: AppLayout,
-    title: 'RVD UdeC',
+    title: 'RVD UPN',
     canActivate: [publicSessionGuard],
     canActivateChild: [publicSessionGuard],
     children: publicViewRoutes,
@@ -41,7 +41,7 @@ export const routes: Routes = [
   {
     path: 'rvd',
     component: AppLayout,
-    title: 'RVD UdeC',
+    title: 'RVD UPN',
     canActivate: [authGuard],
     canActivateChild: [menuGuard],
     children: [
