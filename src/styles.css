@@ -77,18 +77,18 @@ layer(base);
   --color-error-900: #7a271a;
   --color-error-950: #55160c;
 
-  --color-brand-25: #f0f7f3;
-  --color-brand-50: #e6f5eb;
-  --color-brand-100: #c2e5d7;
-  --color-brand-200: #9fd5c3;
-  --color-brand-300: #7cc5af;
-  --color-brand-400: #59b59b;
-  --color-brand-500: #007B3E;
-  --color-brand-600: #006835;
-  --color-brand-700: #00482B;
-  --color-brand-800: #003620;
-  --color-brand-900: #002415;
-  --color-brand-950: #00180c;
+  --color-brand-25: #f2f5ff;
+  --color-brand-50: #e6ebff;
+  --color-brand-100: #ccd6ff;
+  --color-brand-200: #99adff;
+  --color-brand-300: #6685ff;
+  --color-brand-400: #335cff;
+  --color-brand-500: #001c7c;
+  --color-brand-600: #001764;
+  --color-brand-700: #00124d;
+  --color-brand-800: #000d3b;
+  --color-brand-900: #000841;
+  --color-brand-950: #000529;
 
 
   --color-success-25: #f7fbf5;
@@ -270,9 +270,9 @@ layer(base);
     --sidebar-hover-bg: #f2f4f7;
     --sidebar-hover-fg: #333333;
     --sidebar-active-bg: #e6f5eb;
-    --sidebar-active-fg: #007b3e;
+    --sidebar-active-fg: #001c7c;
     --sidebar-icon: #4d4d4d;
-    --sidebar-icon-active: #007b3e;
+    --sidebar-icon-active: #001c7c;
     --sidebar-border: #e4e7ec;
 
     --app-scrollbar-thumb: color-mix(in srgb, var(--color-brand-500) 38%, transparent);
@@ -287,9 +287,9 @@ layer(base);
     --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
     --sidebar-hover-fg: #f9fafb;
     --sidebar-active-bg: rgba(0, 123, 62, 0.2);
-    --sidebar-active-fg: #59b59b;
+    --sidebar-active-fg: #66ccff;
     --sidebar-icon: #98a2b3;
-    --sidebar-icon-active: #59b59b;
+    --sidebar-icon-active: #66ccff;
     --sidebar-border: rgba(255, 255, 255, 0.12);
 
     --app-scrollbar-thumb: color-mix(in srgb, var(--color-brand-400) 42%, transparent);
@@ -1081,11 +1081,11 @@ pre[class*="language-"].line-numbers {
 
 :root {
   /* Centralized Institutional Brand Mapping */
-  --tp-brand-primary: var(--color-brand-500, #007B3E);
-  --tp-brand-primary-hover: var(--color-brand-600, #006835);
-  --tp-brand-subtle-bg: var(--color-brand-50, #e6f5eb);
-  --tp-brand-subtle-text: var(--color-brand-700, #00482B);
-  --tp-brand-light-border: var(--color-brand-200, #9fd5c3);
+  --tp-brand-primary: var(--color-brand-500, #001C7C);
+  --tp-brand-primary-hover: var(--color-brand-600, #001764);
+  --tp-brand-subtle-bg: var(--color-brand-50, #E6EBFF);
+  --tp-brand-subtle-text: var(--color-brand-700, #00124D);
+  --tp-brand-light-border: var(--color-brand-200, #99ADFF);
 
   --tp-z-backdrop: 99998;
   --tp-z-modal: 99999;
@@ -1116,10 +1116,10 @@ pre[class*="language-"].line-numbers {
 }
 
 .dark {
-  --tp-brand-primary: var(--color-brand-500, #007B3E);
-  --tp-brand-primary-hover: var(--color-brand-400, #59b59b);
-  --tp-brand-subtle-bg: rgba(0, 123, 62, 0.2);
-  --tp-brand-subtle-text: var(--color-brand-300, #7cc5af);
+  --tp-brand-primary: var(--color-brand-500, #001C7C);
+  --tp-brand-primary-hover: var(--color-brand-400, #335CFF);
+  --tp-brand-subtle-bg: rgba(0, 168, 230, 0.16);
+  --tp-brand-subtle-text: var(--color-brand-300, #66CCFF);
 }
 
 /* Backdrop (Transparent for Dropdown / Popup feel) */

@@ -13,7 +13,7 @@ export const environment = {
     sessionRequiredUrl: '/sesion-requerida',
   },
   sidebarTheme: {
-    color: '#00482B',
+    color: '#001C7C',
   },
   careerProfessor: {
     maxActivityHours: 40,

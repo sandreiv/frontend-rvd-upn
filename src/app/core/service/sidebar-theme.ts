@@ -42,7 +42,7 @@ export class SidebarTheme {
   ];
 
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {
-    this.presetColor = this.normalizeHex(this.config.sidebarTheme.color) ?? '#00482B';
+    this.presetColor = this.normalizeHex(this.config.sidebarTheme.color) ?? '#001C7C';
 
     this.applyCustomTheme(this.presetColor);
   }
