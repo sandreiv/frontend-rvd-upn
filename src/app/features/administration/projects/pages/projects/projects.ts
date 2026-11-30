@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { BreadcrumbTitle } from '../../../../../core/service/breadcrumb-title';
+import { Icon } from '../../../../../shared/ui/icon/icon';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
 import { Button } from '../../../../../shared/ui/button/button';
@@ -59,6 +60,7 @@ type DeleteTarget = 'project' | 'person' | 'student';
     ProjectStudentForm,
     NewModal,
     Select,
+    Icon,
   ],
   templateUrl: './projects.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,9 +74,13 @@ export class Projects implements OnInit, OnDestroy {
   readonly activeTab = signal<ProjectDetailTab>('teachers');
   readonly parentProject = signal<ProjectItem | null>(null);
 
+  readonly isLoadingCoordinations = signal(false);
   readonly supervisionCoordinations = signal<CoordinacionSupervisionItem[]>([]);
   readonly selectedCoordinacionId = signal<number | null>(null);
 
+  readonly hasNoCoordinations = computed(
+    () => !this.isLoadingCoordinations() && this.supervisionCoordinations().length === 0,
+  );
   readonly hasMultipleCoordinations = computed(() => this.supervisionCoordinations().length > 1);
   readonly currentCoordinacion = computed(
     () => this.supervisionCoordinations().find((c) => c.id === this.selectedCoordinacionId()) ?? null,
@@ -184,9 +190,18 @@ export class Projects implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     this.breadcrumbTitle.setPageTitle('Proyectos');
-    await this.loadCatalogMaps();
-    await this.loadSupervisionCoordinations();
-    await this.refreshProjects();
+    this.isLoadingCoordinations.set(true);
+    try {
+      await this.loadCatalogMaps();
+      await this.loadSupervisionCoordinations();
+      if (this.supervisionCoordinations().length > 0) {
+        await this.refreshProjects();
+      } else {
+        this.projects.set([]);
+      }
+    } finally {
+      this.isLoadingCoordinations.set(false);
+    }
   }
 
   async loadSupervisionCoordinations(): Promise<void> {
@@ -196,9 +211,12 @@ export class Projects implements OnInit, OnDestroy {
       const gestionable = list?.find((c) => c.esGestionable) ?? list?.[0];
       if (gestionable) {
         this.selectedCoordinacionId.set(gestionable.id);
+      } else {
+        this.selectedCoordinacionId.set(null);
       }
     } catch {
       this.supervisionCoordinations.set([]);
+      this.selectedCoordinacionId.set(null);
     }
   }
 
