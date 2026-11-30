@@ -34,6 +34,7 @@ import { Icon } from '../../../../../shared/ui/icon/icon';
 import { AppIconName } from '../../../../../shared/ui/icon/icons';
 import { ProfessorActivitiesModal } from '../professor-activities-modal/professor-activities-modal';
 import { ProfessorAddModal } from '../professor-add-modal/professor-add-modal';
+import { SharedProfessorModal } from '../shared-professor-modal/shared-professor-modal';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
@@ -94,6 +95,7 @@ const ON_REGISTER_STATE = '0';
     Icon,
     ProfessorAddModal,
     ProfessorActivitiesModal,
+    SharedProfessorModal,
   ],
   templateUrl: './linkage-type.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,6 +106,7 @@ export class LinkageType {
   readonly coordination = input.required<CoordinationItem>();
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
   readonly isProfessorAddModalOpen = signal(false);
+  readonly isSharedProfessorModalOpen = signal(false);
   readonly detailProfessor = signal<ProfessorLoadItem | null>(null);
   readonly isActivitiesModalOpen = signal(false);
   readonly activitiesProfessor = signal<ProfessorLoadItem | null>(null);
@@ -155,7 +158,11 @@ export class LinkageType {
                 id: item.id,
                 professors: professors.filter(
                   (professor) =>
-                    professor.idCoordinacion === params.idCoordinacion,
+                    professor.idCoordinacion === params.idCoordinacion ||
+                    this.isCoordinacionInDetalles(
+                      professor.idsCoordinacionesDetalle,
+                      params.idCoordinacion,
+                    ),
                 ),
               })),
               catchError(() =>
@@ -249,6 +256,20 @@ export class LinkageType {
     this.isProfessorAddModalOpen.set(true);
   }
 
+  onSharedProfessorModalOpen(): void {
+    this.isSharedProfessorModalOpen.set(true);
+  }
+
+  closeSharedProfessorModal(): void {
+    this.isSharedProfessorModalOpen.set(false);
+  }
+
+  onSelectSharedProfessor(professor: ProfessorLoadItem): void {
+    this.isSharedProfessorModalOpen.set(false);
+    this.activitiesProfessor.set(professor);
+    this.isActivitiesModalOpen.set(true);
+  }
+
   closeProfessorAddModal(): void {
     const viewingDetail = this.detailProfessor() != null;
     this.isProfessorAddModalOpen.set(false);
@@ -273,10 +294,12 @@ export class LinkageType {
     this.openMenuKey.set(null);
   }
 
-  resolveProfessorActions(): ProfessorMenuAction[] {
+  resolveProfessorActions(professor?: ProfessorLoadItem): ProfessorMenuAction[] {
     const actions: ProfessorMenuAction[] = [];
+    const isShared =
+      professor != null && professor.idCoordinacion !== this.coordination().id;
 
-    if (!this.isPlantLinkage()) {
+    if (!this.isPlantLinkage() && !isShared) {
       actions.push({
         id: 'detalle',
         label: 'Ver detalle',
@@ -284,19 +307,20 @@ export class LinkageType {
       });
     }
 
-    actions.push(
-      {
-        id: 'actividades',
-        label: 'Gestionar actividades',
-        icon: 'pencil',
-      },
-      {
+    actions.push({
+      id: 'actividades',
+      label: 'Gestionar actividades',
+      icon: 'pencil',
+    });
+
+    if (!isShared) {
+      actions.push({
         id: 'eliminar',
         label: 'Eliminar',
         icon: 'delete',
         className: 'text-error-600 dark:text-error-400',
-      },
-    );
+      });
+    }
 
     return actions;
   }
@@ -321,6 +345,7 @@ export class LinkageType {
   closeActivitiesModal(): void {
     this.isActivitiesModalOpen.set(false);
     this.activitiesProfessor.set(null);
+    this.professorsRefresh.update((v) => v + 1);
   }
 
   professorDisplayName(professor: ProfessorLoadItem): string {
@@ -328,6 +353,10 @@ export class LinkageType {
   }
 
   professorStatusBadge(professor: ProfessorLoadItem): StatusBadge | null {
+    if (professor.idCoordinacion !== this.coordination().id) {
+      return this.buildStatusBadge('Compartido', 'brand');
+    }
+
     const status = professorLoadStatus(professor.estadoCarga);
     if (!status) {
       return null;
@@ -342,6 +371,19 @@ export class LinkageType {
     }
 
     return this.buildStatusBadge('Con actividades', 'brand');
+  }
+
+  private isCoordinacionInDetalles(
+    idsCoordinacionesDetalle: string | null | undefined,
+    idCoordinacion: number,
+  ): boolean {
+    if (!idsCoordinacionesDetalle) {
+      return false;
+    }
+    const target = String(idCoordinacion);
+    return idsCoordinacionesDetalle
+      .split(',')
+      .some((id) => id.trim() === target);
   }
 
   private toProfessorsMap(

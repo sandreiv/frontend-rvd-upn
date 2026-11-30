@@ -27,6 +27,7 @@ export interface ProfessorLoadItem {
   semanas: string | null;
   onceMeses: string | null;
   tieneActividades: number | null;
+  idsCoordinacionesDetalle?: string | null;
 }
 
 const NN_LABEL = 'NN';

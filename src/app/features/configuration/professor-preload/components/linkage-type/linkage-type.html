@@ -22,15 +22,28 @@
   }
   @if (hasAnyLinkageType()) {
     <div class="mt-4">
-      <app-button
-        type="button"
-        size="sm"
-        className="h-11 shrink-0 whitespace-nowrap"
-        (btnClick)="onProfessorAddModalOpen()"
-      >
-        <app-icon name="plus" size="sm" />
-        Agregar docente
-      </app-button>
+      <div class="flex flex-wrap items-center gap-3">
+        <app-button
+          type="button"
+          size="sm"
+          className="h-11 shrink-0 whitespace-nowrap"
+          (btnClick)="onProfessorAddModalOpen()"
+        >
+          <app-icon name="plus" size="sm" />
+          Agregar docente
+        </app-button>
+
+        <app-button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-11 shrink-0 whitespace-nowrap"
+          (btnClick)="onSharedProfessorModalOpen()"
+        >
+          <app-icon name="user" size="sm" />
+          Vincular docente compartido
+        </app-button>
+      </div>
 
       @if (isLoadingProfessors() && !currentProfessors().length) {
         <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">Cargando docentes...</p>
@@ -81,7 +94,7 @@
                 className="w-56 p-2"
                 (close)="closeProfessorMenu()"
               >
-                @for (action of resolveProfessorActions(); track action.id) {
+                @for (action of resolveProfessorActions(professor); track action.id) {
                   <app-item (itemClick)="onProfessorMenuAction(action.id, professor)">
                     <span class="inline-flex items-center gap-2" [class]="action.className ?? ''">
                       <app-icon [name]="action.icon" size="xs" />
@@ -130,4 +143,13 @@
   [idPeriodoUniversidad]="coordination().idPeriodoUniversidad"
   [idConvocatoria]="coordination().idConvocatoria"
   (close)="closeActivitiesModal()"
+/>
+
+<app-shared-professor-modal
+  [isOpen]="isSharedProfessorModalOpen()"
+  [linkageType]="selectedLinkageType()"
+  [linkageLabel]="selectedLinkageTypeLabel()"
+  [idCoordinacion]="coordination().id"
+  (close)="closeSharedProfessorModal()"
+  (selectProfessor)="onSelectSharedProfessor($event)"
 />
