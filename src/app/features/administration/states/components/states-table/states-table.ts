@@ -2,12 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
+  OnInit,
   Output,
+  TemplateRef,
+  ViewChild,
   input,
   model,
 } from '@angular/core';
 
 import { DataTable } from '../../../../../shared/ui/data-table/data-table';
+import { TooltipDirective } from '../../../../../shared/ui/tooltip/tooltip.directive';
 
 import {
   DataTableActionEvent,
@@ -20,11 +24,15 @@ import { StateItem } from '../../model/states.model';
 
 @Component({
   selector: 'app-states-table',
-  imports: [DataTable],
+  imports: [DataTable, TooltipDirective,],
   templateUrl: './states-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StatesTable {
+
+export class StatesTable implements OnInit {
+
+  @ViewChild('nextStatesTpl', { static: true })
+  nextStatesTpl!: TemplateRef<unknown>;
 
   states = input<StateItem[]>([]);
 
@@ -43,23 +51,67 @@ export class StatesTable {
   @Output() deleteAll = new EventEmitter<number[]>();
 
   readonly rowIdentity = (
-    row: StateItem,
-  ): string => String(row.id);
+      row: StateItem,
+    ): string => String(row.id);
 
-  readonly columns: DataTableColumn<StateItem>[] = [
-    {
-      id: 'nombre',
-      header: 'Nombre',
-      cell: (row) => row.nombre || '-',
-      formatAsSentence: true,
-    },
-    {
-      id: 'descripcion',
-      header: 'Descripción',
-      cell: (row) => row.descripcion || '-',
-      formatAsSentence: true,
-    },
-  ];
+  columns: DataTableColumn<StateItem>[] = [];
+
+  ngOnInit(): void {
+
+    this.columns = [
+
+      {
+        id: 'nombre',
+        header: 'Estado',
+        allowHtml: true,
+
+        cell: (row) => {
+
+          const nombre = this.escapeHtml(
+            row.nombre || '-',
+          );
+
+          const descripcion = this.escapeHtml(
+            row.descripcion?.trim() || '',
+          );
+
+          if (!descripcion) {
+
+            return `
+              <div class="font-medium text-gray-900 dark:text-white">
+                ${nombre}
+              </div>
+            `;
+          }
+
+          return `
+            <div class="flex flex-col gap-0.5 max-w-md">
+              <span class="font-medium text-gray-900 dark:text-white">
+                ${nombre}
+              </span>
+              <span class="text-xs text-gray-500/80 dark:text-gray-400/80 line-clamp-2">
+                ${descripcion}
+              </span>
+            </div>
+          `;
+        },
+      },
+
+      {
+        id: 'estadosSiguientes',
+        header: 'Estado siguiente',
+
+        cell: (row) =>
+          (row.estadosSiguientes ?? [])
+            .map((estado) => estado.nombre)
+            .join(', '),
+
+        cellTemplate: this.nextStatesTpl,
+      },
+
+    ];
+
+  }
 
   readonly rowActions: DataTableRowAction<StateItem>[] = [
     {
@@ -132,4 +184,38 @@ onRowAction(
       keys.map((key) => String(key)),
     );
   }
+
+
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  readonly searchPredicate = (
+    row: StateItem,
+    searchTerm: string,
+  ): boolean => {
+
+    const term = searchTerm.toLowerCase().trim();
+
+    return [
+
+      row.nombre,
+
+      row.descripcion,
+
+      ...(row.estadosSiguientes ?? []).map(
+        (estado) => estado.nombre,
+      ),
+
+    ].some(
+      (value) =>
+        (value ?? '').toLowerCase().includes(term),
+    );
+
+  };
 }

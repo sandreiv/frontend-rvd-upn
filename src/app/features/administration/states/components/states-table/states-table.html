@@ -5,9 +5,104 @@
   [rowActions]="rowActions"
   [enableSelection]="true"
   [selectedRowKeys]="selectedStateIds()"
+  [searchPredicate]="searchPredicate"
   emptyMessage="No hay estados registrados."
   searchPlaceholder="Buscar estado..."
   (toolbarAction)="onToolbarAction($event)"
   (rowAction)="onRowAction($event)"
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
 />
+
+<!-- Columna Estado siguiente -->
+
+<ng-template #nextStatesTpl let-row>
+
+  @if (
+    row.estadosSiguientes &&
+    row.estadosSiguientes.length > 0
+  ) {
+
+    <!-- Listado visible de estados siguientes -->
+
+    <div
+      class="inline-flex cursor-pointer flex-col gap-1 text-xs"
+      [appTooltip]="nextStatesTooltipTpl"
+      tooltipPlacement="top"
+      tooltipTheme="light"
+    >
+
+      @for (
+        estado of row.estadosSiguientes.slice(0, 3);
+        track estado.id
+      ) {
+
+        <span class="text-gray-700 dark:text-gray-300">
+
+          {{ estado.nombre }}
+
+        </span>
+
+      }
+
+      @if (row.estadosSiguientes.length > 3) {
+
+        <span class="font-medium text-brand-500">
+
+          +{{ row.estadosSiguientes.length - 3 }}
+
+        </span>
+
+      }
+
+    </div>
+
+    <!-- Tooltip con el listado completo -->
+
+    <ng-template #nextStatesTooltipTpl>
+
+      <div class="max-w-xs space-y-1.5 p-1 text-left text-xs">
+
+        <div
+          class="border-b border-gray-100 pb-1 font-semibold text-gray-900 dark:border-gray-800 dark:text-white"
+        >
+
+          Estados siguientes ({{ row.estadosSiguientes.length }})
+
+        </div>
+
+        <ul class="space-y-1">
+
+          @for (
+            estado of row.estadosSiguientes;
+            track estado.id
+          ) {
+
+            <li class="flex items-start justify-between gap-2">
+
+              <span class="text-gray-700 dark:text-gray-300">
+
+                {{ estado.nombre }}
+
+              </span>
+
+            </li>
+
+          }
+
+        </ul>
+
+      </div>
+
+    </ng-template>
+
+  } @else {
+
+    <span class="text-xs text-gray-400">
+
+      —
+
+    </span>
+
+  }
+
+</ng-template>
