@@ -276,7 +276,7 @@ Authorization: Bearer <mismo JWT del bootstrap>
 
 | Pregunta                                                                                        | Respuesta                               |
 | ----------------------------------------------------------------------------------------------- | --------------------------------------- |
-| ¿Quién autentica?*Documento de contrato seguridad backend ↔ frontend — RVD UDEC (*`55100`*).* | SecurityAuth (JWT); RVD valida          |
+| ¿Quién autentica?*Documento de contrato seguridad backend ↔ frontend — RVD UPN (*`55100`*).* | SecurityAuth (JWT); RVD valida          |
 | ¿Quién dice el rol?                                                                             | Claim `aplicaciones` filtrado a `55100` |
 | ¿Quién arma el menú?                                                                            | Angular con `/arbol-roles`              |
 | ¿Quién decide botones?                                                                          |                                         |
