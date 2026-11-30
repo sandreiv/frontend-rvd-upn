@@ -39,9 +39,14 @@
     <div>
       <app-label>Actividad</app-label>
 
-      <app-select
+      <app-tree-select
         formControlName="idTipoActividad"
-        [options]="tipoActividadOptions()"
+        [items]="actividadTreeItems()"
+        valueKey="id"
+        labelKey="nombre"
+        parentKey="idPadre"
+        selectableKey="esSeleccionable"
+        [defaultExpandedLevel]="5"
         placeholder="Seleccione la actividad"
         searchPlaceholder="Buscar actividad..."
       />
@@ -51,6 +56,11 @@
           La actividad es obligatoria.
         </p>
       }
+
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        Navegue el árbol completo de actividades. Sólo las activas se pueden
+        seleccionar.
+      </p>
     </div>
 
     <div>
