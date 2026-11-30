@@ -65,6 +65,13 @@
                       {{ statusBadge.label }}
                     </span>
                   }
+                  @let sharedBadge = sharedCoordinationBadge(professor);
+                  @if (sharedBadge) {
+                    <span [class]="sharedBadge.badgeClass">
+                      <span [class]="sharedBadge.dotClass" aria-hidden="true"></span>
+                      {{ sharedBadge.label }}
+                    </span>
+                  }
                   @let activitiesBadge = activitiesStatusBadge(professor);
                   @if (activitiesBadge) {
                     <span [class]="activitiesBadge.badgeClass">
@@ -145,11 +152,36 @@
   (close)="closeActivitiesModal()"
 />
 
-<app-shared-professor-modal
+<app-professor-add-modal
   [isOpen]="isSharedProfessorModalOpen()"
-  [linkageType]="selectedLinkageType()"
-  [linkageLabel]="selectedLinkageTypeLabel()"
+  [anio]="coordination().anioUniversidad"
   [idCoordinacion]="coordination().id"
+  [linkageType]="selectedLinkageType()"
+  [isShared]="true"
   (close)="closeSharedProfessorModal()"
-  (selectProfessor)="onSelectSharedProfessor($event)"
+  (selectSharedProfessor)="onSelectSharedProfessor($event)"
+/>
+
+<app-new-modal
+  [isOpen]="isDeleteModalOpen()"
+  title="Eliminar docente"
+  [message]="deleteModalMessage()"
+  [buttonText]="isDeleting() ? 'Eliminando...' : 'Eliminar'"
+  [showCancelButton]="true"
+  cancelButtonText="Cancelar"
+  variant="danger"
+  (confirm)="confirmDelete()"
+  (close)="closeDeleteModal()"
+/>
+
+<app-new-modal
+  [isOpen]="isUnlinkModalOpen()"
+  title="Desvincular docente compartido"
+  [message]="unlinkModalMessage()"
+  [buttonText]="isUnlinking() ? 'Desvinculando...' : 'Desvincular'"
+  [showCancelButton]="true"
+  cancelButtonText="Cancelar"
+  variant="danger"
+  (confirm)="confirmUnlink()"
+  (close)="closeUnlinkModal()"
 />

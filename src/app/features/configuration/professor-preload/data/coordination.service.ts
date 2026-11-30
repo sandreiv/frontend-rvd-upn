@@ -463,6 +463,45 @@ export class CoordinationService {
   }
 
   /**
+   * Elimina una carga docente y todos sus detalles.
+   *
+   * @param idCargaDocente Identificador de la carga docente.
+   * @param idCoordinacion Identificador opcional de la coordinación para validar pertenencia.
+   * @returns Observable sin contenido cuando la eliminación finaliza.
+   */
+  deleteProfessorLoad(
+    idCargaDocente: number,
+    idCoordinacion?: number,
+  ): Observable<void> {
+    const params: Record<string, string | number> = { idCargaDocente };
+    if (idCoordinacion != null) {
+      params['idCoordinacion'] = idCoordinacion;
+    }
+    return this.webRequestService.delete<void>(
+      `${this.endpoint}/delete-professor-load`,
+      params,
+    );
+  }
+
+  /**
+   * Desvincula un docente compartido eliminando las actividades de la coordinación.
+   * La carga docente en su coordinación de origen permanece intacta.
+   *
+   * @param idCargaDocente Identificador de la carga docente.
+   * @param idCoordinacion Identificador de la coordinación actual.
+   * @returns Observable sin contenido cuando la desvinculación finaliza.
+   */
+  unlinkSharedProfessor(
+    idCargaDocente: number,
+    idCoordinacion: number,
+  ): Observable<void> {
+    return this.webRequestService.delete<void>(
+      `${this.endpoint}/unlink-shared-professor`,
+      { idCargaDocente, idCoordinacion },
+    );
+  }
+
+  /**
    * Elimina un detalle de carga docente.
    * Los demás detalles de la carga permanecen.
    *

@@ -8,6 +8,7 @@ export interface ProfessorLoadState {
 
 export interface ProfessorLoadItem {
   idPersonaGeneral: number | null;
+  documentoIdentidad?: string | null;
   nombreCompleto: string | null;
   idCargaDocente: number | null;
   idTipoVinculacionConvocatoria: number | null;
@@ -43,6 +44,8 @@ export function professorLoadDisplayName(item: ProfessorLoadItem): string {
 export type ProfessorLoadBadgeTone =
   | 'success'
   | 'brand'
+  | 'info'
+  | 'purple'
   | 'warning'
   | 'error'
   | 'gray';

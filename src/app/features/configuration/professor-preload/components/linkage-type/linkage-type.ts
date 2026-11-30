@@ -34,7 +34,9 @@ import { Icon } from '../../../../../shared/ui/icon/icon';
 import { AppIconName } from '../../../../../shared/ui/icon/icons';
 import { ProfessorActivitiesModal } from '../professor-activities-modal/professor-activities-modal';
 import { ProfessorAddModal } from '../professor-add-modal/professor-add-modal';
-import { SharedProfessorModal } from '../shared-professor-modal/shared-professor-modal';
+import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
+import { ToastService } from '../../../../../core/service/toastService';
+import { activityAssignedHours } from '../../model/hours-limit.model';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
@@ -67,6 +69,16 @@ const BADGE_TONES: Record<BadgeTone, { badge: string; dot: string }> = {
       'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400',
     dot: 'bg-brand-600 dark:bg-brand-400',
   },
+  info: {
+    badge:
+      'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
+    dot: 'bg-blue-600 dark:bg-blue-400',
+  },
+  purple: {
+    badge:
+      'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400',
+    dot: 'bg-purple-600 dark:bg-purple-400',
+  },
   warning: {
     badge:
       'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400',
@@ -95,13 +107,14 @@ const ON_REGISTER_STATE = '0';
     Icon,
     ProfessorAddModal,
     ProfessorActivitiesModal,
-    SharedProfessorModal,
+    NewModal,
   ],
   templateUrl: './linkage-type.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LinkageType {
   private readonly coordinationService = inject(CoordinationService);
+  private readonly toastService = inject(ToastService);
 
   readonly coordination = input.required<CoordinationItem>();
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
@@ -112,6 +125,23 @@ export class LinkageType {
   readonly activitiesProfessor = signal<ProfessorLoadItem | null>(null);
   readonly professorsRefresh = signal(0);
   readonly openMenuKey = signal<string | null>(null);
+  readonly isDeleteModalOpen = signal(false);
+  readonly professorToDelete = signal<ProfessorLoadItem | null>(null);
+  readonly isDeleting = signal(false);
+  readonly deleteModalMessage = computed(() => {
+    const prof = this.professorToDelete();
+    if (!prof) return '';
+    return `¿Estás seguro de que deseas eliminar al docente "${this.professorDisplayName(prof)}"? Esta acción eliminará su registro de carga y sus actividades asignadas.`;
+  });
+
+  readonly isUnlinkModalOpen = signal(false);
+  readonly professorToUnlink = signal<ProfessorLoadItem | null>(null);
+  readonly isUnlinking = signal(false);
+  readonly unlinkModalMessage = computed(() => {
+    const prof = this.professorToUnlink();
+    if (!prof) return '';
+    return `¿Estás seguro de que deseas desvincular al docente "${this.professorDisplayName(prof)}"? Esta acción eliminará únicamente las actividades que tu coordinación le ha asignado.`;
+  });
 
   readonly linkageTypesResource = rxResource({
     params: () => {
@@ -320,6 +350,13 @@ export class LinkageType {
         icon: 'delete',
         className: 'text-error-600 dark:text-error-400',
       });
+    } else {
+      actions.push({
+        id: 'desvincular',
+        label: 'Desvincular',
+        icon: 'delete',
+        className: 'text-error-600 dark:text-error-400',
+      });
     }
 
     return actions;
@@ -334,12 +371,80 @@ export class LinkageType {
       return;
     }
 
+    if (actionId === 'eliminar') {
+      this.professorToDelete.set(professor);
+      this.isDeleteModalOpen.set(true);
+      return;
+    }
+
+    if (actionId === 'desvincular') {
+      this.professorToUnlink.set(professor);
+      this.isUnlinkModalOpen.set(true);
+      return;
+    }
+
     if (actionId !== 'actividades') {
       return;
     }
 
     this.activitiesProfessor.set(professor);
     this.isActivitiesModalOpen.set(true);
+  }
+
+  closeDeleteModal(): void {
+    if (this.isDeleting()) return;
+    this.isDeleteModalOpen.set(false);
+    this.professorToDelete.set(null);
+  }
+
+  confirmDelete(): void {
+    const prof = this.professorToDelete();
+    if (!prof?.idCargaDocente) return;
+    this.isDeleting.set(true);
+    this.coordinationService
+      .deleteProfessorLoad(prof.idCargaDocente, this.coordination().id)
+      .subscribe({
+        next: () => {
+          this.isDeleting.set(false);
+          this.closeDeleteModal();
+          this.professorsRefresh.update((v) => v + 1);
+        },
+        error: (err) => {
+          this.isDeleting.set(false);
+        },
+      });
+  }
+
+  closeUnlinkModal(): void {
+    if (this.isUnlinking()) return;
+    this.isUnlinkModalOpen.set(false);
+    this.professorToUnlink.set(null);
+  }
+
+  confirmUnlink(): void {
+    const prof = this.professorToUnlink();
+    if (!prof?.idCargaDocente) return;
+    this.isUnlinking.set(true);
+    this.coordinationService
+      .unlinkSharedProfessor(prof.idCargaDocente, this.coordination().id)
+      .subscribe({
+        next: () => {
+          this.isUnlinking.set(false);
+          this.closeUnlinkModal();
+          this.toastService.show(
+            'Docente desvinculado exitosamente.',
+            'success',
+            'Docente',
+          );
+          this.professorsRefresh.update((v) => v + 1);
+        },
+        error: (err) => {
+          this.isUnlinking.set(false);
+          const errorMsg =
+            err?.error?.message || 'No se pudo desvincular al docente.';
+          this.toastService.show(errorMsg, 'error', 'Error');
+        },
+      });
   }
 
   closeActivitiesModal(): void {
@@ -354,7 +459,7 @@ export class LinkageType {
 
   professorStatusBadge(professor: ProfessorLoadItem): StatusBadge | null {
     if (professor.idCoordinacion !== this.coordination().id) {
-      return this.buildStatusBadge('Compartido', 'brand');
+      return this.buildStatusBadge('Docente compartido', 'info');
     }
 
     const status = professorLoadStatus(professor.estadoCarga);
@@ -365,12 +470,31 @@ export class LinkageType {
     return this.buildStatusBadge(status.label, status.tone);
   }
 
+  sharedCoordinationBadge(professor: ProfessorLoadItem): StatusBadge | null {
+    if (professor.idCoordinacion !== this.coordination().id) {
+      return null;
+    }
+
+    const currentIdStr = String(this.coordination().id);
+    const detailsIds = (professor.idsCoordinacionesDetalle ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const isSharedWithOther = detailsIds.some((id) => id !== currentIdStr);
+    if (!isSharedWithOther) {
+      return null;
+    }
+
+    return this.buildStatusBadge('Carga compartida', 'purple');
+  }
+
   activitiesStatusBadge(professor: ProfessorLoadItem): StatusBadge | null {
     if (professor.tieneActividades !== 1) {
       return null;
     }
 
-    return this.buildStatusBadge('Con actividades', 'brand');
+    return this.buildStatusBadge('Con actividades', 'success');
   }
 
   private isCoordinacionInDetalles(
