@@ -80,12 +80,16 @@ export class ProfessorAddModal {
   readonly linkageType = input<LinkageTypeItem | null>(null);
   readonly readOnly = input(false);
   readonly detail = input<ProfessorLoadItem | null>(null);
+  readonly isShared = input(false);
   readonly close = output<void>();
+  readonly selectSharedProfessor = output<ProfessorLoadItem>();
 
   readonly isProfessorActive = signal(true);
-  readonly searchResults = signal<ProfessorSearchResult[]>([]);
+  readonly searchResults = signal<any[]>([]);
   readonly isSearching = signal(false);
   readonly selectedProfessor = signal<ProfessorSearchResult | null>(null);
+  readonly selectedSharedProfessor = signal<ProfessorLoadItem | null>(null);
+  readonly candidateSharedProfessors = signal<ProfessorLoadItem[]>([]);
   readonly isSaving = signal(false);
   readonly isPlantLinkage = computed(() =>
     plantLinkage(this.linkageType()?.esPlanta),
@@ -98,10 +102,22 @@ export class ProfessorAddModal {
   );
 
   readonly professorOptionAdapter = (item: unknown): TypeaheadOption => {
+    if (this.isShared()) {
+      const prof = item as ProfessorLoadItem;
+      const doc = prof.documentoIdentidad ? `${prof.documentoIdentidad} - ` : '';
+      return {
+        value: String(prof.idPersonaGeneral ?? prof.idCargaDocente),
+        label: `${doc}${prof.nombreCompleto ?? ''}`,
+        badge: prof.horas ? `${prof.horas}h` : undefined,
+        data: prof,
+      };
+    }
     const person = item as ProfessorSearchResult;
     return {
       value: String(person.id),
-      label: `${person.documentoIdentidad} - ${person.nombreCompleto}`,
+      label: person.documentoIdentidad
+        ? `${person.documentoIdentidad} - ${person.nombreCompleto}`
+        : person.nombreCompleto,
       data: person,
     };
   };
@@ -122,7 +138,7 @@ export class ProfessorAddModal {
 
   constructor() {
     effect(() => {
-      if (!this.isOpen() || this.readOnly()) {
+      if (!this.isOpen() || this.readOnly() || this.isShared()) {
         return;
       }
 
@@ -142,6 +158,15 @@ export class ProfessorAddModal {
         return;
       }
 
+      if (this.isShared()) {
+        this.setFormReadOnly(true);
+        this.isProfessorActive.set(true);
+        this.professorForm.reset();
+        this.clearSearch();
+        this.loadSharedCandidates();
+        return;
+      }
+
       this.setFormReadOnly(false);
       this.isProfessorActive.set(true);
       this.professorForm.reset();
@@ -149,7 +174,7 @@ export class ProfessorAddModal {
     });
 
     effect((onCleanup) => {
-      if (!this.isOpen() || this.readOnly()) {
+      if (!this.isOpen() || this.readOnly() || this.isShared()) {
         return;
       }
 
@@ -189,7 +214,7 @@ export class ProfessorAddModal {
     this.professorForm.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (this.readOnly()) {
+        if (this.readOnly() || this.isShared()) {
           return;
         }
 
@@ -211,8 +236,26 @@ export class ProfessorAddModal {
       this.selectedProfessor.set(null);
       this.applyLockedProfessorFields(null);
     }
+    if (this.selectedSharedProfessor()) {
+      this.selectedSharedProfessor.set(null);
+      this.professorForm.reset({}, { emitEvent: false });
+    }
 
     this.searchTerm$.next(query.trim());
+  }
+
+  onConfirmShared(): void {
+    const prof = this.selectedSharedProfessor();
+    if (!prof) {
+      this.toastService.show(
+        'Seleccione un docente para vincular.',
+        'error',
+        'Docente',
+      );
+      return;
+    }
+    this.selectSharedProfessor.emit(prof);
+    this.close.emit();
   }
 
   onSave(): void {
@@ -281,12 +324,33 @@ export class ProfessorAddModal {
   }
 
   onProfessorSelected(option: TypeaheadOption): void {
+    if (this.isShared()) {
+      const professor = (option.data as ProfessorLoadItem | undefined) ?? null;
+      this.selectedSharedProfessor.set(professor);
+      this.applyDetail(professor);
+      return;
+    }
+
     const professor = (option.data as ProfessorSearchResult | undefined) ?? null;
     this.selectedProfessor.set(professor);
     this.applyLockedProfessorFields(professor);
   }
 
   private searchProfessors(term: string) {
+    if (this.isShared()) {
+      const query = term.trim().toLowerCase();
+      const candidates = this.candidateSharedProfessors();
+      if (!query) {
+        return of(candidates);
+      }
+      const filtered = candidates.filter((p) => {
+        const doc = (p.documentoIdentidad ?? '').toLowerCase();
+        const name = (p.nombreCompleto ?? '').toLowerCase();
+        return doc.includes(query) || name.includes(query);
+      });
+      return of(filtered);
+    }
+
     const params = this.buildSearchParams(term);
     const anio = this.anio();
     if (!params || anio == null) {
@@ -301,6 +365,9 @@ export class ProfessorAddModal {
   }
 
   private canSearchProfessor(term: string): boolean {
+    if (this.isShared()) {
+      return true;
+    }
     return this.buildSearchParams(term) != null && this.anio() != null;
   }
 
@@ -334,9 +401,50 @@ export class ProfessorAddModal {
   private clearSearch(): void {
     this.searchResults.set([]);
     this.selectedProfessor.set(null);
+    this.selectedSharedProfessor.set(null);
+    this.candidateSharedProfessors.set([]);
     this.isSearching.set(false);
     this.applyLockedProfessorFields(null);
     this.applyContractValue(null);
+  }
+
+  private loadSharedCandidates(): void {
+    const lt = this.linkageType();
+    const coordId = this.idCoordinacion();
+    if (!lt?.idTipoVinculacionConvocatoria) {
+      return;
+    }
+    this.isSearching.set(true);
+    this.coordinationService
+      .listProfessors(lt.idTipoVinculacionConvocatoria)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (professors) => {
+          const coordStr = String(coordId);
+          const candidates = (professors ?? []).filter((p) => {
+            if (p.idCoordinacion === coordId) {
+              return false;
+            }
+            if (p.idsCoordinacionesDetalle) {
+              const ids = p.idsCoordinacionesDetalle
+                .split(',')
+                .map((s) => s.trim());
+              if (ids.includes(coordStr)) {
+                return false;
+              }
+            }
+            return true;
+          });
+          this.candidateSharedProfessors.set(candidates);
+          this.searchResults.set(candidates);
+          this.isSearching.set(false);
+        },
+        error: () => {
+          this.candidateSharedProfessors.set([]);
+          this.searchResults.set([]);
+          this.isSearching.set(false);
+        },
+      });
   }
 
   private applyDetail(detail: ProfessorLoadItem | null): void {
@@ -390,7 +498,7 @@ export class ProfessorAddModal {
   }
 
   private loadContractValue() {
-    if (this.readOnly()) {
+    if (this.readOnly() || this.isShared()) {
       return EMPTY;
     }
 

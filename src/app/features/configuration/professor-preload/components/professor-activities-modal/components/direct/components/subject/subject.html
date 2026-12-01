@@ -3,18 +3,20 @@
     <p class="text-sm text-gray-500 dark:text-gray-400">
       {{ activity().descripcion ?? '' }}
     </p>
-    <app-button
-      type="button"
-      size="sm"
-      className="h-10 shrink-0 whitespace-nowrap"
-      (btnClick)="toggleAddForm()"
-    >
-      <app-icon name="plus" size="sm" />
-      Agregar materia
-    </app-button>
+    @if (!readOnly() && !hideAdd()) {
+      <app-button
+        type="button"
+        size="sm"
+        className="h-10 shrink-0 whitespace-nowrap"
+        (btnClick)="toggleAddForm()"
+      >
+        <app-icon name="plus" size="sm" />
+        Agregar materia
+      </app-button>
+    }
   </div>
 
-  @if (addFormOpen()) {
+  @if (!readOnly() && !hideAdd() && addFormOpen()) {
     <section
       class="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5"
       [formGroup]="form"
@@ -144,7 +146,9 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (hasDeletableActivities()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -160,6 +164,16 @@
                 <p class="font-semibold text-gray-900 dark:text-white/90">
                   {{ sentence(row.materia) }}
                 </p>
+                @if (isForeignRow(row)) {
+                  @let foreignLabel = foreignCoordinationLabel(row);
+                  <span
+                    class="mt-1 inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium leading-4 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                    [title]="'Registrada por ' + foreignLabel + ' · Solo lectura'"
+                  >
+                    <app-icon name="lock" size="xs" classes="!h-3 !w-3 shrink-0" />
+                    <span>{{ foreignLabel }}</span>
+                  </span>
+                }
                 @if (row.esCompartida) {
                   <app-tooltip [text]="row.horarioTooltip" placement="top" theme="light">
                     <span
@@ -203,17 +217,21 @@
                   }
                 </div>
               </td>
-              <td class="w-8 px-1 py-2 text-right">
-                <button
-                  type="button"
-                  class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
-                  aria-label="Eliminar materia"
-                  [disabled]="row.idDetalleCargaDocente == null || isDeleting()"
-                  (click)="removeActivity(row.idDetalleCargaDocente)"
-                >
-                  <app-icon name="delete" size="xs" />
-                </button>
-              </td>
+              @if (hasDeletableActivities()) {
+                <td class="w-8 px-1 py-2 text-right">
+                  @if (canDeleteRow(row)) {
+                    <button
+                      type="button"
+                      class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
+                      aria-label="Eliminar materia"
+                      [disabled]="row.idDetalleCargaDocente == null || isDeleting()"
+                      (click)="removeActivity(row.idDetalleCargaDocente)"
+                    >
+                      <app-icon name="delete" size="xs" />
+                    </button>
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>

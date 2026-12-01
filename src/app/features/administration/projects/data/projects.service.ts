@@ -38,7 +38,7 @@ import {
 })
 export class ProjectsService {
   private readonly webRequestService = inject(WebRequestService);
-  private readonly endpoint = '/configuration/administration/projects';
+  private readonly endpoint = '/configuration/projects';
   private participantFunctions$: Observable<ParticipantFunctionOption[]> | null = null;
   private participantLevels$: Observable<ParticipantLevelOption[]> | null = null;
   private daysOfWeek$: Observable<DayOfWeekOption[]> | null = null;

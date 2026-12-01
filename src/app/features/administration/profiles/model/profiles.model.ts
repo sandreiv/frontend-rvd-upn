@@ -17,6 +17,7 @@ export interface ProfileFormData {
 
 export interface ProfileStatesFormData {
   estadosIds: number[];
+  estadosSiguientesIds: number[];
 }
 
 export interface ProfilePersonItem {
@@ -27,4 +28,11 @@ export interface ProfilePersonItem {
 
 export interface ProfilePersonsFormData {
   personasIds: number[];
+}
+
+export interface ProfilePermissionItem {
+  idEstadoSiguiente: number;
+  idEstadoOrigen: number;
+  idEstadoDestino: number;
+  nombreEstadoDestino: string;
 }

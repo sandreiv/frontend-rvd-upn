@@ -17,6 +17,8 @@ import {
 
 import { Button } from '../../../../../shared/ui/button/button';
 
+import { Icon } from '../../../../../shared/ui/icon/icon';
+
 import { Label } from '../../../../../shared/components/form/label/label';
 
 import {
@@ -27,6 +29,7 @@ import {
 import {
   ProfileItem,
   ProfileStatesFormData,
+  ProfilePermissionItem,
 } from '../../model/profiles.model';
 
 import { StateItem } from '../../../states/model/states.model';
@@ -39,6 +42,7 @@ import { StateItem } from '../../../states/model/states.model';
     Button,
     Label,
     Select,
+    Icon,
   ],
   templateUrl: './profile-states-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,9 +60,19 @@ export class ProfileStatesForm implements OnChanges {
   states = input<StateItem[]>([]);
 
   /**
-   * Estados relacionados previamente.
+   * Estados previamente asociados.
    */
   initialStates = input<StateItem[]>([]);
+
+  /**
+   * Catálogo general de transiciones.
+   */
+  transitions = input<ProfilePermissionItem[]>([]);
+
+  /**
+   * Permisos previamente registrados.
+   */
+  initialPermissions = input<ProfilePermissionItem[]>([]);
 
   isSaving = input(false);
 
@@ -74,30 +88,59 @@ export class ProfileStatesForm implements OnChanges {
     new EventEmitter<ProfileStatesFormData>();
 
   /**
-   * Control del selector.
+   * Control del selector de estados.
    */
   readonly stateControl = new FormControl('', {
     nonNullable: true,
   });
 
   /**
-   * Estados seleccionados temporalmente.
+   * Control del selector de permisos.
    */
-  readonly selectedStates = signal<StateItem[]>([]);
+  readonly permissionControl = new FormControl('', {
+    nonNullable: true,
+  });
 
   /**
-   * Estados disponibles.
-   *
-   * Excluye los estados que ya fueron seleccionados.
+   * Estados seleccionados temporalmente.
+   */
+  readonly selectedStates =
+    signal<StateItem[]>([]);
+
+  /**
+   * Estado cuyos permisos se están configurando.
+   */
+  readonly activeStateId =
+    signal<number | null>(null);
+
+  /**
+   * Permisos seleccionados de todos los estados.
+   */
+  readonly selectedPermissions =
+    signal<ProfilePermissionItem[]>([]);
+
+  /**
+   * Estado actualmente seleccionado.
+   */
+  readonly activeState = computed(() => {
+
+    const id = this.activeStateId();
+
+    return this.selectedStates().find(
+      (state) => state.id === id,
+    ) ?? null;
+
+  });
+
+  /**
+   * Estados disponibles para asociar.
    */
   readonly stateOptions = computed<Option[]>(() => {
 
     const selectedIds = new Set(
-
       this.selectedStates().map(
         (state) => state.id,
       ),
-
     );
 
     return this.states()
@@ -113,46 +156,156 @@ export class ProfileStatesForm implements OnChanges {
         label: state.nombre,
 
       }));
+
   });
 
   /**
-   * Precargar los estados existentes.
+   * Transiciones correspondientes al estado activo.
+   */
+  readonly activeStateTransitions = computed(() => {
+
+    const stateId = this.activeStateId();
+
+    if (stateId === null) {
+      return [];
+    }
+
+    return this.transitions().filter(
+
+      (transition) =>
+        transition.idEstadoOrigen === stateId,
+
+    );
+
+  });
+
+  /**
+   * Permisos seleccionados del estado activo.
+   */
+  readonly activeStatePermissions = computed(() => {
+
+    const stateId = this.activeStateId();
+
+    if (stateId === null) {
+      return [];
+    }
+
+    return this.selectedPermissions().filter(
+
+      (permission) =>
+        permission.idEstadoOrigen === stateId,
+
+    );
+
+  });
+
+  /**
+   * Opciones disponibles para asignar permisos.
+   *
+   * Excluye las transiciones previamente seleccionadas.
+   */
+  readonly permissionOptions = computed<Option[]>(() => {
+
+    const selectedIds = new Set(
+
+      this.selectedPermissions().map(
+        (permission) =>
+          permission.idEstadoSiguiente,
+      ),
+
+    );
+
+    return this.activeStateTransitions()
+
+      .filter(
+        (transition) =>
+          !selectedIds.has(
+            transition.idEstadoSiguiente,
+          ),
+      )
+
+      .map((transition) => ({
+
+        value: String(
+          transition.idEstadoSiguiente,
+        ),
+
+        label: transition.nombreEstadoDestino,
+
+      }));
+
+  });
+
+  /**
+   * Precargar estados y permisos existentes.
    */
   ngOnChanges(changes: SimpleChanges): void {
 
     if (
       changes['initialStates'] ||
+      changes['initialPermissions'] ||
       changes['profile']
     ) {
 
-      const uniqueStates = new Map<number, StateItem>();
+      const uniqueStates =
+        new Map<number, StateItem>();
 
       for (const state of this.initialStates()) {
 
-        uniqueStates.set(state.id, state);
+        uniqueStates.set(
+          state.id,
+          state,
+        );
+      }
+
+      const uniquePermissions =
+        new Map<number, ProfilePermissionItem>();
+
+      for (const permission of this.initialPermissions()) {
+
+        if (
+          uniqueStates.has(
+            permission.idEstadoOrigen,
+          )
+        ) {
+
+          uniquePermissions.set(
+
+            permission.idEstadoSiguiente,
+
+            permission,
+
+          );
+        }
       }
 
       this.selectedStates.set(
         Array.from(uniqueStates.values()),
       );
 
+      this.selectedPermissions.set(
+        Array.from(uniquePermissions.values()),
+      );
+
+      this.activeStateId.set(null);
+
       this.stateControl.setValue('', {
         emitEvent: false,
       });
+
+      this.permissionControl.setValue('', {
+        emitEvent: false,
+      });
+
     }
   }
 
   /**
-   * Agregar un estado.
+   * Agregar un estado al perfil.
    */
   onStateSelected(value: string): void {
 
-    if (
-      this.isSaving() ||
-      this.isLoading() ||
-      !this.canSave()
-    ) {
-
+    if (!this.canInteract()) {
       return;
     }
 
@@ -166,9 +319,7 @@ export class ProfileStatesForm implements OnChanges {
     }
 
     const state = this.states().find(
-
       (item) => item.id === id,
-
     );
 
     if (!state) {
@@ -178,40 +329,64 @@ export class ProfileStatesForm implements OnChanges {
       return;
     }
 
-    if (
+    const alreadySelected =
       this.selectedStates().some(
         (item) => item.id === id,
-      )
-    ) {
+      );
 
-      this.stateControl.setValue('');
+    if (!alreadySelected) {
 
-      return;
+      this.selectedStates.update(
+
+        (current) => [...current, state],
+
+      );
     }
-
-    this.selectedStates.update(
-
-      (current) => [...current, state],
-
-    );
-
-    // Limpiar el selector para permitir
-    // seleccionar otro estado.
 
     this.stateControl.setValue('');
   }
 
   /**
-   * Retirar un estado de la selección.
+   * Seleccionar el badge de un estado.
+   */
+  selectStateForPermissions(id: number): void {
+
+    if (!this.canInteract()) {
+      return;
+    }
+
+    const exists = this.selectedStates().some(
+      (state) => state.id === id,
+    );
+
+    if (!exists) {
+      return;
+    }
+
+    // Si se selecciona nuevamente el mismo badge,
+    // cerrar su configuración.
+
+    if (this.activeStateId() === id) {
+
+      this.activeStateId.set(null);
+
+    } else {
+
+      this.activeStateId.set(id);
+
+    }
+
+    this.permissionControl.setValue('', {
+      emitEvent: false,
+    });
+  }
+
+  /**
+   * Retirar un estado asociado.
    */
   removeState(id: number): void {
 
-    if (
-      this.isSaving() ||
-      this.isLoading() ||
-      !this.canSave()
-    ) {
-
+    if (!this.canInteract()) {
       return;
     }
 
@@ -222,27 +397,180 @@ export class ProfileStatesForm implements OnChanges {
       ),
 
     );
+
+    // Retirar también los permisos cuyo origen
+    // corresponde al estado eliminado.
+
+    this.selectedPermissions.update(
+
+      (current) => current.filter(
+
+        (permission) =>
+          permission.idEstadoOrigen !== id,
+
+      ),
+
+    );
+
+    // Cerrar la configuración si se retira
+    // el estado actualmente seleccionado.
+
+    if (this.activeStateId() === id) {
+
+      this.activeStateId.set(null);
+
+      this.permissionControl.setValue('', {
+        emitEvent: false,
+      });
+
+    }
   }
 
   /**
-   * Guardar los estados seleccionados.
+   * Seleccionar una transición permitida.
    */
-  onSubmit(): void {
+  onPermissionSelected(value: string): void {
 
-    if (
-      this.isSaving() ||
-      this.isLoading() ||
-      !this.canSave()
-    ) {
+    if (!this.canInteract()) {
+      return;
+    }
+
+    const id = Number(value);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+
+      this.permissionControl.setValue('');
 
       return;
     }
 
+    const permission =
+      this.activeStateTransitions().find(
+
+        (transition) =>
+          transition.idEstadoSiguiente === id,
+
+      );
+
+    if (!permission) {
+
+      this.permissionControl.setValue('');
+
+      return;
+    }
+
+    const alreadySelected =
+      this.selectedPermissions().some(
+
+        (item) =>
+          item.idEstadoSiguiente === id,
+
+      );
+
+    if (!alreadySelected) {
+
+      this.selectedPermissions.update(
+
+        (current) => [...current, permission],
+
+      );
+    }
+
+    this.permissionControl.setValue('');
+  }
+
+  /**
+   * Retirar un permiso.
+   */
+  removePermission(idEstadoSiguiente: number): void {
+
+    if (!this.canInteract()) {
+      return;
+    }
+
+    this.selectedPermissions.update(
+
+      (current) => current.filter(
+
+        (permission) =>
+          permission.idEstadoSiguiente !==
+          idEstadoSiguiente,
+
+      ),
+
+    );
+  }
+
+  /**
+   * Cantidad de permisos asociados a un estado.
+   */
+  getPermissionCount(idEstado: number): number {
+
+    return this.selectedPermissions().filter(
+
+      (permission) =>
+        permission.idEstadoOrigen === idEstado,
+
+    ).length;
+
+  }
+
+  /**
+   * Validar si el usuario puede modificar el formulario.
+   */
+  private canInteract(): boolean {
+
+    return (
+      !this.isSaving() &&
+      !this.isLoading() &&
+      this.canSave()
+    );
+
+  }
+
+  /**
+   * Guardar estados y permisos conjuntamente.
+   */
+  onSubmit(): void {
+
+    if (!this.canInteract()) {
+      return;
+    }
+
+    const estadosIds = this.selectedStates().map(
+
+      (state) => state.id,
+
+    );
+
+    const estadosSeleccionados = new Set(
+      estadosIds,
+    );
+
+    const estadosSiguientesIds =
+      this.selectedPermissions()
+
+        .filter(
+
+          (permission) =>
+            estadosSeleccionados.has(
+              permission.idEstadoOrigen,
+            ),
+
+        )
+
+        .map(
+
+          (permission) =>
+            permission.idEstadoSiguiente,
+
+        );
+
     const payload: ProfileStatesFormData = {
 
-      estadosIds: this.selectedStates().map(
-        (state) => state.id,
-      ),
+      estadosIds,
+
+      estadosSiguientesIds,
 
     };
 

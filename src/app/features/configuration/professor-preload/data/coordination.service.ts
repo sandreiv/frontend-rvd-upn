@@ -14,7 +14,11 @@ import {
   ValuePointsPreload,
 } from '../model/coordination.model';
 import { AddProfessorPayload } from '../model/add-professor.model';
-import { ProfessorLoadItem } from '../model/professor-load.model';
+import {
+  ChangeProfessorLoadStateRequest,
+  ProfessorLoadItem,
+  ProfileNextStates,
+} from '../model/professor-load.model';
 import { ActivityRestrictionItem, ActivityTypeNode } from '../model/professor-activities.model';
 import {
   PensumItem,
@@ -38,11 +42,12 @@ import {
 import { LinkageTypeItem, LinkageTypeListResponse } from '../model/linkage-type.model';
 import { CoordinationLoadTotal } from '../model/coordination-load-total.model';
 import { ContractHours, ContractValue, ContractValueQuery } from '../model/professor-form.config';
+import { CoordinationViewApi } from '../../shared/coordination-view.api';
 
 @Injectable({
   providedIn: 'root',
 })
-export class CoordinationService {
+export class CoordinationService implements CoordinationViewApi {
   private readonly webRequestService = inject(WebRequestService);
   private readonly endpoint = '/configuration/load';
 
@@ -463,6 +468,45 @@ export class CoordinationService {
   }
 
   /**
+   * Elimina una carga docente y todos sus detalles.
+   *
+   * @param idCargaDocente Identificador de la carga docente.
+   * @param idCoordinacion Identificador opcional de la coordinación para validar pertenencia.
+   * @returns Observable sin contenido cuando la eliminación finaliza.
+   */
+  deleteProfessorLoad(
+    idCargaDocente: number,
+    idCoordinacion?: number,
+  ): Observable<void> {
+    const params: Record<string, string | number> = { idCargaDocente };
+    if (idCoordinacion != null) {
+      params['idCoordinacion'] = idCoordinacion;
+    }
+    return this.webRequestService.delete<void>(
+      `${this.endpoint}/delete-professor-load`,
+      params,
+    );
+  }
+
+  /**
+   * Desvincula un docente compartido eliminando las actividades de la coordinación.
+   * La carga docente en su coordinación de origen permanece intacta.
+   *
+   * @param idCargaDocente Identificador de la carga docente.
+   * @param idCoordinacion Identificador de la coordinación actual.
+   * @returns Observable sin contenido cuando la desvinculación finaliza.
+   */
+  unlinkSharedProfessor(
+    idCargaDocente: number,
+    idCoordinacion: number,
+  ): Observable<void> {
+    return this.webRequestService.delete<void>(
+      `${this.endpoint}/unlink-shared-professor`,
+      { idCargaDocente, idCoordinacion },
+    );
+  }
+
+  /**
    * Elimina un detalle de carga docente.
    * Los demás detalles de la carga permanecen.
    *
@@ -499,6 +543,34 @@ export class CoordinationService {
   saveActivityDistribution(request: SaveDetailProfessorPreloadRequest): Observable<void> {
     return this.webRequestService.post<void>(
       `${this.endpoint}/save-detail-professor-load`,
+      request,
+    );
+  }
+
+  /**
+   * Lista los perfiles del estado actual y los destinos de cada uno.
+   * Si el estado no tiene salidas, la lista de destinos llega vacía.
+   *
+   * @param idEstado Identificador del estado actual de la carga.
+   * @returns Observable con los grupos perfil y estados siguientes.
+   */
+  listNextLoadStates(idEstado: number): Observable<ProfileNextStates[]> {
+    return this.webRequestService.get<ProfileNextStates[]>(
+      `${this.endpoint}/next-states`,
+      { idEstado },
+    );
+  }
+
+  /**
+   * Cambia el estado de una carga docente.
+   * El estado enviado debe ser el que la pantalla está viendo.
+   *
+   * @param request Carga, estado actual y destino elegido.
+   * @returns Observable sin contenido cuando el cambio finaliza.
+   */
+  changeProfessorLoadState(request: ChangeProfessorLoadStateRequest): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/change-professor-load-state`,
       request,
     );
   }

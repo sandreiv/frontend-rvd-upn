@@ -3,6 +3,7 @@
     {{ activity().descripcion ?? '' }}
   </p>
 
+  @if (!readOnly() && !hideAdd()) {
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
     <div class="min-w-0 w-full max-w-xl">
       <app-label>Materias</app-label>
@@ -55,6 +56,7 @@
       }
     </div>
   }
+  }
 
   @if (rows().length) {
     <div class="rounded-xl border border-gray-200 dark:border-white/10">
@@ -75,7 +77,9 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (hasDeletableRows()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -87,8 +91,18 @@
               <td class="px-1.5 py-2">
                 <div class="flex flex-col gap-1">
                   @for (materia of row.materias; track $index) {
-                    <p class="flex min-h-6 items-center break-words text-gray-800 dark:text-white/90">
-                      {{ sentence(materia.nombre) }}
+                    <p class="flex min-h-6 flex-wrap items-center gap-1.5 break-words text-gray-800 dark:text-white/90">
+                      <span>{{ sentence(materia.nombre) }}</span>
+                      @if (isForeignSubject(materia)) {
+                        @let foreignLabel = foreignCoordinationLabel(materia);
+                        <span
+                          class="inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium leading-4 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                          [title]="'Registrada por ' + foreignLabel + ' · Solo lectura'"
+                        >
+                          <app-icon name="lock" size="xs" classes="!h-3 !w-3 shrink-0" />
+                          <span>{{ foreignLabel }}</span>
+                        </span>
+                      }
                     </p>
                   }
                 </div>
@@ -109,11 +123,12 @@
                   }
                 </div>
               </td>
+              @if (hasDeletableRows()) {
               <td class="w-8 px-1 py-2 text-right">
                 <div class="flex flex-col gap-1">
                   @for (materia of row.materias; track $index) {
                     <div class="flex min-h-6 items-center justify-end">
-                      @if (isFirstSubject(row.materias, $index)) {
+                      @if (isFirstSubject(row.materias, $index) && canDeleteSubject(materia)) {
                         <button
                           type="button"
                           class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
@@ -128,6 +143,7 @@
                   }
                 </div>
               </td>
+              }
             </tr>
           }
         </tbody>

@@ -97,6 +97,8 @@ export interface ProfessorLoadAdministrativeAct {
 export interface ProfessorLoadDetailItem {
   idDetalleCargaDocente: number;
   idCargaDocente: number;
+  idCoordinacion?: number | null;
+  nombreCoordinacion?: string | null;
   detalles: ProfessorLoadDetailActivity[];
 }
 
@@ -104,6 +106,8 @@ export interface ProfessorLoadDetailItem {
 export interface SavedDependentActivityRow {
   id: string;
   idDetalleCargaDocente: number;
+  idCoordinacion?: number | null;
+  nombreCoordinacion?: string | null;
   nombre: string;
   descripcion: string;
   horas: string;
@@ -126,6 +130,8 @@ export function savedDependentActivities(
       rows.push({
         id: `${detail.idDetalleCargaDocente}-${index}`,
         idDetalleCargaDocente: detail.idDetalleCargaDocente,
+        idCoordinacion: detail.idCoordinacion ?? null,
+        nombreCoordinacion: detail.nombreCoordinacion ?? null,
         nombre: item.tipoActividad?.nombre?.trim() || 'Actividad',
         descripcion: item.descripcion?.trim() || '-',
         horas: item.horas?.trim() || '-',
@@ -152,6 +158,8 @@ export interface AdministrativeSituationData {
 export interface SavedAdministrativeActivityRow {
   id: string;
   idDetalleCargaDocente: number;
+  idCoordinacion?: number | null;
+  nombreCoordinacion?: string | null;
   nombre: string;
   terminoDesde: string | null;
   terminoHasta: string | null;
@@ -177,6 +185,8 @@ export function savedAdministrativeActivities(
       rows.push({
         id: `${detail.idDetalleCargaDocente}-${index}`,
         idDetalleCargaDocente: detail.idDetalleCargaDocente,
+        idCoordinacion: detail.idCoordinacion ?? null,
+        nombreCoordinacion: detail.nombreCoordinacion ?? null,
         nombre: item.tipoActividad?.nombre?.trim() || 'Situación administrativa',
         terminoDesde: displayDate(item.termino?.desde),
         terminoHasta: displayDate(item.termino?.hasta),
@@ -244,6 +254,8 @@ function formatStoredDate(value: string | null | undefined): string {
 export interface SubjectActivityRow {
   id: string;
   idDetalleCargaDocente: number | null;
+  idCoordinacion?: number | null;
+  nombreCoordinacion?: string | null;
   programa: string;
   pensum: string;
   materia: string;
@@ -270,7 +282,15 @@ export function subjectRowsFromLoadDetails(
         return;
       }
 
-      rows.push(toSubjectRow(detail.idDetalleCargaDocente, index, item));
+      rows.push(
+        toSubjectRow(
+          detail.idDetalleCargaDocente,
+          index,
+          item,
+          detail.idCoordinacion ?? null,
+          detail.nombreCoordinacion ?? null,
+        ),
+      );
     });
   });
 
@@ -281,10 +301,14 @@ function toSubjectRow(
   idDetalleCargaDocente: number,
   index: number,
   item: ProfessorLoadDetailActivity,
+  idCoordinacion: number | null,
+  nombreCoordinacion: string | null,
 ): SubjectActivityRow {
   return {
     id: `${idDetalleCargaDocente}-${index}`,
     idDetalleCargaDocente,
+    idCoordinacion,
+    nombreCoordinacion,
     programa: item.programa?.nombre?.trim() ?? '',
     pensum: item.pensum?.descripcion?.trim() ?? '',
     materia: subjectName(item),
@@ -372,6 +396,101 @@ export function sumAssignedHours(
   });
 
   return total;
+}
+
+export interface CoordinationHoursBreakdownItem {
+  key: string;
+  idCoordinacion: number | null;
+  nombre: string;
+  hours: number;
+  isCurrent: boolean;
+}
+
+/**
+ * Desglosa las horas asignadas por coordinación únicamente cuando existen
+ * actividades registradas por otra coordinación distinta a la actual.
+ */
+export function assignedHoursByCoordination(
+  details: ProfessorLoadDetailItem[] | null | undefined,
+  currentCoordinationId: number | null | undefined,
+  currentCoordinationLabel: string,
+): CoordinationHoursBreakdownItem[] {
+  const groups = new Map<
+    string,
+    { id: number | null; nombre: string; hours: number; isCurrent: boolean }
+  >();
+
+  forNext(details, (detail) => {
+    const coordId =
+      detail.idCoordinacion != null ? Number(detail.idCoordinacion) : null;
+    const isCurrent =
+      coordId == null ||
+      currentCoordinationId == null ||
+      coordId === Number(currentCoordinationId);
+    const key = isCurrent ? 'current' : String(coordId);
+    const nombre = isCurrent
+      ? currentCoordinationLabel.trim() ||
+        detail.nombreCoordinacion?.trim() ||
+        'Tu coordinación'
+      : detail.nombreCoordinacion?.trim() || 'Otra coordinación';
+
+    let detailHours = 0;
+    forNext(detail.detalles, (item) => {
+      const h = toHours(item.horas);
+      if (h != null) {
+        detailHours = roundHours(detailHours + h);
+      }
+    });
+
+    if (detailHours <= 0) {
+      return;
+    }
+
+    const existing = groups.get(key);
+    if (existing) {
+      existing.hours = roundHours(existing.hours + detailHours);
+      if (!existing.nombre && nombre) {
+        existing.nombre = nombre;
+      }
+      return;
+    }
+
+    groups.set(key, { id: coordId, nombre, hours: detailHours, isCurrent });
+  });
+
+  const hasForeign = [...groups.values()].some((item) => !item.isCurrent);
+  if (!hasForeign) {
+    return [];
+  }
+
+  const currentEntry = groups.get('current') ?? {
+    id: currentCoordinationId != null ? Number(currentCoordinationId) : null,
+    nombre: currentCoordinationLabel.trim() || 'Tu coordinación',
+    hours: 0,
+    isCurrent: true,
+  };
+
+  const foreignEntries = [...groups.entries()]
+    .filter(([key]) => key !== 'current')
+    .map(([key, item]) => ({
+      key,
+      idCoordinacion: item.id,
+      nombre: item.nombre,
+      hours: item.hours,
+      isCurrent: false,
+    }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es-CO'));
+
+  return [
+    {
+      key: 'current',
+      idCoordinacion: currentEntry.id,
+      nombre: currentEntry.nombre,
+      hours: currentEntry.hours,
+      isCurrent: true,
+    },
+    ...foreignEntries,
+  ];
 }
 
 function roundHours(value: number): number {

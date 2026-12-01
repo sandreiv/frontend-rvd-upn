@@ -9,16 +9,15 @@
     class="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5"
   >
 
-    <h4
-      class="text-sm font-semibold text-gray-900 dark:text-white"
-    >
+    <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+
       Estados asociados al perfil: {{ profile().nombre }}
+
     </h4>
 
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
 
-      Selecciona los estados que estarán asociados
-      al perfil.
+      Selecciona los estados que estarán asociados al perfil.
 
     </p>
 
@@ -30,7 +29,7 @@
 
       <p class="text-sm text-gray-500 dark:text-gray-400">
 
-        Cargando estados asociados...
+        Cargando estados y permisos asociados...
 
       </p>
 
@@ -38,17 +37,11 @@
 
   } @else {
 
-    <!-- Selector de estados -->
+    <!-- Selector de estados asociados -->
 
-    <div
-      class="rounded-lg border border-gray-100 p-3 dark:border-white/10"
-    >
+    <div class="rounded-lg border border-gray-100 p-3 dark:border-white/10">
 
-      <app-label>
-
-        Estados
-
-      </app-label>
+      <app-label>Estados</app-label>
 
       <div class="mt-2">
 
@@ -74,14 +67,42 @@
           @for (state of selectedStates(); track state.id) {
 
             <span
-              class="inline-flex items-center gap-2 rounded-full border border-green-300 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
+              class="institutional-badge overflow-hidden"
+              [class.ring-2]="activeStateId() === state.id"
+              [class.ring-brand-500]="activeStateId() === state.id"
+              [class.ring-offset-1]="activeStateId() === state.id"
             >
 
-              {{ state.nombre }}
+              <!-- Seleccionar estado para configurar permisos -->
 
               <button
                 type="button"
-                class="text-green-700 hover:text-red-600 disabled:opacity-50"
+                class="institutional-badge-action inline-flex items-center gap-1.5 px-3 py-1 disabled:opacity-50"
+                [disabled]="isSaving() || !canSave()"
+                [attr.aria-pressed]="activeStateId() === state.id"
+                [attr.aria-label]="'Configurar permisos de ' + state.nombre"
+                (click)="selectStateForPermissions(state.id)"
+              >
+
+                {{ state.nombre }}
+
+                @if (getPermissionCount(state.id) > 0) {
+
+                  <span class="font-semibold opacity-75">
+
+                    ({{ getPermissionCount(state.id) }})
+
+                  </span>
+
+                }
+
+              </button>
+
+              <!-- Retirar estado asociado -->
+
+              <button
+                type="button"
+                class="institutional-badge-remove institutional-badge-divider px-2 py-1 hover:bg-red-50 dark:hover:bg-red-500/10"
                 [disabled]="isSaving() || !canSave()"
                 [attr.aria-label]="'Quitar estado ' + state.nombre"
                 (click)="removeState(state.id)"
@@ -108,6 +129,149 @@
       }
 
     </div>
+
+    <!-- Configuración de permisos del estado seleccionado -->
+
+    @if (activeState(); as state) {
+
+      <div
+        class="mt-4 rounded-lg border border-gray-100 p-3 dark:border-white/10"
+      >
+
+        <!-- Encabezado de permisos -->
+
+        <div class="mb-3">
+
+          <h5 class="text-sm font-semibold text-gray-900 dark:text-white">
+
+            Permisos del estado: {{ state.nombre }}
+
+          </h5>
+
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+
+            Selecciona los estados siguientes a los que el perfil podrá realizar la transición.
+
+          </p>
+
+        </div>
+
+        <!-- Selector de estados siguientes -->
+
+        <app-label>
+
+          Estados siguientes permitidos
+
+        </app-label>
+
+        <div class="mt-2">
+
+          <app-select
+            [formControl]="permissionControl"
+            [options]="permissionOptions()"
+            [disabled]="
+              isSaving() ||
+              !canSave() ||
+              activeStateTransitions().length === 0
+            "
+            [enableSearch]="true"
+            placeholder="Seleccione un estado siguiente"
+            searchPlaceholder="Buscar estado siguiente..."
+            emptyText="No hay más estados siguientes disponibles"
+            (valueChange)="onPermissionSelected($event)"
+          />
+
+        </div>
+
+        <!-- Permisos seleccionados -->
+
+        @if (activeStatePermissions().length > 0) {
+
+          <div class="mt-3 flex flex-wrap gap-2">
+
+            @for (
+              permission of activeStatePermissions();
+              track permission.idEstadoSiguiente
+            ) {
+
+              <span class="institutional-badge gap-2 px-3 py-1">
+
+                {{ permission.nombreEstadoDestino }}
+
+                <button
+                  type="button"
+                  class="institutional-badge-remove"
+                  [disabled]="isSaving() || !canSave()"
+                  [attr.aria-label]="'Quitar permiso ' + permission.nombreEstadoDestino"
+                  (click)="removePermission(permission.idEstadoSiguiente)"
+                >
+
+                  ×
+
+                </button>
+
+              </span>
+
+            }
+
+          </div>
+
+        } @else if (activeStateTransitions().length === 0) {
+
+          <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+
+            Este estado no tiene estados siguientes configurados.
+
+          </p>
+
+        } @else {
+
+          <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+
+            No hay permisos seleccionados.
+
+          </p>
+
+        }
+
+
+
+
+
+
+
+      </div>
+
+    } @else if (selectedStates().length > 0 && canSave()) {
+
+      <!-- Orientación para configurar permisos -->
+
+      <div
+        class="flex flex-col items-center justify-center gap-2 py-6 text-center"
+      >
+
+        <app-icon
+          name="cog"
+          size="lg"
+          classes="text-brand-300 opacity-80 dark:text-brand-400"
+        />
+
+        <h5
+          class="text-sm font-medium text-gray-500 dark:text-gray-400"
+        >
+          Configuración de permisos
+        </h5>
+
+        <p
+          class="max-w-md text-xs text-gray-400 dark:text-gray-500"
+        >
+          Selecciona uno de los estados asociados para configurar
+          los permisos sobre sus estados siguientes.
+        </p>
+
+      </div>
+
+    }
 
   }
 

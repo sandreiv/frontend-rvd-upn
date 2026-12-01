@@ -7,6 +7,7 @@ import {
   ProfileFormData,
   ProfileItem,
   ProfileStatesFormData,
+  ProfilePermissionItem,
   ProfilePersonItem,
   ProfilePersonsFormData,
 } from '../model/profiles.model';
@@ -156,5 +157,29 @@ export class ProfilesService {
         payload,
     );
     }
+
+
+  /**
+   * Consulta todas las transiciones disponibles
+   * para configurar permisos.
+   */
+  listAvailableTransitions(): Observable<ProfilePermissionItem[]> {
+
+    return this.webRequestService.get<ProfilePermissionItem[]>(
+      `${this.endpoint}/transitions`,
+    );
+  }
+
+  /**
+   * Consulta los permisos asociados al perfil.
+   */
+  listProfilePermissions(
+    id: number,
+  ): Observable<ProfilePermissionItem[]> {
+
+    return this.webRequestService.get<ProfilePermissionItem[]>(
+      `${this.endpoint}/${id}/permissions`,
+    );
+  }  
 
 }
