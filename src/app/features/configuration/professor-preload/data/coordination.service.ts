@@ -17,7 +17,7 @@ import { AddProfessorPayload } from '../model/add-professor.model';
 import {
   ChangeProfessorLoadStateRequest,
   ProfessorLoadItem,
-  ProfessorLoadState,
+  ProfileNextStates,
 } from '../model/professor-load.model';
 import { ActivityRestrictionItem, ActivityTypeNode } from '../model/professor-activities.model';
 import {
@@ -508,14 +508,14 @@ export class CoordinationService {
   }
 
   /**
-   * Lista los estados a los que puede pasar el estado actual de una carga.
-   * Si el estado no tiene salidas, la lista llega vacía.
+   * Lista los perfiles del estado actual y los destinos de cada uno.
+   * Si el estado no tiene salidas, la lista de destinos llega vacía.
    *
    * @param idEstado Identificador del estado actual de la carga.
-   * @returns Observable con los destinos, ordenados por el flujo.
+   * @returns Observable con los grupos perfil y estados siguientes.
    */
-  listNextLoadStates(idEstado: number): Observable<ProfessorLoadState[]> {
-    return this.webRequestService.get<ProfessorLoadState[]>(
+  listNextLoadStates(idEstado: number): Observable<ProfileNextStates[]> {
+    return this.webRequestService.get<ProfileNextStates[]>(
       `${this.endpoint}/next-states`,
       { idEstado },
     );
