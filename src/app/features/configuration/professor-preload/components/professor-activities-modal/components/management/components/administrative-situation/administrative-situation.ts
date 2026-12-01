@@ -17,5 +17,6 @@ export class AdministrativeSituation {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
   readonly detailSaved = output<void>();
 }

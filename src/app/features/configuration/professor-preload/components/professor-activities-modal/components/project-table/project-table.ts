@@ -69,6 +69,7 @@ export class ProjectTable {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
   /** Elimina cada detalle con el servicio unitario, sin el borrado masivo. */
   readonly deleteIndividually = input(false);
   readonly detailSaved = output<void>();
@@ -77,9 +78,25 @@ export class ProjectTable {
   private readonly costCenterByProject = signal<Record<number, string>>({});
   readonly isSaving = signal(false);
 
+  readonly visibleProjects = computed(() => {
+    if (!this.readOnly()) {
+      return this.projects();
+    }
+
+    const linked = new Set(this.linkedProjectIds());
+    const visible: ProfessorProjectItem[] = [];
+    forNext(this.projects(), (item) => {
+      if (linked.has(item.id)) {
+        visible.push(item);
+      }
+    });
+
+    return visible;
+  });
+
   private readonly costCentersResource = rxResource({
     params: () => {
-      if (!this.showCostCenter()) {
+      if (!this.showCostCenter() || this.readOnly()) {
         return undefined;
       }
 
@@ -152,6 +169,10 @@ export class ProjectTable {
   }
 
   setCostCenter(id: number, value: string): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     this.costCenterByProject.update((current) => ({ ...current, [id]: value }));
   }
 
@@ -160,6 +181,10 @@ export class ProjectTable {
   }
 
   toggleProject(id: number, checked: boolean): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     this.selectedIds.update((ids) => {
       if (checked) {
         return ids.includes(id) ? ids : [...ids, id];
@@ -179,6 +204,10 @@ export class ProjectTable {
   }
 
   associate(): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     const request = this.buildSaveRequest();
     if (!request || this.isSaving() || this.blockedByHoursLimit(request.detalles)) {
       return;
@@ -197,6 +226,10 @@ export class ProjectTable {
   }
 
   disassociate(): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     const ids = this.selectedDetailIds();
     if (ids.length === 0 || this.isSaving()) {
       return;

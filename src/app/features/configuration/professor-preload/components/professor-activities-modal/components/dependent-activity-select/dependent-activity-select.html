@@ -35,7 +35,7 @@
 </ng-template>
 
 <div class="flex flex-col gap-4" [formGroup]="form">
-  @if (activityOptions().length) {
+  @if (!readOnly() && activityOptions().length) {
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
       <div class="min-w-0 w-full max-w-xl">
         <app-label>Actividades</app-label>
@@ -59,7 +59,7 @@
     </div>
   }
 
-  @if (nestedOptions().length) {
+  @if (!readOnly() && nestedOptions().length) {
     <div class="min-w-0 w-full max-w-xl">
       <app-label>{{ nestedLabel() }}</app-label>
       <app-select
@@ -72,7 +72,7 @@
     </div>
   }
 
-  @if (chips().length) {
+  @if (!readOnly() && chips().length) {
     <div
       class="divide-y divide-gray-100 dark:divide-white/10"
       [class.max-w-xl]="!withText() && !withCostCenter()"
@@ -295,7 +295,9 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (!readOnly()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -347,17 +349,19 @@
               <td class="w-16 px-1 py-2 text-center text-gray-600 dark:text-gray-300">
                 {{ row.horas }}
               </td>
-              <td class="w-8 px-1 py-2 text-right">
-                <button
-                  type="button"
-                  class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
-                  aria-label="Eliminar situación"
-                  [disabled]="isDeleting()"
-                  (click)="removeSavedDetail(row.idDetalleCargaDocente)"
-                >
-                  <app-icon name="delete" size="xs" />
-                </button>
-              </td>
+              @if (!readOnly()) {
+                <td class="w-8 px-1 py-2 text-right">
+                  <button
+                    type="button"
+                    class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
+                    aria-label="Eliminar situación"
+                    [disabled]="isDeleting()"
+                    (click)="removeSavedDetail(row.idDetalleCargaDocente)"
+                  >
+                    <app-icon name="delete" size="xs" />
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>
@@ -379,7 +383,9 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (!readOnly()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -394,17 +400,19 @@
               <td class="w-16 px-1 py-2 text-center text-gray-600 dark:text-gray-300">
                 {{ row.horas }}
               </td>
-              <td class="w-8 px-1 py-2 text-right">
-                <button
-                  type="button"
-                  class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
-                  aria-label="Eliminar actividad"
-                  [disabled]="isDeleting()"
-                  (click)="removeSavedDetail(row.idDetalleCargaDocente)"
-                >
-                  <app-icon name="delete" size="xs" />
-                </button>
-              </td>
+              @if (!readOnly()) {
+                <td class="w-8 px-1 py-2 text-right">
+                  <button
+                    type="button"
+                    class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
+                    aria-label="Eliminar actividad"
+                    [disabled]="isDeleting()"
+                    (click)="removeSavedDetail(row.idDetalleCargaDocente)"
+                  >
+                    <app-icon name="delete" size="xs" />
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>

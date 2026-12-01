@@ -29,6 +29,22 @@ export interface ProfessorLoadItem {
   tieneActividades: number | null;
 }
 
+/** Orden del estado Registrado. El alta deja la carga en ese punto del flujo. */
+export const REGISTERED_LOAD_STATE_ORDER = '1';
+
+export function isRegisteredLoadState(
+  estado: ProfessorLoadState | null | undefined,
+): boolean {
+  return String(estado?.orden ?? '').trim() === REGISTERED_LOAD_STATE_ORDER;
+}
+
+/** Cuerpo de POST /configuration/load/change-professor-load-state. */
+export interface ChangeProfessorLoadStateRequest {
+  idCargaDocente: number;
+  idEstado: number;
+  idEstadoDestino: number;
+}
+
 const NN_LABEL = 'NN';
 
 export function professorLoadDisplayName(item: ProfessorLoadItem): string {

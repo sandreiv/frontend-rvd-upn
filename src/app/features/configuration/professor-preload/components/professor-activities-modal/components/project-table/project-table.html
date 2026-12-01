@@ -1,10 +1,12 @@
-@if (projects().length) {
+@if (visibleProjects().length) {
   <div class="flex flex-col gap-3">
     <div class="rounded-xl border border-gray-200 dark:border-white/10">
       <table class="w-full table-fixed text-left text-[14px] leading-4">
         <thead class="bg-gray-50 dark:bg-white/5">
           <tr>
-            <th class="w-10 px-1.5 py-2"></th>
+            @if (!readOnly()) {
+              <th class="w-10 px-1.5 py-2"></th>
+            }
             <th class="px-1.5 py-2 text-[12px] font-semibold uppercase tracking-normal text-gray-400">
               Proyecto
             </th>
@@ -63,14 +65,16 @@
           </tr>
         </thead>
         <tbody>
-          @for (item of projects(); track item.id) {
+          @for (item of visibleProjects(); track item.id) {
             <tr class="border-t border-gray-100 dark:border-white/5">
-              <td class="px-1.5 py-2">
-                <app-checkbox
-                  [checked]="isSelected(item.id)"
-                  (checkedChange)="toggleProject(item.id, $event)"
-                />
-              </td>
+              @if (!readOnly()) {
+                <td class="px-1.5 py-2">
+                  <app-checkbox
+                    [checked]="isSelected(item.id)"
+                    (checkedChange)="toggleProject(item.id, $event)"
+                  />
+                </td>
+              }
               <td class="break-words px-1.5 py-2 text-gray-800 dark:text-white/90">
                 {{ sentence(item.proyecto?.nombre) }}
               </td>
@@ -112,7 +116,7 @@
               }
               @if (showCostCenter()) {
                 <td class="px-1.5 py-2 text-gray-600 dark:text-gray-300">
-                  @if (isLinked(item.id)) {
+                  @if (readOnly() || isLinked(item.id)) {
                     {{ savedCostCenter(item.id) }}
                   } @else {
                     <app-select
@@ -134,6 +138,7 @@
         </tbody>
       </table>
     </div>
+    @if (!readOnly()) {
     <div class="flex justify-end gap-3">
       <app-button
         type="button"
@@ -153,5 +158,6 @@
         Asociar
       </app-button>
     </div>
+    }
   </div>
 }
