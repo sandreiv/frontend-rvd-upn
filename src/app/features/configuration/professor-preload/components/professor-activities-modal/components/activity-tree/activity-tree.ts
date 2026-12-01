@@ -69,6 +69,7 @@ export class ActivityTree {
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
   readonly readOnly = input(false);
+  readonly hideAdd = input(false);
   readonly detailSaved = output<void>();
 
   readonly listClass = computed(() => {

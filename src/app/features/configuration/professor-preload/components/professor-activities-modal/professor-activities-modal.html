@@ -58,7 +58,7 @@
         </p>
       } @else if (visibleActivities().length) {
         <div class="flex flex-col gap-6">
-          @if (!isReadOnly()) {
+          @if (!hideAdd()) {
             @for (version of [selectorVersion()]; track version) {
               <app-select
                 [options]="activityOptions()"
@@ -88,6 +88,7 @@
                   [activityTree]="[activity]"
                   [hoursLimit]="hoursLimit()"
                   [readOnly]="isReadOnly()"
+                  [hideAdd]="hideAdd()"
                   (detailSaved)="reloadSavedDetails()"
                 >
                   @if (!isReadOnly() && !hasSavedDetails(activity.id)) {
@@ -151,6 +152,26 @@
             {{ hoursPeriodLabel() }}
           }
         </p>
+
+        @if (coordinationHoursBreakdown().length) {
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+            @for (item of coordinationHoursBreakdown(); track item.key; let last = $last) {
+              <span>
+                <span
+                  [class.font-medium]="item.isCurrent"
+                  [class.text-gray-700]="item.isCurrent"
+                  [class.dark:text-gray-300]="item.isCurrent"
+                >
+                  {{ item.label }}:
+                </span>
+                {{ item.hours }} h
+              </span>
+              @if (!last) {
+                <span aria-hidden="true">·</span>
+              }
+            }
+          </p>
+        }
 
         @if (exceedsHoursLimit()) {
           <p class="text-xs text-error-600 dark:text-error-400">

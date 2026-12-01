@@ -79,6 +79,7 @@ export class DependentActivitySelect {
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
   readonly readOnly = input(false);
+  readonly hideAdd = input(false);
   readonly withText = input(false);
   readonly withCostCenter = input(false);
   readonly withAdministrative = input(false);
@@ -148,6 +149,41 @@ export class DependentActivitySelect {
   readonly savedAdministrativeRows = computed(() =>
     savedAdministrativeActivities(this.savedDetails(), this.activityIds()),
   );
+
+  readonly hasDeletableSavedRows = computed(
+    () =>
+      !this.readOnly() &&
+      this.savedRows().some((row) => this.canDeleteRow(row.idCoordinacion)),
+  );
+
+  readonly hasDeletableAdministrativeRows = computed(
+    () =>
+      !this.readOnly() &&
+      this.savedAdministrativeRows().some((row) =>
+        this.canDeleteRow(row.idCoordinacion),
+      ),
+  );
+
+  canDeleteRow(rowCoordId: number | null | undefined): boolean {
+    if (this.readOnly()) {
+      return false;
+    }
+
+    return !this.isForeignRow(rowCoordId);
+  }
+
+  isForeignRow(rowCoordId: number | null | undefined): boolean {
+    const currentCoord = this.idCoordinacion();
+    return (
+      currentCoord != null &&
+      rowCoordId != null &&
+      Number(rowCoordId) !== Number(currentCoord)
+    );
+  }
+
+  foreignCoordinationLabel(nombre: string | null | undefined): string {
+    return this.sentence(nombre) || 'Otra coordinación';
+  }
 
   constructor() {
     effect(() => {
@@ -302,7 +338,7 @@ export class DependentActivitySelect {
   }
 
   onAdd(): void {
-    if (this.readOnly()) {
+    if (this.readOnly() || this.hideAdd()) {
       return;
     }
 

@@ -41,6 +41,7 @@
               [activityTree]="activityTree()"
               [hoursLimit]="hoursLimit()"
               [readOnly]="readOnly()"
+              [hideAdd]="hideAdd()"
               (detailSaved)="detailSaved.emit()"
             />
           } @else {
@@ -57,6 +58,7 @@
               [activityTree]="activityTree()"
               [hoursLimit]="hoursLimit()"
               [readOnly]="readOnly()"
+              [hideAdd]="hideAdd()"
               (detailSaved)="detailSaved.emit()"
             />
           }
@@ -90,6 +92,7 @@
           [activityTree]="activityTree()"
           [hoursLimit]="hoursLimit()"
           [readOnly]="readOnly()"
+          [hideAdd]="hideAdd()"
           (detailSaved)="detailSaved.emit()"
         />
       </section>
@@ -107,6 +110,7 @@
         [activityTree]="activityTree()"
         [hoursLimit]="hoursLimit()"
         [readOnly]="readOnly()"
+        [hideAdd]="hideAdd()"
         (detailSaved)="detailSaved.emit()"
       />
     }

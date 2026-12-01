@@ -4,7 +4,7 @@
       <table class="w-full table-fixed text-left text-[14px] leading-4">
         <thead class="bg-gray-50 dark:bg-white/5">
           <tr>
-            @if (!readOnly()) {
+            @if (showCheckboxColumn()) {
               <th class="w-10 px-1.5 py-2"></th>
             }
             <th class="px-1.5 py-2 text-[12px] font-semibold uppercase tracking-normal text-gray-400">
@@ -67,16 +67,28 @@
         <tbody>
           @for (item of visibleProjects(); track item.id) {
             <tr class="border-t border-gray-100 dark:border-white/5">
-              @if (!readOnly()) {
+              @if (showCheckboxColumn()) {
                 <td class="px-1.5 py-2">
-                  <app-checkbox
-                    [checked]="isSelected(item.id)"
-                    (checkedChange)="toggleProject(item.id, $event)"
-                  />
+                  @if (canToggleProject(item.id)) {
+                    <app-checkbox
+                      [checked]="isSelected(item.id)"
+                      (checkedChange)="toggleProject(item.id, $event)"
+                    />
+                  }
                 </td>
               }
               <td class="break-words px-1.5 py-2 text-gray-800 dark:text-white/90">
-                {{ sentence(item.proyecto?.nombre) }}
+                <p>{{ sentence(item.proyecto?.nombre) }}</p>
+                @if (isForeignLinked(item.id)) {
+                  @let foreignLabel = foreignCoordinationLabel(item.id);
+                  <span
+                    class="mt-1 inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium leading-4 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                    [title]="'Registrada por ' + foreignLabel + ' · Solo lectura'"
+                  >
+                    <app-icon name="lock" size="xs" classes="!h-3 !w-3 shrink-0" />
+                    <span>{{ foreignLabel }}</span>
+                  </span>
+                }
               </td>
               <td class="break-words px-1.5 py-2 text-gray-600 dark:text-gray-300">
                 {{ item.proyecto?.codigo?.trim() || '-' }}
@@ -116,7 +128,7 @@
               }
               @if (showCostCenter()) {
                 <td class="px-1.5 py-2 text-gray-600 dark:text-gray-300">
-                  @if (readOnly() || isLinked(item.id)) {
+                  @if (readOnly() || hideAdd() || isLinked(item.id)) {
                     {{ savedCostCenter(item.id) }}
                   } @else {
                     <app-select
@@ -138,25 +150,29 @@
         </tbody>
       </table>
     </div>
-    @if (!readOnly()) {
+    @if (showActionButtons()) {
     <div class="flex justify-end gap-3">
-      <app-button
-        type="button"
-        size="sm"
-        variant="error"
-        [disabled]="isDisassociateDisabled()"
-        (btnClick)="disassociate()"
-      >
-        Desasociar
-      </app-button>
-      <app-button
-        type="button"
-        size="sm"
-        [disabled]="isAssociateDisabled()"
-        (btnClick)="associate()"
-      >
-        Asociar
-      </app-button>
+      @if (hasOwnLinkedProjects()) {
+        <app-button
+          type="button"
+          size="sm"
+          variant="error"
+          [disabled]="isDisassociateDisabled()"
+          (btnClick)="disassociate()"
+        >
+          Desasociar
+        </app-button>
+      }
+      @if (hasUnlinkedProjects()) {
+        <app-button
+          type="button"
+          size="sm"
+          [disabled]="isAssociateDisabled()"
+          (btnClick)="associate()"
+        >
+          Asociar
+        </app-button>
+      }
     </div>
     }
   </div>

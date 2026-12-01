@@ -59,6 +59,7 @@ export class Support {
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
   readonly readOnly = input(false);
+  readonly hideAdd = input(false);
   readonly detailSaved = output<void>();
 
   readonly form = new FormGroup({
@@ -160,6 +161,35 @@ export class Support {
     this.form.controls.materias.setValue(next);
   }
 
+  readonly hasDeletableRows = computed(
+    () =>
+      !this.readOnly() &&
+      this.rows().some((row) =>
+        row.materias.some((materia) => this.canDeleteSubject(materia)),
+      ),
+  );
+
+  canDeleteSubject(materia: SupportSubjectEntry): boolean {
+    if (this.readOnly() || materia.idDetalleCargaDocente == null) {
+      return false;
+    }
+
+    return !this.isForeignSubject(materia);
+  }
+
+  isForeignSubject(materia: SupportSubjectEntry): boolean {
+    const currentCoord = this.idCoordinacion();
+    return (
+      currentCoord != null &&
+      materia.idCoordinacion != null &&
+      Number(materia.idCoordinacion) !== Number(currentCoord)
+    );
+  }
+
+  foreignCoordinationLabel(materia: SupportSubjectEntry): string {
+    return this.sentence(materia.nombreCoordinacion) || 'Otra coordinación';
+  }
+
   isFirstSubject(materias: SupportSubjectEntry[], index: number): boolean {
     if (index === 0) {
       return true;
@@ -189,7 +219,7 @@ export class Support {
   }
 
   onAdd(): void {
-    if (this.readOnly()) {
+    if (this.readOnly() || this.hideAdd()) {
       return;
     }
 
@@ -344,6 +374,8 @@ export class Support {
             grupo,
             horas,
             detail.idDetalleCargaDocente,
+            detail.idCoordinacion ?? null,
+            detail.nombreCoordinacion ?? null,
           );
         });
       });
@@ -383,8 +415,17 @@ export class Support {
     grupo: string,
     horas: number | null,
     idDetalleCargaDocente: number | null,
+    idCoordinacion: number | null,
+    nombreCoordinacion: string | null,
   ): void {
-    const entry = { nombre, grupo, horas, idDetalleCargaDocente };
+    const entry = {
+      nombre,
+      grupo,
+      horas,
+      idDetalleCargaDocente,
+      idCoordinacion,
+      nombreCoordinacion,
+    };
     const current = rows.find((row) => row.idPrograma === idPrograma);
     if (!current) {
       rows.push({

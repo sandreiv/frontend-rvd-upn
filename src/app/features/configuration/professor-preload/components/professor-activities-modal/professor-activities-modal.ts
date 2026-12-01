@@ -15,6 +15,7 @@ import { Button } from '../../../../../shared/ui/button/button';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { Option, Select } from '../../../../../shared/components/form/select/select';
 import { forNext } from '../../../../../core/utils/for-next.function';
+import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 import { AuthService } from '../../../../../core/service/auth-service';
 import { CoordinationService } from '../../data/coordination.service';
 import {
@@ -38,6 +39,7 @@ import {
 } from '../../model/professor-activities.model';
 import {
   ProfessorLoadDetailItem,
+  assignedHoursByCoordination,
   sumAssignedHours,
 } from '../../model/professor-load-detail.model';
 import {
@@ -244,11 +246,44 @@ export class ProfessorActivitiesModal {
 
   readonly totalAssignedHours = computed(() => sumAssignedHours(this.savedDetails()));
 
+  readonly coordinationHoursBreakdown = computed(() => {
+    const items = assignedHoursByCoordination(
+      this.savedDetails(),
+      this.idCoordinacion(),
+      this.coordinationText(),
+    );
+
+    return items.map((item) => {
+      const formattedName = formatSentenceValue(item.nombre) || item.nombre;
+      return {
+        key: item.key,
+        label: item.isCurrent
+          ? `Tu coordinación (${formattedName})`
+          : formattedName,
+        hours: item.hours,
+        isCurrent: item.isCurrent,
+      };
+    });
+  });
+
   readonly currentState = computed(
     () => this.appliedState() ?? this.professor()?.estadoCarga ?? null,
   );
 
   readonly isReadOnly = computed(() => !isRegisteredLoadState(this.currentState()));
+
+  readonly hideAdd = computed(() => {
+    if (this.isReadOnly()) {
+      return true;
+    }
+
+    const limit = this.hoursLimit();
+    if (limit == null || this.isLoadingAssignedHours()) {
+      return false;
+    }
+
+    return this.totalAssignedHours() >= limit;
+  });
 
   readonly hoursAreComplete = computed(() => {
     const limit = this.hoursLimit();
@@ -297,7 +332,7 @@ export class ProfessorActivitiesModal {
   });
 
   onActivitySelected(value: string): void {
-    if (this.isReadOnly()) {
+    if (this.hideAdd()) {
       return;
     }
 

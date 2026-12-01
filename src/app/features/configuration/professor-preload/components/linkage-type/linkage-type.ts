@@ -23,6 +23,7 @@ import {
 import {
   ProfessorLoadBadgeTone,
   ProfessorLoadItem,
+  isRegisteredLoadState,
   professorLoadDisplayName,
   professorLoadStatus,
 } from '../../model/professor-load.model';
@@ -328,6 +329,7 @@ export class LinkageType {
     const actions: ProfessorMenuAction[] = [];
     const isShared =
       professor != null && professor.idCoordinacion !== this.coordination().id;
+    const isEditable = isRegisteredLoadState(professor?.estadoCarga);
 
     if (!this.isPlantLinkage() && !isShared) {
       actions.push({
@@ -339,24 +341,26 @@ export class LinkageType {
 
     actions.push({
       id: 'actividades',
-      label: 'Gestionar actividades',
-      icon: 'pencil',
+      label: isEditable ? 'Gestionar actividades' : 'Ver actividades',
+      icon: isEditable ? 'pencil' : 'eye',
     });
 
-    if (!isShared) {
-      actions.push({
-        id: 'eliminar',
-        label: 'Eliminar',
-        icon: 'delete',
-        className: 'text-error-600 dark:text-error-400',
-      });
-    } else {
-      actions.push({
-        id: 'desvincular',
-        label: 'Desvincular',
-        icon: 'delete',
-        className: 'text-error-600 dark:text-error-400',
-      });
+    if (isEditable) {
+      if (!isShared) {
+        actions.push({
+          id: 'eliminar',
+          label: 'Eliminar',
+          icon: 'delete',
+          className: 'text-error-600 dark:text-error-400',
+        });
+      } else {
+        actions.push({
+          id: 'desvincular',
+          label: 'Desvincular',
+          icon: 'delete',
+          className: 'text-error-600 dark:text-error-400',
+        });
+      }
     }
 
     return actions;
@@ -501,10 +505,7 @@ export class LinkageType {
     return this.buildStatusBadge('Con actividades', 'success');
   }
 
-  private isCoordinacionInDetalles(
-    idsCoordinacionesDetalle: string | null | undefined,
-    idCoordinacion: number,
-  ): boolean {
+  private isCoordinacionInDetalles(idsCoordinacionesDetalle: string | null | undefined, idCoordinacion: number): boolean {
     if (!idsCoordinacionesDetalle) {
       return false;
     }
