@@ -14,6 +14,7 @@ import {
   TabBarId,
   TabBarItem,
 } from '../../../../../shared/ui/tab-bar/tab-bar.types';
+import { COORDINATION_VIEW_API } from '../../../shared/coordination-view.api';
 import { CoordinationService } from '../../data/coordination.service';
 import { CoordinationItem } from '../../model/coordination.model';
 import {
@@ -99,6 +100,7 @@ const ON_REGISTER_STATE = '0';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LinkageType {
+  private readonly coordinationApi = inject(COORDINATION_VIEW_API);
   private readonly coordinationService = inject(CoordinationService);
 
   readonly coordination = input.required<CoordinationItem>();
@@ -148,7 +150,7 @@ export class LinkageType {
     stream: ({ params }) =>
       forkJoin(
         params.linkageTypes.map((item) =>
-          this.coordinationService
+          this.coordinationApi
             .listProfessors(item.idTipoVinculacionConvocatoria)
             .pipe(
               map((professors) => ({

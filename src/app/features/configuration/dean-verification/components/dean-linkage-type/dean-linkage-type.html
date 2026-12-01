@@ -1,0 +1,82 @@
+<section
+  class="mt-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3 lg:p-6"
+>
+  @if (isLoadingLinkageTypes() && !hasAnyLinkageType()) {
+    <p
+      class="border-b border-gray-200 pb-3 text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+    >
+      Cargando tipos de vinculación...
+    </p>
+  } @else if (hasAnyLinkageType()) {
+    <app-tab-bar
+      [items]="linkageTypeTabs()"
+      [selectedId]="selectedLinkageTypeId()"
+      (selectedIdChange)="onLinkageTypeChange($event)"
+    />
+  } @else {
+    <p
+      class="border-b border-gray-200 pb-3 text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+    >
+      No hay tipos de vinculación para la convocatoria.
+    </p>
+  }
+
+  @if (hasAnyLinkageType()) {
+    <div class="mt-4">
+      @if (isLoadingProfessors() && !currentProfessors().length) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          Cargando docentes...
+        </p>
+      } @else if (currentProfessors().length) {
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          @for (
+            professor of currentProfessors();
+            track professor.idCargaDocente
+          ) {
+            <article
+              class="rounded-xl border border-gray-200 bg-white px-3 py-2.5 transition hover:border-gray-300 hover:shadow-theme-xs dark:border-white/5 dark:bg-white/3 dark:hover:border-white/10"
+            >
+              <p
+                class="truncate text-sm font-semibold text-gray-900 dark:text-white/90"
+              >
+                {{ professorDisplayName(professor) }}
+              </p>
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                @let statusBadge = professorStatusBadge(professor);
+                @if (statusBadge) {
+                  <span [class]="statusBadge.badgeClass">
+                    <span
+                      [class]="statusBadge.dotClass"
+                      aria-hidden="true"
+                    ></span>
+                    {{ statusBadge.label }}
+                  </span>
+                }
+                @let activitiesBadge = activitiesStatusBadge(professor);
+                @if (activitiesBadge) {
+                  <span [class]="activitiesBadge.badgeClass">
+                    <span
+                      [class]="activitiesBadge.dotClass"
+                      aria-hidden="true"
+                    ></span>
+                    {{ activitiesBadge.label }}
+                  </span>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <p
+          class="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+        >
+          No hay docentes de
+          <span class="font-medium text-gray-700 dark:text-gray-300">
+            {{ selectedLinkageTypeLabel() }}
+          </span>
+          para esta coordinación.
+        </p>
+      }
+    </div>
+  }
+</section>

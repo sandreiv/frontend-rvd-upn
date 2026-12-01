@@ -42,11 +42,12 @@ import {
 import { LinkageTypeItem, LinkageTypeListResponse } from '../model/linkage-type.model';
 import { CoordinationLoadTotal } from '../model/coordination-load-total.model';
 import { ContractHours, ContractValue, ContractValueQuery } from '../model/professor-form.config';
+import { CoordinationViewApi } from '../../shared/coordination-view.api';
 
 @Injectable({
   providedIn: 'root',
 })
-export class CoordinationService {
+export class CoordinationService implements CoordinationViewApi {
   private readonly webRequestService = inject(WebRequestService);
   private readonly endpoint = '/configuration/load';
 
