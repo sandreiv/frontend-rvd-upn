@@ -13,6 +13,7 @@ import { homeRedirectGuard, menuGuard } from './core/guards/menu.guard';
 import { TeacherAccess } from './features/public-view/professor-access/professor-access';
 import { publicViewRoutes } from './features/public-view/public-view.routes';
 import { publicSessionGuard } from './core/guards/public-session.guard';
+import { DeanVerification } from './features/configuration/dean-verification/pages/dean-verification/dean-verification';
 
 export const routes: Routes = [
   {
@@ -57,6 +58,7 @@ export const routes: Routes = [
       { path: 'proyectos', component: Projects },
       { path: 'convocatorias-de-proyecto', component: ProjectCalls },
       { path: 'tipos-de-proyecto', component: ProjectTypes },
+      { path: 'verificacion-decano', component: DeanVerification },
     ],
   },
 ];

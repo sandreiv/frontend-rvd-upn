@@ -323,6 +323,10 @@ export class LinkageType {
     this.activitiesProfessor.set(null);
   }
 
+  onLoadStateChanged(): void {
+    this.professorsRefresh.update((value) => value + 1);
+  }
+
   professorDisplayName(professor: ProfessorLoadItem): string {
     return professorLoadDisplayName(professor);
   }

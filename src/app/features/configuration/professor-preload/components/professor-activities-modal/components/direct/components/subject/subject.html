@@ -3,18 +3,20 @@
     <p class="text-sm text-gray-500 dark:text-gray-400">
       {{ activity().descripcion ?? '' }}
     </p>
-    <app-button
-      type="button"
-      size="sm"
-      className="h-10 shrink-0 whitespace-nowrap"
-      (btnClick)="toggleAddForm()"
-    >
-      <app-icon name="plus" size="sm" />
-      Agregar materia
-    </app-button>
+    @if (!readOnly()) {
+      <app-button
+        type="button"
+        size="sm"
+        className="h-10 shrink-0 whitespace-nowrap"
+        (btnClick)="toggleAddForm()"
+      >
+        <app-icon name="plus" size="sm" />
+        Agregar materia
+      </app-button>
+    }
   </div>
 
-  @if (addFormOpen()) {
+  @if (!readOnly() && addFormOpen()) {
     <section
       class="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5"
       [formGroup]="form"
@@ -144,7 +146,9 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (!readOnly()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -203,17 +207,19 @@
                   }
                 </div>
               </td>
-              <td class="w-8 px-1 py-2 text-right">
-                <button
-                  type="button"
-                  class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
-                  aria-label="Eliminar materia"
-                  [disabled]="row.idDetalleCargaDocente == null || isDeleting()"
-                  (click)="removeActivity(row.idDetalleCargaDocente)"
-                >
-                  <app-icon name="delete" size="xs" />
-                </button>
-              </td>
+              @if (!readOnly()) {
+                <td class="w-8 px-1 py-2 text-right">
+                  <button
+                    type="button"
+                    class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
+                    aria-label="Eliminar materia"
+                    [disabled]="row.idDetalleCargaDocente == null || isDeleting()"
+                    (click)="removeActivity(row.idDetalleCargaDocente)"
+                  >
+                    <app-icon name="delete" size="xs" />
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>

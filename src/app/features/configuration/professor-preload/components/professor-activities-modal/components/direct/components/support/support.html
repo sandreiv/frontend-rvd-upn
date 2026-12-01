@@ -3,6 +3,7 @@
     {{ activity().descripcion ?? '' }}
   </p>
 
+  @if (!readOnly()) {
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
     <div class="min-w-0 w-full max-w-xl">
       <app-label>Materias</app-label>
@@ -55,6 +56,7 @@
       }
     </div>
   }
+  }
 
   @if (rows().length) {
     <div class="rounded-xl border border-gray-200 dark:border-white/10">
@@ -75,7 +77,9 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (!readOnly()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -109,6 +113,7 @@
                   }
                 </div>
               </td>
+              @if (!readOnly()) {
               <td class="w-8 px-1 py-2 text-right">
                 <div class="flex flex-col gap-1">
                   @for (materia of row.materias; track $index) {
@@ -128,6 +133,7 @@
                   }
                 </div>
               </td>
+              }
             </tr>
           }
         </tbody>

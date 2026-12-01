@@ -79,6 +79,7 @@ export class Subject {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
   readonly detailSaved = output<void>();
 
   readonly form = new FormGroup({
@@ -309,6 +310,10 @@ export class Subject {
   }
 
   toggleAddForm(): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     this.addFormOpen.update((open) => !open);
   }
 
@@ -318,7 +323,7 @@ export class Subject {
   }
 
   onAddActivity(): void {
-    if (this.form.invalid || this.isSaving()) {
+    if (this.readOnly() || this.form.invalid || this.isSaving()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -343,7 +348,7 @@ export class Subject {
   }
 
   removeActivity(idDetalleCargaDocente: number | null): void {
-    if (idDetalleCargaDocente == null || this.isDeleting()) {
+    if (this.readOnly() || idDetalleCargaDocente == null || this.isDeleting()) {
       return;
     }
 

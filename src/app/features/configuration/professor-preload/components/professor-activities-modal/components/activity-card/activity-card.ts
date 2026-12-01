@@ -56,6 +56,7 @@ export class ActivityCard {
   readonly projects = input<ProfessorProjectItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
   readonly detailSaved = output<void>();
 
   readonly expanded = signal(false);
