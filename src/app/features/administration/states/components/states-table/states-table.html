@@ -22,10 +22,10 @@
     row.estadosSiguientes.length > 0
   ) {
 
-    <!-- Listado visible de estados siguientes -->
+    <!-- Listado horizontal de estados siguientes -->
 
     <div
-      class="inline-flex cursor-pointer flex-col gap-1 text-xs"
+      class="inline-flex flex-wrap items-center gap-2 cursor-pointer"
       [appTooltip]="nextStatesTooltipTpl"
       tooltipPlacement="top"
       tooltipTheme="light"
@@ -36,7 +36,9 @@
         track estado.id
       ) {
 
-        <span class="text-gray-700 dark:text-gray-300">
+        <span
+          class="inline-flex items-center rounded-full border border-green-300 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
+        >
 
           {{ estado.nombre }}
 
@@ -46,7 +48,9 @@
 
       @if (row.estadosSiguientes.length > 3) {
 
-        <span class="font-medium text-brand-500">
+        <span
+          class="inline-flex items-center rounded-full border border-green-300 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
+        >
 
           +{{ row.estadosSiguientes.length - 3 }}
 
@@ -70,20 +74,16 @@
 
         </div>
 
-        <ul class="space-y-1">
+        <ul class="list-disc space-y-1 pl-4">
 
           @for (
             estado of row.estadosSiguientes;
             track estado.id
           ) {
 
-            <li class="flex items-start justify-between gap-2">
+            <li class="text-gray-700 dark:text-gray-300">
 
-              <span class="text-gray-700 dark:text-gray-300">
-
-                {{ estado.nombre }}
-
-              </span>
+              {{ estado.nombre }}
 
             </li>
 
