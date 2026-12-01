@@ -2,6 +2,7 @@
  * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
  * Modificaciones:
  * 25/11/2026 - Creación inicial: vinculación de actividades (tablas básicas)
+ * 30/11/2026 - Juan Diego Florez Vera - Catálogo de actividades como árbol (idPadre)
  */
 
 export const ESTADO_OPTIONS = [
@@ -19,6 +20,21 @@ export interface CatalogoOpcion {
   id: number;
   nombre: string;
   grupo: string | null;
+}
+
+/**
+ * Nodo del árbol de actividades (RVDIES.TIPOACTIVIDADES).
+ *
+ * `idPadre` permite reconstruir la jerarquía y `esSeleccionable` indica si
+ * el nodo puede elegirse en el formulario: los padres inactivos se incluyen
+ * para dar contexto, pero no son seleccionables.
+ */
+export interface CatalogoArbolOpcion {
+  id: number;
+  idPadre: number | null;
+  nombre: string;
+  orden: string | null;
+  esSeleccionable: boolean;
 }
 
 export interface VinculacionActividadItem {

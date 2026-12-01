@@ -321,7 +321,7 @@ export class PreloadCallForm implements OnInit {
           id: null,
           idTipoVinculacion: selectedId,
           nombreTipoVinculacion: this.getTipoVinculacionNombre(selectedId),
-          estado: 'ACTIVO',
+          estado: '1',
         },
       ]);
     }
@@ -411,7 +411,7 @@ export class PreloadCallForm implements OnInit {
               id: null,
               idTipoVinculacion: created.id,
               nombreTipoVinculacion: this.getTipoVinculacionNombre(created.id),
-              estado: 'ACTIVO',
+              estado: '1',
             },
           ]);
         }
@@ -473,7 +473,10 @@ export class PreloadCallForm implements OnInit {
       fechaFin: raw.fechaFin,
       estado: '1',
       esIntersemestral: raw.esIntersemestral ? '1' : '0',
-      vinculaciones: this.vinculaciones(),
+      vinculaciones: this.vinculaciones().map((v) => ({
+        ...v,
+        estado: v.estado === '0' || v.estado === 'INACTIVO' ? '0' : '1',
+      })),
       periodosExtension: this.periodosExtension(),
     };
 

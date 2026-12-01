@@ -5,6 +5,7 @@ import {
 import { Observable } from 'rxjs';
 import { WebRequestService } from '../../../../core/service/web-request-service';
 import {
+  CatalogoArbolOpcion,
   CatalogoOpcion,
   DeleteBulkVinculacionActividadesRequest,
   VinculacionActividadFormData,
@@ -44,13 +45,15 @@ export class VinculacionActividadesService {
   }
 
   /**
-   * Catálogo de actividades seleccionables (RVDIES.TIPOACTIVIDADES).
+   * Árbol de actividades (RVDIES.TIPOACTIVIDADES) con su jerarquía completa.
    *
-   * @returns Observable con las opciones agrupadas por actividad padre.
+   * @returns Observable con los nodos del árbol, incluyendo `idPadre` para
+   *          reconstruir los niveles y `esSeleccionable` para marcar qué
+   *          nodos pueden elegirse en el formulario.
    */
-  tiposActividad(): Observable<CatalogoOpcion[]> {
-    return this.webRequestService.get<CatalogoOpcion[]>(
-      `${this.endpoint}/catalogs/tipos-actividad`,
+  arbolTiposActividad(): Observable<CatalogoArbolOpcion[]> {
+    return this.webRequestService.get<CatalogoArbolOpcion[]>(
+      `${this.endpoint}/catalogs/arbol-actividades`,
     );
   }
 

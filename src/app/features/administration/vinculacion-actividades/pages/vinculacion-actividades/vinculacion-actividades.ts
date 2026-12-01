@@ -15,6 +15,7 @@ import { VinculacionActividadesForm } from '../../components/vinculacion-activid
 import { VinculacionActividadesTable } from '../../components/vinculacion-actividades-table/vinculacion-actividades-table';
 import { VinculacionActividadesService } from '../../data/vinculacion-actividades.service';
 import {
+  CatalogoArbolOpcion,
   CatalogoOpcion,
   VinculacionActividadFormData,
   VinculacionActividadItem,
@@ -49,7 +50,7 @@ export class VinculacionActividades
     signal<CatalogoOpcion[]>([]);
 
   readonly tiposActividad =
-    signal<CatalogoOpcion[]>([]);
+    signal<CatalogoArbolOpcion[]>([]);
 
   readonly selectedIds =
     signal<string[]>([]);
@@ -310,7 +311,7 @@ export class VinculacionActividades
           this.service.tiposVinculacion(),
         ),
         firstValueFrom(
-          this.service.tiposActividad(),
+          this.service.arbolTiposActividad(),
         ),
       ]);
 
