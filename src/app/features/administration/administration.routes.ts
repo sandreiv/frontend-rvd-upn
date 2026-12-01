@@ -88,6 +88,15 @@ export const administrationRoutes: Routes = [
             (m) => m.VinculacionActividades,
           ),
       },
+      {
+        path: 'puntos-categoria',
+        loadComponent: () =>
+          import(
+            './category-points/pages/category-points/category-points'
+          ).then(
+            (m) => m.CategoryPoints,
+          ),
+      },
     ],
   },
 ];
