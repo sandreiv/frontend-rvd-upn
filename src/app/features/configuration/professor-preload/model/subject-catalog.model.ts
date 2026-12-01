@@ -94,6 +94,8 @@ export interface SupportSubjectEntry {
   grupo: string;
   horas: number | null;
   idDetalleCargaDocente: number | null;
+  idCoordinacion?: number | null;
+  nombreCoordinacion?: string | null;
 }
 
 /** Fila de apoyo: un programa y las materias elegidas de ese programa. */

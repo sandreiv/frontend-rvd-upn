@@ -78,6 +78,8 @@ export class DependentActivitySelect {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
+  readonly hideAdd = input(false);
   readonly withText = input(false);
   readonly withCostCenter = input(false);
   readonly withAdministrative = input(false);
@@ -147,6 +149,41 @@ export class DependentActivitySelect {
   readonly savedAdministrativeRows = computed(() =>
     savedAdministrativeActivities(this.savedDetails(), this.activityIds()),
   );
+
+  readonly hasDeletableSavedRows = computed(
+    () =>
+      !this.readOnly() &&
+      this.savedRows().some((row) => this.canDeleteRow(row.idCoordinacion)),
+  );
+
+  readonly hasDeletableAdministrativeRows = computed(
+    () =>
+      !this.readOnly() &&
+      this.savedAdministrativeRows().some((row) =>
+        this.canDeleteRow(row.idCoordinacion),
+      ),
+  );
+
+  canDeleteRow(rowCoordId: number | null | undefined): boolean {
+    if (this.readOnly()) {
+      return false;
+    }
+
+    return !this.isForeignRow(rowCoordId);
+  }
+
+  isForeignRow(rowCoordId: number | null | undefined): boolean {
+    const currentCoord = this.idCoordinacion();
+    return (
+      currentCoord != null &&
+      rowCoordId != null &&
+      Number(rowCoordId) !== Number(currentCoord)
+    );
+  }
+
+  foreignCoordinationLabel(nombre: string | null | undefined): string {
+    return this.sentence(nombre) || 'Otra coordinación';
+  }
 
   constructor() {
     effect(() => {
@@ -270,6 +307,10 @@ export class DependentActivitySelect {
   }
 
   removeChip(id: string): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     const activities = this.form.controls.actividades.value.filter((item) => item !== id);
     if (activities.length !== this.form.controls.actividades.value.length) {
       this.form.controls.actividades.setValue(activities);
@@ -281,7 +322,7 @@ export class DependentActivitySelect {
   }
 
   removeSavedDetail(idDetalleCargaDocente: number): void {
-    if (this.isDeleting()) {
+    if (this.readOnly() || this.isDeleting()) {
       return;
     }
 
@@ -297,6 +338,10 @@ export class DependentActivitySelect {
   }
 
   onAdd(): void {
+    if (this.readOnly() || this.hideAdd()) {
+      return;
+    }
+
     const request = this.buildSaveRequest();
     if (!request || this.isSaving() || this.blockedByHoursLimit(request.detalles)) {
       return;

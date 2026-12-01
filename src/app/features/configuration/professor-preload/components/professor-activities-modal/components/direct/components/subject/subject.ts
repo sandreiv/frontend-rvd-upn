@@ -79,6 +79,8 @@ export class Subject {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
+  readonly hideAdd = input(false);
   readonly detailSaved = output<void>();
 
   readonly form = new FormGroup({
@@ -308,7 +310,38 @@ export class Subject {
     });
   }
 
+  readonly hasDeletableActivities = computed(
+    () =>
+      !this.readOnly() &&
+      this.activities().some((row) => this.canDeleteRow(row)),
+  );
+
+  canDeleteRow(row: SubjectActivityRow): boolean {
+    if (this.readOnly() || row.idDetalleCargaDocente == null) {
+      return false;
+    }
+
+    return !this.isForeignRow(row);
+  }
+
+  isForeignRow(row: SubjectActivityRow): boolean {
+    const currentCoord = this.idCoordinacion();
+    return (
+      currentCoord != null &&
+      row.idCoordinacion != null &&
+      Number(row.idCoordinacion) !== Number(currentCoord)
+    );
+  }
+
+  foreignCoordinationLabel(row: SubjectActivityRow): string {
+    return this.sentence(row.nombreCoordinacion) || 'Otra coordinación';
+  }
+
   toggleAddForm(): void {
+    if (this.readOnly() || this.hideAdd()) {
+      return;
+    }
+
     this.addFormOpen.update((open) => !open);
   }
 
@@ -318,7 +351,7 @@ export class Subject {
   }
 
   onAddActivity(): void {
-    if (this.form.invalid || this.isSaving()) {
+    if (this.readOnly() || this.hideAdd() || this.form.invalid || this.isSaving()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -343,7 +376,7 @@ export class Subject {
   }
 
   removeActivity(idDetalleCargaDocente: number | null): void {
-    if (idDetalleCargaDocente == null || this.isDeleting()) {
+    if (this.readOnly() || idDetalleCargaDocente == null || this.isDeleting()) {
       return;
     }
 
@@ -675,6 +708,7 @@ export class Subject {
     return {
       id: `subject-${Date.now()}`,
       idDetalleCargaDocente: null,
+      idCoordinacion: this.idCoordinacion(),
       programa: this.optionLabel(this.programOptions(), value.idPrograma),
       pensum: this.optionLabel(this.pensumOptions(), value.idPensum),
       materia: this.optionLabel(this.subjectOptions(), value.codigoMateria),

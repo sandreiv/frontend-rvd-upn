@@ -58,16 +58,18 @@
         </p>
       } @else if (visibleActivities().length) {
         <div class="flex flex-col gap-6">
-          @for (version of [selectorVersion()]; track version) {
-            <app-select
-              [options]="activityOptions()"
-              [disabled]="!activityOptions().length"
-              [placeholder]="activityPlaceholder()"
-              searchPlaceholder="Buscar actividad..."
-              emptyText="No hay actividades disponibles"
-              labelFormat="none"
-              (valueChange)="onActivitySelected($event)"
-            />
+          @if (!hideAdd()) {
+            @for (version of [selectorVersion()]; track version) {
+              <app-select
+                [options]="activityOptions()"
+                [disabled]="!activityOptions().length"
+                [placeholder]="activityPlaceholder()"
+                searchPlaceholder="Buscar actividad..."
+                emptyText="No hay actividades disponibles"
+                labelFormat="none"
+                (valueChange)="onActivitySelected($event)"
+              />
+            }
           }
 
           @if (addedActivities().length) {
@@ -85,9 +87,11 @@
                   [projects]="professorProjects()"
                   [activityTree]="[activity]"
                   [hoursLimit]="hoursLimit()"
+                  [readOnly]="isReadOnly()"
+                  [hideAdd]="hideAdd()"
                   (detailSaved)="reloadSavedDetails()"
                 >
-                  @if (!hasSavedDetails(activity.id)) {
+                  @if (!isReadOnly() && !hasSavedDetails(activity.id)) {
                     <button
                       activityTreeActions
                       type="button"
@@ -101,11 +105,17 @@
                 </app-activity-tree>
               }
             </div>
-          } @else {
+          } @else if (!isReadOnly()) {
             <p
               class="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
             >
               Selecciona un tipo de actividad para agregarlo. Después puedes agregar otro.
+            </p>
+          } @else {
+            <p
+              class="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+            >
+              No hay actividades registradas en esta carga.
             </p>
           }
         </div>
@@ -143,6 +153,26 @@
           }
         </p>
 
+        @if (coordinationHoursBreakdown().length) {
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+            @for (item of coordinationHoursBreakdown(); track item.key; let last = $last) {
+              <span>
+                <span
+                  [class.font-medium]="item.isCurrent"
+                  [class.text-gray-700]="item.isCurrent"
+                  [class.dark:text-gray-300]="item.isCurrent"
+                >
+                  {{ item.label }}:
+                </span>
+                {{ item.hours }} h
+              </span>
+              @if (!last) {
+                <span aria-hidden="true">·</span>
+              }
+            }
+          </p>
+        }
+
         @if (exceedsHoursLimit()) {
           <p class="text-xs text-error-600 dark:text-error-400">
             Supera el máximo de horas del tipo de vinculación. Ajusta la distribución para poder
@@ -151,7 +181,20 @@
         }
       </div>
 
-      <div class="flex shrink-0 justify-end gap-3">
+      <div class="flex shrink-0 flex-wrap justify-end gap-3">
+        @for (state of nextStates(); track state.id) {
+          <app-button
+            type="button"
+            [disabled]="approvingStateId() != null"
+            (btnClick)="approveLoad(state)"
+          >
+            {{
+              approvingStateId() === state.id
+                ? 'Guardando...'
+                : (state.nombre || 'Cambiar estado')
+            }}
+          </app-button>
+        }
         <app-button type="button" variant="outline" (btnClick)="close.emit()">
           Cancelar
         </app-button>

@@ -13,6 +13,7 @@ import { forNext } from '../../../../../../../core/utils/for-next.function';
 import { Checkbox } from '../../../../../../../shared/components/form/input/checkbox';
 import { Select } from '../../../../../../../shared/components/form/select/select';
 import { Button } from '../../../../../../../shared/ui/button/button';
+import { Icon } from '../../../../../../../shared/ui/icon/icon';
 import { formatSentenceValue } from '../../../../../../../shared/utils/normalized-text.util';
 import { ToastService } from '../../../../../../../core/service/toastService';
 import { CoordinationService } from '../../../../data/coordination.service';
@@ -43,6 +44,8 @@ import {
 
 interface ProjectDetailRef {
   id: number;
+  idCoordinacion: number | null;
+  nombreCoordinacion: string | null;
   horas: number | null;
   idPrograma: number | null;
   centroCosto: string | null;
@@ -50,7 +53,7 @@ interface ProjectDetailRef {
 
 @Component({
   selector: 'app-project-table',
-  imports: [Checkbox, Button, Select],
+  imports: [Checkbox, Button, Select, Icon],
   templateUrl: './project-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -69,6 +72,8 @@ export class ProjectTable {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
+  readonly hideAdd = input(false);
   /** Elimina cada detalle con el servicio unitario, sin el borrado masivo. */
   readonly deleteIndividually = input(false);
   readonly detailSaved = output<void>();
@@ -77,9 +82,52 @@ export class ProjectTable {
   private readonly costCenterByProject = signal<Record<number, string>>({});
   readonly isSaving = signal(false);
 
+  readonly visibleProjects = computed(() => {
+    if (!this.readOnly() && !this.hideAdd()) {
+      return this.projects();
+    }
+
+    const linked = new Set(this.linkedProjectIds());
+    const visible: ProfessorProjectItem[] = [];
+    forNext(this.projects(), (item) => {
+      if (linked.has(item.id)) {
+        visible.push(item);
+      }
+    });
+
+    return visible;
+  });
+
+  readonly showCheckboxColumn = computed(
+    () =>
+      !this.readOnly() &&
+      this.visibleProjects().some((item) => this.canToggleProject(item.id)),
+  );
+
+  readonly hasOwnLinkedProjects = computed(
+    () =>
+      !this.readOnly() &&
+      this.visibleProjects().some(
+        (item) => this.isLinked(item.id) && !this.isForeignLinked(item.id),
+      ),
+  );
+
+  readonly hasUnlinkedProjects = computed(
+    () =>
+      !this.readOnly() &&
+      !this.hideAdd() &&
+      this.visibleProjects().some((item) => !this.isLinked(item.id)),
+  );
+
+  readonly showActionButtons = computed(
+    () =>
+      !this.readOnly() &&
+      (this.hasUnlinkedProjects() || this.hasOwnLinkedProjects()),
+  );
+
   private readonly costCentersResource = rxResource({
     params: () => {
-      if (!this.showCostCenter()) {
+      if (!this.showCostCenter() || this.readOnly()) {
         return undefined;
       }
 
@@ -136,6 +184,59 @@ export class ProjectTable {
     return this.linkedProjectIds().includes(id);
   }
 
+  isForeignLinked(id: number): boolean {
+    const detailId = this.projectLinks().get(id);
+    if (detailId == null) {
+      return false;
+    }
+
+    const currentCoord = this.idCoordinacion();
+    if (currentCoord == null) {
+      return false;
+    }
+
+    let foreign = false;
+    forNext(this.activityDetails(), (detail) => {
+      if (
+        detail.id === detailId &&
+        detail.idCoordinacion != null &&
+        Number(detail.idCoordinacion) !== Number(currentCoord)
+      ) {
+        foreign = true;
+      }
+    });
+
+    return foreign;
+  }
+
+  foreignCoordinationLabel(id: number): string {
+    const detailId = this.projectLinks().get(id);
+    if (detailId == null) {
+      return 'Otra coordinación';
+    }
+
+    let label = '';
+    forNext(this.activityDetails(), (detail) => {
+      if (detail.id === detailId && detail.nombreCoordinacion?.trim()) {
+        label = this.sentence(detail.nombreCoordinacion);
+      }
+    });
+
+    return label || 'Otra coordinación';
+  }
+
+  canToggleProject(id: number): boolean {
+    if (this.readOnly()) {
+      return false;
+    }
+
+    if (this.isLinked(id)) {
+      return !this.isForeignLinked(id);
+    }
+
+    return !this.hideAdd();
+  }
+
   selectedCostCenter(id: number): string {
     return this.costCenterByProject()[id] ?? '';
   }
@@ -152,6 +253,10 @@ export class ProjectTable {
   }
 
   setCostCenter(id: number, value: string): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     this.costCenterByProject.update((current) => ({ ...current, [id]: value }));
   }
 
@@ -160,6 +265,10 @@ export class ProjectTable {
   }
 
   toggleProject(id: number, checked: boolean): void {
+    if (!this.canToggleProject(id)) {
+      return;
+    }
+
     this.selectedIds.update((ids) => {
       if (checked) {
         return ids.includes(id) ? ids : [...ids, id];
@@ -172,6 +281,7 @@ export class ProjectTable {
   isAssociateDisabled(): boolean {
     return (
       this.isSaving() ||
+      this.hideAdd() ||
       !this.hasSelection() ||
       this.idCargaDocente() == null ||
       this.idCoordinacion() == null
@@ -179,6 +289,10 @@ export class ProjectTable {
   }
 
   associate(): void {
+    if (this.readOnly() || this.hideAdd()) {
+      return;
+    }
+
     const request = this.buildSaveRequest();
     if (!request || this.isSaving() || this.blockedByHoursLimit(request.detalles)) {
       return;
@@ -197,6 +311,10 @@ export class ProjectTable {
   }
 
   disassociate(): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     const ids = this.selectedDetailIds();
     if (ids.length === 0 || this.isSaving()) {
       return;
@@ -298,7 +416,12 @@ export class ProjectTable {
 
     forNext(this.projects(), (item) => {
       const id = links.get(item.id);
-      if (!selected.has(item.id) || id == null || ids.includes(id)) {
+      if (
+        !selected.has(item.id) ||
+        id == null ||
+        this.isForeignLinked(item.id) ||
+        ids.includes(id)
+      ) {
         return;
       }
 
@@ -431,6 +554,8 @@ export class ProjectTable {
 
         details.push({
           id: detail.idDetalleCargaDocente,
+          idCoordinacion: detail.idCoordinacion ?? null,
+          nombreCoordinacion: detail.nombreCoordinacion ?? null,
           horas: this.parseHours(item.horas),
           idPrograma: item.programa?.id ?? null,
           centroCosto: item.centroCosto?.descripcion?.trim()

@@ -9,19 +9,28 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { forkJoin, tap } from 'rxjs';
+import { firstValueFrom, forkJoin, tap } from 'rxjs';
 import { Modal } from '../../../../../shared/ui/modal/modal';
 import { Button } from '../../../../../shared/ui/button/button';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { Option, Select } from '../../../../../shared/components/form/select/select';
 import { forNext } from '../../../../../core/utils/for-next.function';
+import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
+import { AuthService } from '../../../../../core/service/auth-service';
 import { CoordinationService } from '../../data/coordination.service';
 import {
   LinkageTypeItem,
   linkageHoursLimit,
   linkageHoursPeriod,
 } from '../../model/linkage-type.model';
-import { ProfessorLoadItem, professorLoadDisplayName } from '../../model/professor-load.model';
+import {
+  ProfessorLoadItem,
+  ProfessorLoadState,
+  ProfileNextStates,
+  isRegisteredLoadState,
+  nextStatesForRoles,
+  professorLoadDisplayName,
+} from '../../model/professor-load.model';
 import {
   ActivityRestrictionItem,
   ActivityTypeNode,
@@ -30,6 +39,7 @@ import {
 } from '../../model/professor-activities.model';
 import {
   ProfessorLoadDetailItem,
+  assignedHoursByCoordination,
   sumAssignedHours,
 } from '../../model/professor-load-detail.model';
 import {
@@ -59,6 +69,7 @@ const EMPTY_PROJECTS: ProfessorProjectItem[] = [];
 })
 export class ProfessorActivitiesModal {
   private readonly coordinationService = inject(CoordinationService);
+  private readonly authService = inject(AuthService);
 
   readonly isOpen = input(false);
   readonly professor = input<ProfessorLoadItem | null>(null);
@@ -71,12 +82,15 @@ export class ProfessorActivitiesModal {
   readonly idPeriodoUniversidad = input<number | null>(null);
   readonly idConvocatoria = input<number | null>(null);
   readonly close = output<void>();
+  readonly loadStateChanged = output<void>();
 
   private readonly manualActivityIds = signal<number[]>([]);
   private readonly removedActivityIds = signal<number[]>([]);
   private readonly resolvedDetailId = signal<number | null>(null);
   private readonly resolvedProjectId = signal<number | null>(null);
   private readonly selectorKey = signal(0);
+  private readonly appliedState = signal<ProfessorLoadState | null>(null);
+  readonly approvingStateId = signal<number | null>(null);
 
   constructor() {
     effect(() => {
@@ -85,6 +99,8 @@ export class ProfessorActivitiesModal {
         this.removedActivityIds.set([]);
         this.resolvedDetailId.set(null);
         this.resolvedProjectId.set(null);
+        this.appliedState.set(null);
+        this.approvingStateId.set(null);
         this.selectorKey.update((key) => key + 1);
       }
     });
@@ -230,6 +246,80 @@ export class ProfessorActivitiesModal {
 
   readonly totalAssignedHours = computed(() => sumAssignedHours(this.savedDetails()));
 
+  readonly coordinationHoursBreakdown = computed(() => {
+    const items = assignedHoursByCoordination(
+      this.savedDetails(),
+      this.idCoordinacion(),
+      this.coordinationText(),
+    );
+
+    return items.map((item) => {
+      const formattedName = formatSentenceValue(item.nombre) || item.nombre;
+      return {
+        key: item.key,
+        label: item.isCurrent
+          ? `Tu coordinación (${formattedName})`
+          : formattedName,
+        hours: item.hours,
+        isCurrent: item.isCurrent,
+      };
+    });
+  });
+
+  readonly currentState = computed(
+    () => this.appliedState() ?? this.professor()?.estadoCarga ?? null,
+  );
+
+  readonly isReadOnly = computed(() => !isRegisteredLoadState(this.currentState()));
+
+  readonly hideAdd = computed(() => {
+    if (this.isReadOnly()) {
+      return true;
+    }
+
+    const limit = this.hoursLimit();
+    if (limit == null || this.isLoadingAssignedHours()) {
+      return false;
+    }
+
+    return this.totalAssignedHours() >= limit;
+  });
+
+  readonly hoursAreComplete = computed(() => {
+    const limit = this.hoursLimit();
+    if (limit == null || this.isLoadingAssignedHours()) {
+      return false;
+    }
+
+    const period = this.linkageType()?.tipoHoras?.trim().toUpperCase() ?? '';
+    return period === 'SEMANAL' && this.totalAssignedHours() === limit;
+  });
+
+  readonly nextStatesResource = rxResource({
+    params: () => {
+      if (!this.isOpen() || !this.hoursAreComplete()) {
+        return undefined;
+      }
+
+      const idEstado = this.currentState()?.id;
+      if (idEstado == null) {
+        return undefined;
+      }
+
+      return { idEstado };
+    },
+    stream: ({ params }) => this.coordinationService.listNextLoadStates(params.idEstado),
+    defaultValue: [] as ProfileNextStates[],
+  });
+
+  readonly nextStates = computed(() => {
+    if (!this.hoursAreComplete() || this.nextStatesResource.isLoading()) {
+      return [] as ProfessorLoadState[];
+    }
+
+    return nextStatesForRoles(this.nextStatesResource.value(), this.authService.getRoles());
+  });
+
   readonly isLoadingAssignedHours = computed(() => this.isLoadingInitialDetails());
 
   readonly exceedsHoursLimit = computed(() => {
@@ -242,6 +332,10 @@ export class ProfessorActivitiesModal {
   });
 
   onActivitySelected(value: string): void {
+    if (this.hideAdd()) {
+      return;
+    }
+
     const id = Number(value);
     if (!Number.isInteger(id) || this.addedActivityIds().includes(id)) {
       return;
@@ -258,6 +352,10 @@ export class ProfessorActivitiesModal {
   }
 
   removeActivity(id: number): void {
+    if (this.isReadOnly()) {
+      return;
+    }
+
     this.manualActivityIds.update((ids) => ids.filter((item) => item !== id));
     this.removedActivityIds.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
   }
@@ -272,6 +370,37 @@ export class ProfessorActivitiesModal {
     }
 
     this.detailResource.reload();
+  }
+
+  approveLoad(destino: ProfessorLoadState): void {
+    const idCargaDocente = this.professor()?.idCargaDocente;
+    const idEstado = this.currentState()?.id;
+    const idEstadoDestino = destino.id;
+    if (
+      idCargaDocente == null ||
+      idEstado == null ||
+      idEstadoDestino == null ||
+      this.approvingStateId() != null
+    ) {
+      return;
+    }
+
+    this.approvingStateId.set(idEstadoDestino);
+    firstValueFrom(
+      this.coordinationService.changeProfessorLoadState({
+        idCargaDocente,
+        idEstado,
+        idEstadoDestino,
+      }),
+    )
+      .then(() => {
+        this.appliedState.set(destino);
+        this.loadStateChanged.emit();
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+      })
+      .finally(() => this.approvingStateId.set(null));
   }
 
   private isLoadingInitialDetails(): boolean {

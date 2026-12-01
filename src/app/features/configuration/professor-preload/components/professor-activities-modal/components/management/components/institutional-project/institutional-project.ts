@@ -22,6 +22,8 @@ export class InstitutionalProject {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
+  readonly hideAdd = input(false);
   readonly detailSaved = output<void>();
 
   readonly rows = computed(() => projectsForActivity(this.projects(), this.activity().id));

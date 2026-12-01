@@ -6,12 +6,12 @@ import {
   input,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { CoordinationService } from '../../data/coordination.service';
-import { CoordinationItem } from '../../model/coordination.model';
+import { COORDINATION_VIEW_API } from '../../../shared/coordination-view.api';
+import { CoordinationItem } from '../../../professor-preload/model/coordination.model';
 import {
   EMPTY_COORDINATION_LOAD_TOTAL,
   formatLoadHours,
-} from '../../model/coordination-load-total.model';
+} from '../../../professor-preload/model/coordination-load-total.model';
 import { formatCurrencyValue } from '../../../../../shared/utils/currency.util';
 
 @Component({
@@ -21,7 +21,7 @@ import { formatCurrencyValue } from '../../../../../shared/utils/currency.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TotalCoordination {
-  private readonly coordinationService = inject(CoordinationService);
+  private readonly coordinationApi = inject(COORDINATION_VIEW_API);
 
   readonly coordination = input.required<CoordinationItem>();
 
@@ -38,7 +38,7 @@ export class TotalCoordination {
       };
     },
     stream: ({ params }) =>
-      this.coordinationService.getCoordinationLoadTotal(
+      this.coordinationApi.getCoordinationLoadTotal(
         params.idCoordinacion,
         params.idConvocatoria,
       ),

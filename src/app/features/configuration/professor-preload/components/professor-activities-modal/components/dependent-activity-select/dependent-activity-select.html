@@ -35,7 +35,7 @@
 </ng-template>
 
 <div class="flex flex-col gap-4" [formGroup]="form">
-  @if (activityOptions().length) {
+  @if (!readOnly() && !hideAdd() && activityOptions().length) {
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
       <div class="min-w-0 w-full max-w-xl">
         <app-label>Actividades</app-label>
@@ -59,7 +59,7 @@
     </div>
   }
 
-  @if (nestedOptions().length) {
+  @if (!readOnly() && !hideAdd() && nestedOptions().length) {
     <div class="min-w-0 w-full max-w-xl">
       <app-label>{{ nestedLabel() }}</app-label>
       <app-select
@@ -72,7 +72,7 @@
     </div>
   }
 
-  @if (chips().length) {
+  @if (!readOnly() && !hideAdd() && chips().length) {
     <div
       class="divide-y divide-gray-100 dark:divide-white/10"
       [class.max-w-xl]="!withText() && !withCostCenter()"
@@ -295,14 +295,26 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (hasDeletableAdministrativeRows()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
           @for (row of savedAdministrativeRows(); track row.id) {
             <tr class="border-t border-gray-100 dark:border-white/5">
               <td class="break-words px-1.5 py-2 text-gray-800 dark:text-white/90">
-                {{ sentence(row.nombre) }}
+                <p>{{ sentence(row.nombre) }}</p>
+                @if (isForeignRow(row.idCoordinacion)) {
+                  @let foreignLabel = foreignCoordinationLabel(row.nombreCoordinacion);
+                  <span
+                    class="mt-1 inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium leading-4 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                    [title]="'Registrada por ' + foreignLabel + ' · Solo lectura'"
+                  >
+                    <app-icon name="lock" size="xs" classes="!h-3 !w-3 shrink-0" />
+                    <span>{{ foreignLabel }}</span>
+                  </span>
+                }
               </td>
               <td class="break-words px-1.5 py-2 text-gray-600 dark:text-gray-300">
                 @if (!row.terminoDesde && !row.terminoHasta) {
@@ -347,17 +359,21 @@
               <td class="w-16 px-1 py-2 text-center text-gray-600 dark:text-gray-300">
                 {{ row.horas }}
               </td>
-              <td class="w-8 px-1 py-2 text-right">
-                <button
-                  type="button"
-                  class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
-                  aria-label="Eliminar situación"
-                  [disabled]="isDeleting()"
-                  (click)="removeSavedDetail(row.idDetalleCargaDocente)"
-                >
-                  <app-icon name="delete" size="xs" />
-                </button>
-              </td>
+              @if (hasDeletableAdministrativeRows()) {
+                <td class="w-8 px-1 py-2 text-right">
+                  @if (canDeleteRow(row.idCoordinacion)) {
+                    <button
+                      type="button"
+                      class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
+                      aria-label="Eliminar situación"
+                      [disabled]="isDeleting()"
+                      (click)="removeSavedDetail(row.idDetalleCargaDocente)"
+                    >
+                      <app-icon name="delete" size="xs" />
+                    </button>
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>
@@ -379,14 +395,26 @@
             >
               Horas
             </th>
-            <th class="w-8 px-1 py-2"></th>
+            @if (hasDeletableSavedRows()) {
+              <th class="w-8 px-1 py-2"></th>
+            }
           </tr>
         </thead>
         <tbody>
           @for (row of savedRows(); track row.id) {
             <tr class="border-t border-gray-100 dark:border-white/5">
               <td class="break-words px-1.5 py-2 text-gray-800 dark:text-white/90">
-                {{ sentence(row.nombre) }}
+                <p>{{ sentence(row.nombre) }}</p>
+                @if (isForeignRow(row.idCoordinacion)) {
+                  @let foreignLabel = foreignCoordinationLabel(row.nombreCoordinacion);
+                  <span
+                    class="mt-1 inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium leading-4 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                    [title]="'Registrada por ' + foreignLabel + ' · Solo lectura'"
+                  >
+                    <app-icon name="lock" size="xs" classes="!h-3 !w-3 shrink-0" />
+                    <span>{{ foreignLabel }}</span>
+                  </span>
+                }
               </td>
               <td class="break-words px-1.5 py-2 text-gray-600 dark:text-gray-300">
                 {{ sentence(row.descripcion) }}
@@ -394,17 +422,21 @@
               <td class="w-16 px-1 py-2 text-center text-gray-600 dark:text-gray-300">
                 {{ row.horas }}
               </td>
-              <td class="w-8 px-1 py-2 text-right">
-                <button
-                  type="button"
-                  class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
-                  aria-label="Eliminar actividad"
-                  [disabled]="isDeleting()"
-                  (click)="removeSavedDetail(row.idDetalleCargaDocente)"
-                >
-                  <app-icon name="delete" size="xs" />
-                </button>
-              </td>
+              @if (hasDeletableSavedRows()) {
+                <td class="w-8 px-1 py-2 text-right">
+                  @if (canDeleteRow(row.idCoordinacion)) {
+                    <button
+                      type="button"
+                      class="inline-flex size-6 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-error-500 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5"
+                      aria-label="Eliminar actividad"
+                      [disabled]="isDeleting()"
+                      (click)="removeSavedDetail(row.idDetalleCargaDocente)"
+                    >
+                      <app-icon name="delete" size="xs" />
+                    </button>
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>
