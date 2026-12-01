@@ -78,6 +78,7 @@ export class DependentActivitySelect {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
   readonly withText = input(false);
   readonly withCostCenter = input(false);
   readonly withAdministrative = input(false);
@@ -270,6 +271,10 @@ export class DependentActivitySelect {
   }
 
   removeChip(id: string): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     const activities = this.form.controls.actividades.value.filter((item) => item !== id);
     if (activities.length !== this.form.controls.actividades.value.length) {
       this.form.controls.actividades.setValue(activities);
@@ -281,7 +286,7 @@ export class DependentActivitySelect {
   }
 
   removeSavedDetail(idDetalleCargaDocente: number): void {
-    if (this.isDeleting()) {
+    if (this.readOnly() || this.isDeleting()) {
       return;
     }
 
@@ -297,6 +302,10 @@ export class DependentActivitySelect {
   }
 
   onAdd(): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     const request = this.buildSaveRequest();
     if (!request || this.isSaving() || this.blockedByHoursLimit(request.detalles)) {
       return;

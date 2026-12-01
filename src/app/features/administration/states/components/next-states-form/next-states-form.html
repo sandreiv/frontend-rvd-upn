@@ -65,14 +65,14 @@
           @for (state of selectedStates(); track state.id) {
 
             <span
-              class="inline-flex items-center gap-2 rounded-full border border-green-300 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
+              class="institutional-badge gap-2 px-3 py-1"
             >
 
               {{ state.nombre }}
 
               <button
                 type="button"
-                class="text-green-700 hover:text-red-600 disabled:opacity-50"
+                class="institutional-badge-remove"
                 [disabled]="isSaving()"
                 [attr.aria-label]="'Quitar estado ' + state.nombre"
                 (click)="removeState(state.id)"

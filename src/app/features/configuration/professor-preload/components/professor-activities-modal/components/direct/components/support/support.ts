@@ -58,6 +58,7 @@ export class Support {
   readonly savedDetails = input<ProfessorLoadDetailItem[]>([]);
   readonly activityTree = input<ActivityTypeNode[]>([]);
   readonly hoursLimit = input<number | null>(null);
+  readonly readOnly = input(false);
   readonly detailSaved = output<void>();
 
   readonly form = new FormGroup({
@@ -168,7 +169,7 @@ export class Support {
   }
 
   removeSubject(idDetalleCargaDocente: number | null): void {
-    if (idDetalleCargaDocente == null || this.isDeleting()) {
+    if (this.readOnly() || idDetalleCargaDocente == null || this.isDeleting()) {
       return;
     }
 
@@ -188,6 +189,10 @@ export class Support {
   }
 
   onAdd(): void {
+    if (this.readOnly()) {
+      return;
+    }
+
     const items = this.pendingItems();
     if (items.length === 0 || this.isSaving()) {
       return;

@@ -14,7 +14,11 @@ import {
   ValuePointsPreload,
 } from '../model/coordination.model';
 import { AddProfessorPayload } from '../model/add-professor.model';
-import { ProfessorLoadItem } from '../model/professor-load.model';
+import {
+  ChangeProfessorLoadStateRequest,
+  ProfessorLoadItem,
+  ProfileNextStates,
+} from '../model/professor-load.model';
 import { ActivityRestrictionItem, ActivityTypeNode } from '../model/professor-activities.model';
 import {
   PensumItem,
@@ -538,6 +542,34 @@ export class CoordinationService {
   saveActivityDistribution(request: SaveDetailProfessorPreloadRequest): Observable<void> {
     return this.webRequestService.post<void>(
       `${this.endpoint}/save-detail-professor-load`,
+      request,
+    );
+  }
+
+  /**
+   * Lista los perfiles del estado actual y los destinos de cada uno.
+   * Si el estado no tiene salidas, la lista de destinos llega vacía.
+   *
+   * @param idEstado Identificador del estado actual de la carga.
+   * @returns Observable con los grupos perfil y estados siguientes.
+   */
+  listNextLoadStates(idEstado: number): Observable<ProfileNextStates[]> {
+    return this.webRequestService.get<ProfileNextStates[]>(
+      `${this.endpoint}/next-states`,
+      { idEstado },
+    );
+  }
+
+  /**
+   * Cambia el estado de una carga docente.
+   * El estado enviado debe ser el que la pantalla está viendo.
+   *
+   * @param request Carga, estado actual y destino elegido.
+   * @returns Observable sin contenido cuando el cambio finaliza.
+   */
+  changeProfessorLoadState(request: ChangeProfessorLoadStateRequest): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/change-professor-load-state`,
       request,
     );
   }
