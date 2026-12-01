@@ -73,7 +73,7 @@
           ) {
 
             <span
-              class="inline-flex max-w-full items-center overflow-hidden rounded-full border border-green-300 bg-green-50 text-xs font-medium text-green-700"
+              class="institutional-badge max-w-full overflow-hidden"
             >
 
               <span class="px-3 py-1">
@@ -86,7 +86,7 @@
 
               <button
                 type="button"
-                class="border-l border-green-200 px-2 py-1 text-green-700 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                class="institutional-badge-remove institutional-badge-divider px-2 py-1 hover:bg-red-50 dark:hover:bg-red-500/10"
                 [disabled]="isSaving() || !canSave()"
                 [attr.aria-label]="'Quitar persona ' + person.nombreCompleto"
                 (click)="removePerson(person.idPersonaGeneral)"
