@@ -35,6 +35,7 @@ import {
   ProfileItem,
   ProfileStatesFormData,
   ProfilePersonItem,
+  ProfilePermissionItem,
   ProfilePersonsFormData,
 } from '../../model/profiles.model';
 
@@ -95,6 +96,18 @@ export class Profiles implements OnInit, OnDestroy {
      */
     readonly initialProfileStates =
     signal<StateItem[]>([]);
+
+    /**
+     * Catálogo general de transiciones disponibles.
+     */
+    readonly availableTransitions =
+      signal<ProfilePermissionItem[]>([]);
+
+    /**
+     * Permisos previamente asociados al perfil.
+     */
+    readonly initialProfilePermissions =
+      signal<ProfilePermissionItem[]>([]);
 
     /**
      * Control de operaciones.
@@ -491,13 +504,14 @@ export class Profiles implements OnInit, OnDestroy {
   }
 
   /**
-     * Abrir formulario de asociación de estados.
-     */
-    async openProfileStatesForm(
+   * Abrir formulario de estados y permisos del perfil.
+   */
+  async openProfileStatesForm(
     profile: ProfileItem,
-    ): Promise<void> {
+  ): Promise<void> {
 
-    const requestId = ++this.profileStatesRequestId;
+    const requestId =
+      ++this.profileStatesRequestId;
 
     this.errorMessage.set('');
 
@@ -507,6 +521,10 @@ export class Profiles implements OnInit, OnDestroy {
 
     this.initialProfileStates.set([]);
 
+    this.availableTransitions.set([]);
+
+    this.initialProfilePermissions.set([]);
+
     this.profileStatesLoaded.set(false);
 
     this.isLoadingProfileStates.set(true);
@@ -515,62 +533,89 @@ export class Profiles implements OnInit, OnDestroy {
 
     try {
 
-        // Consultar simultáneamente el catálogo
-        // y los estados relacionados con el perfil.
+      const [
+        states,
+        associatedStates,
+        transitions,
+        permissions,
+      ] = await Promise.all([
 
-        const [states, associatedStates] =
-        await Promise.all([
+        firstValueFrom(
+          this.statesService.listStates(),
+        ),
 
-            firstValueFrom(
-            this.statesService.listStates(),
-            ),
+        firstValueFrom(
+          this.profilesService.listProfileStates(
+            profile.id,
+          ),
+        ),
 
-            firstValueFrom(
-            this.profilesService.listProfileStates(
-                profile.id,
-            ),
-            ),
+        firstValueFrom(
+          this.profilesService.listAvailableTransitions(),
+        ),
 
-        ]);
+        firstValueFrom(
+          this.profilesService.listProfilePermissions(
+            profile.id,
+          ),
+        ),
 
-        // Ignorar respuestas de formularios cancelados.
+      ]);
 
-        if (requestId !== this.profileStatesRequestId) {
+      // Ignorar respuestas de formularios cancelados.
+
+      if (
+        requestId !== this.profileStatesRequestId
+      ) {
 
         return;
-        }
+      }
 
-        this.availableStates.set(states ?? []);
+      this.availableStates.set(
+        states ?? [],
+      );
 
-        this.initialProfileStates.set(
+      this.initialProfileStates.set(
         associatedStates ?? [],
-        );
+      );
 
-        this.profileStatesLoaded.set(true);
+      this.availableTransitions.set(
+        transitions ?? [],
+      );
+
+      this.initialProfilePermissions.set(
+        permissions ?? [],
+      );
+
+      this.profileStatesLoaded.set(true);
 
     } catch (error) {
 
-        if (requestId !== this.profileStatesRequestId) {
+      if (
+        requestId !== this.profileStatesRequestId
+      ) {
 
         return;
-        }
+      }
 
-        console.error(error);
+      console.error(error);
 
-        this.profileStatesError.set(
+      this.profileStatesError.set(
 
-        'No fue posible consultar los estados asociados al perfil. Cancela e intenta nuevamente.',
+        'No fue posible consultar los estados y permisos asociados al perfil. Cancela e intenta nuevamente.',
 
-        );
+      );
 
     } finally {
 
-        if (requestId === this.profileStatesRequestId) {
+      if (
+        requestId === this.profileStatesRequestId
+      ) {
 
         this.isLoadingProfileStates.set(false);
-        }
+      }
     }
-    }
+  }
 
   /**
      * Cancelar la asociación de estados.
@@ -588,9 +633,7 @@ export class Profiles implements OnInit, OnDestroy {
   /**
      * Limpiar la información del formulario.
      */
-    private resetProfileStatesForm(): void {
-
-    // Invalidar consultas anteriores.
+  private resetProfileStatesForm(): void {
 
     this.profileStatesRequestId++;
 
@@ -600,12 +643,16 @@ export class Profiles implements OnInit, OnDestroy {
 
     this.initialProfileStates.set([]);
 
+    this.availableTransitions.set([]);
+
+    this.initialProfilePermissions.set([]);
+
     this.profileStatesError.set('');
 
     this.profileStatesLoaded.set(false);
 
     this.isLoadingProfileStates.set(false);
-    }  
+  }
 
   /**
      * Guardar los estados asociados al perfil.
