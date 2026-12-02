@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { WebRequestService } from '../../../../core/service/web-request-service';
 import {
+  ActivityTypeComponentOption,
   ActivityTypeFormData,
   ActivityTypeItem,
   DeleteBulkActivityTypesRequest,
@@ -11,6 +12,17 @@ import {
 export class ActivityTypesService {
   private readonly webRequestService = inject(WebRequestService);
   private readonly endpoint = '/configuration/administration/activity-types';
+
+  /**
+   * Lista los componentes de tipos de actividad definidos en el backend.
+   *
+   * @returns Observable con el catálogo de componentes disponibles.
+   */
+  listActivityComponents(): Observable<ActivityTypeComponentOption[]> {
+    return this.webRequestService.get<ActivityTypeComponentOption[]>(
+      `${this.endpoint}/components`,
+    );
+  }
 
   /**
    * Lista todos los tipos de actividad con su estructura jerárquica completa.

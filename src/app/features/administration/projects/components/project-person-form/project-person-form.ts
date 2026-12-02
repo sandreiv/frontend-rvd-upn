@@ -75,7 +75,7 @@ const MIN_SEARCH_CHARS = 2;
 const MIN_HORAS = 1;
 const MAX_HORAS = 40;
 const MAX_SEARCH_RESULTS = 20;
-const DEFAULT_HORA_INICIO = '08:00';
+const DEFAULT_HORA_INICIO = '06:00';
 const DEFAULT_HORA_FIN = '12:00';
 
 type ProjectPersonFormGroup = FormGroup<{

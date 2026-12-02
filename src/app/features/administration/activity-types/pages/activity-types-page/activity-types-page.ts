@@ -7,6 +7,7 @@ import { ActivityTypeForm } from '../../components/activity-type-form/activity-t
 import { ActivityTypeTable } from '../../components/activity-type-table/activity-type-table';
 import { ActivityTypesService } from '../../data/activity-types.service';
 import {
+  ActivityTypeComponentOption,
   ActivityTypeFormData,
   ActivityTypeItem,
   getEffectiveAncestorMaxHours,
@@ -26,6 +27,7 @@ export class ActivityTypesPage implements OnInit {
   private readonly breadcrumbTitle = inject(BreadcrumbTitle);
 
   readonly activityTypes = signal<ActivityTypeItem[]>([]);
+  readonly activityComponents = signal<ActivityTypeComponentOption[]>([]);
   readonly selectedActivityTypeIds = signal<string[]>([]);
   readonly selectedActivityType = signal<ActivityTypeItem | null>(null);
   readonly parentActivityType = signal<ActivityTypeItem | null>(null);
@@ -96,7 +98,21 @@ export class ActivityTypesPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.breadcrumbTitle.setPageTitle('Tipo actividades');
-    await this.refreshActivityTypes();
+    await Promise.all([
+      this.loadActivityComponents(),
+      this.refreshActivityTypes(),
+    ]);
+  }
+
+  private async loadActivityComponents(): Promise<void> {
+    try {
+      const components = await firstValueFrom(
+        this.activityTypesService.listActivityComponents(),
+      );
+      this.activityComponents.set(components ?? []);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   openCreateRootForm(): void {

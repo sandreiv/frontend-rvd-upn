@@ -9,6 +9,7 @@
       <app-activity-type-form
         [activityType]="selectedActivityType()"
         [allActivityTypes]="activityTypes()"
+        [activityComponents]="activityComponents()"
         [title]="formTitle()"
         [editTitle]="formEditTitle()"
         [description]="formDescription()"
@@ -22,6 +23,7 @@
     } @else {
       <app-activity-type-table
         [activityTypes]="activityTypes()"
+        [activityComponents]="activityComponents()"
         [selectedActivityTypeIds]="selectedActivityTypeIds()"
         emptyMessage="No hay tipos de actividades registrados."
         searchPlaceholder="Buscar tipo de actividad..."

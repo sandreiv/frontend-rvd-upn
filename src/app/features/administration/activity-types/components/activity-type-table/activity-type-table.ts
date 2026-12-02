@@ -14,8 +14,8 @@ import {
   TreeTableRowAction,
 } from '../../../../../shared/ui/tree-table/tree-table.types';
 import {
+  ActivityTypeComponentOption,
   ActivityTypeItem,
-  TIPO_ACTIVIDAD_COMPONENTE_LABELS,
 } from '../../model/activity-types.model';
 import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 
@@ -27,6 +27,7 @@ import { formatSentenceValue } from '../../../../../shared/utils/normalized-text
 })
 export class ActivityTypeTable {
   activityTypes = input<ActivityTypeItem[]>([]);
+  activityComponents = input<ActivityTypeComponentOption[]>([]);
   selectedActivityTypeIds = model<string[]>([]);
   emptyMessage = input('No hay tipos de actividades registrados.');
   searchPlaceholder = input('Buscar tipo de actividad...');
@@ -38,48 +39,58 @@ export class ActivityTypeTable {
   @Output() deleteAll = new EventEmitter<number[]>();
   @Output() refreshActivityTypes = new EventEmitter<void>();
 
-  readonly columns: TreeTableColumn<ActivityTypeItem>[] = [
-    {
-      id: 'nombre',
-      header: 'Nombre',
-      cell: (row) => {
-        const nombre = formatSentenceValue(row.nombre);
-        return row.orden ? `${row.orden}. ${nombre}` : nombre;
+  readonly componenteLabels = computed<Record<string, string>>(() =>
+    this.activityComponents().reduce<Record<string, string>>((acc, item) => {
+      acc[item.codigo] = item.descripcion;
+      return acc;
+    }, {}),
+  );
+
+  readonly columns = computed<TreeTableColumn<ActivityTypeItem>[]>(() => {
+    const labels = this.componenteLabels();
+    return [
+      {
+        id: 'nombre',
+        header: 'Nombre',
+        cell: (row) => {
+          const nombre = formatSentenceValue(row.nombre);
+          return row.orden ? `${row.orden}. ${nombre}` : nombre;
+        },
       },
-    },
-    {
-      id: 'descripcion',
-      header: 'Descripción',
-      cell: (row) => row.descripcion || '-',
-      formatAsSentence: true,
-    },
-    {
-      id: 'componente',
-      header: 'Componente',
-      cell: (row) => this.formatComponente(row.componente),
-    },
-    {
-      id: 'minimoHoras',
-      header: 'Mínimo horas',
-      cell: (row) => row.minimoHoras ?? '-',
-    },
-    {
-      id: 'maximoHoras',
-      header: 'Máximo horas',
-      cell: (row) => row.maximoHoras ?? '-',
-    },
-    {
-      id: 'aplicaProyectos',
-      header: 'Aplica proyectos',
-      cell: (row) => (row.aplicaProyectos === '1' ? 'Sí' : 'No'),
-    },
-    {
-      id: 'estado',
-      header: 'Estado',
-      allowHtml: true,
-      cell: (row) => this.formatStatusBadge(row.estado),
-    },
-  ];
+      {
+        id: 'descripcion',
+        header: 'Descripción',
+        cell: (row) => row.descripcion || '-',
+        formatAsSentence: true,
+      },
+      {
+        id: 'componente',
+        header: 'Componente',
+        cell: (row) => this.formatComponente(row.componente, labels),
+      },
+      {
+        id: 'minimoHoras',
+        header: 'Mínimo horas',
+        cell: (row) => row.minimoHoras ?? '-',
+      },
+      {
+        id: 'maximoHoras',
+        header: 'Máximo horas',
+        cell: (row) => row.maximoHoras ?? '-',
+      },
+      {
+        id: 'aplicaProyectos',
+        header: 'Aplica proyectos',
+        cell: (row) => (row.aplicaProyectos === '1' ? 'Sí' : 'No'),
+      },
+      {
+        id: 'estado',
+        header: 'Estado',
+        allowHtml: true,
+        cell: (row) => this.formatStatusBadge(row.estado),
+      },
+    ];
+  });
 
   readonly rowActions = computed<TreeTableRowAction<ActivityTypeItem>[]>(() => [
     {
@@ -136,11 +147,14 @@ export class ActivityTypeTable {
     `;
   }
 
-  private formatComponente(value: string | null | undefined): string {
+  private formatComponente(
+    value: string | null | undefined,
+    labels: Record<string, string>,
+  ): string {
     if (!value) {
       return '-';
     }
 
-    return TIPO_ACTIVIDAD_COMPONENTE_LABELS[value] ?? value;
+    return labels[value] ?? value;
   }
 }
