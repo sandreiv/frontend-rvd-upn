@@ -54,7 +54,7 @@ export class CoordinationAdministration implements OnInit {
     },
     {
       id: 'people',
-      label: 'Asociar director',
+      label: 'Asociar persona',
       icon: 'user',
     },
     {

@@ -91,6 +91,16 @@ export class AdministrationView {
           icon: 'file',
           path: 'tipos-documentos',
         },
+        {
+          label: 'Materias particulares',
+          icon: 'bookOpen',
+          path: 'materias-particulares',
+        },
+        {
+          label: 'Puntos por categoría',
+          icon: 'award',
+          path: 'puntos-categoria',
+        },
       ],
     },
   ];
