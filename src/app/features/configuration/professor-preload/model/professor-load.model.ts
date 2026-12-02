@@ -16,6 +16,7 @@ export interface ProfessorLoadItem {
   idTipoVinculacionConvocatoria: number | null;
   idCategoriaCatedratico: number | null;
   idCoordinacion: number | null;
+  nombreCoordinacion?: string | null;
   estadoCarga: ProfessorLoadState | null;
   cargaFechaInicio: string | null;
   cargaFechaFin: string | null;
