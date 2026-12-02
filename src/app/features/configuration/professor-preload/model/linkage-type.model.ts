@@ -1,3 +1,5 @@
+import type { ProfessorLoadItem } from './professor-load.model';
+
 export interface LinkageTypeLookup {
   id: number;
   descripcion: string;
@@ -20,8 +22,19 @@ export interface LinkageTypeListResponse {
   tipoVinculaciones: LinkageTypeItem[];
 }
 
+/** Tipo de vinculación con docentes anidados (list-linkage-types-with-professors). */
+export interface LinkageTypeWithProfessorsItem extends LinkageTypeItem {
+  docentes: ProfessorLoadItem[];
+}
+
+export interface LinkageTypeWithProfessorsListResponse {
+  tipoVinculaciones: LinkageTypeWithProfessorsItem[];
+}
+
 /** Máximo de horas del tipo de vinculación. Vacío si no viene o no es numérico. */
-export function linkageHoursLimit(item: LinkageTypeItem | null | undefined): number | null {
+export function linkageHoursLimit(
+  item: LinkageTypeItem | null | undefined,
+): number | null {
   const raw = item?.maximo?.trim() ?? '';
   if (!raw) {
     return null;
@@ -32,7 +45,9 @@ export function linkageHoursLimit(item: LinkageTypeItem | null | undefined): num
 }
 
 /** Texto del periodo de las horas: semanales, mensuales o semestrales. */
-export function linkageHoursPeriod(item: LinkageTypeItem | null | undefined): string {
+export function linkageHoursPeriod(
+  item: LinkageTypeItem | null | undefined,
+): string {
   const key = item?.tipoHoras?.trim().toUpperCase() ?? '';
   if (key === 'SEMANAL') {
     return 'semanales';

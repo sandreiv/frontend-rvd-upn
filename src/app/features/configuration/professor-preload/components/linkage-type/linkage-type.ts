@@ -8,17 +8,16 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { TabBar } from '../../../../../shared/ui/tab-bar/tab-bar';
 import {
   TabBarId,
   TabBarItem,
 } from '../../../../../shared/ui/tab-bar/tab-bar.types';
-import { COORDINATION_VIEW_API } from '../../../shared/coordination-view.api';
 import { CoordinationService } from '../../data/coordination.service';
 import { CoordinationItem } from '../../model/coordination.model';
 import {
-  LinkageTypeItem,
+  LinkageTypeWithProfessorsItem,
   linkageTypeLabel,
 } from '../../model/linkage-type.model';
 import {
@@ -38,7 +37,7 @@ import { ProfessorActivitiesModal } from '../professor-activities-modal/professo
 import { ProfessorAddModal } from '../professor-add-modal/professor-add-modal';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { ToastService } from '../../../../../core/service/toastService';
-import { activityAssignedHours } from '../../model/hours-limit.model';
+import { forNext } from '../../../../../core/utils/for-next.function';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
@@ -115,7 +114,6 @@ const ON_REGISTER_STATE = '0';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LinkageType {
-  private readonly coordinationApi = inject(COORDINATION_VIEW_API);
   private readonly coordinationService = inject(CoordinationService);
   private readonly toastService = inject(ToastService);
 
@@ -126,7 +124,6 @@ export class LinkageType {
   readonly detailProfessor = signal<ProfessorLoadItem | null>(null);
   readonly isActivitiesModalOpen = signal(false);
   readonly activitiesProfessor = signal<ProfessorLoadItem | null>(null);
-  readonly professorsRefresh = signal(0);
   readonly openMenuKey = signal<string | null>(null);
   readonly isDeleteModalOpen = signal(false);
   readonly professorToDelete = signal<ProfessorLoadItem | null>(null);
@@ -146,7 +143,11 @@ export class LinkageType {
     return `¿Estás seguro de que deseas desvincular al docente "${this.professorDisplayName(prof)}"? Esta acción eliminará únicamente las actividades que tu coordinación le ha asignado.`;
   });
 
-  readonly linkageTypesResource = rxResource({
+  /**
+   * Carga inicial: tipos + docentes en una sola petición.
+   * Tras agregar/eliminar, solo se refresca el tipo afectado con list-professors.
+   */
+  readonly linkageBundleResource = rxResource({
     params: () => {
       const idConvocatoria = this.coordination().idConvocatoria;
       if (idConvocatoria == null) {
@@ -156,63 +157,25 @@ export class LinkageType {
       return { idConvocatoria };
     },
     stream: ({ params }) =>
-      this.coordinationService.listLinkageTypes(params.idConvocatoria),
-    defaultValue: [] as LinkageTypeItem[],
+      this.coordinationService.listLinkageTypesWithProfessors(
+        params.idConvocatoria,
+      ),
+    defaultValue: [] as LinkageTypeWithProfessorsItem[],
   });
 
-  readonly linkageTypes = computed(() => this.linkageTypesResource.value());
+  /** Mapa local idTipoVinculacion → docentes (permite patch por tipo). */
+  readonly professorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
+
+  readonly linkageTypes = computed(() => this.linkageBundleResource.value());
 
   readonly isLoadingLinkageTypes = computed(() =>
-    this.linkageTypesResource.isLoading(),
+    this.linkageBundleResource.isLoading(),
   );
 
-  readonly professorsResource = rxResource({
-    params: () => {
-      const linkageTypes = this.linkageTypes().filter(
-        (item) => item.idTipoVinculacionConvocatoria != null,
-      );
-      if (!linkageTypes.length) {
-        return undefined;
-      }
-
-      return {
-        linkageTypes,
-        idCoordinacion: this.coordination().id,
-        refresh: this.professorsRefresh(),
-      };
-    },
-    stream: ({ params }) =>
-      forkJoin(
-        params.linkageTypes.map((item) =>
-          this.coordinationApi
-            .listProfessors(item.idTipoVinculacionConvocatoria)
-            .pipe(
-              map((professors) => ({
-                id: item.id,
-                professors: professors.filter(
-                  (professor) =>
-                    professor.idCoordinacion === params.idCoordinacion ||
-                    this.isCoordinacionInDetalles(
-                      professor.idsCoordinacionesDetalle,
-                      params.idCoordinacion,
-                    ),
-                ),
-              })),
-              catchError(() =>
-                of({ id: item.id, professors: [] as ProfessorLoadItem[] }),
-              ),
-            ),
-        ),
-      ).pipe(map((entries) => this.toProfessorsMap(entries))),
-    defaultValue: {} as Record<number, ProfessorLoadItem[]>,
-  });
-
-  readonly professorsByLinkageType = computed(() =>
-    this.professorsResource.value(),
-  );
+  readonly professorsByLinkageType = computed(() => this.professorsByType());
 
   readonly isLoadingProfessors = computed(() =>
-    this.professorsResource.isLoading(),
+    this.linkageBundleResource.isLoading(),
   );
 
   readonly currentProfessors = computed(() => {
@@ -264,6 +227,20 @@ export class LinkageType {
 
   constructor() {
     effect(() => {
+      const bundle = this.linkageBundleResource.value();
+      const loading = this.linkageBundleResource.isLoading();
+      const idCoordinacion = this.coordination().id;
+
+      if (loading) {
+        return;
+      }
+
+      this.professorsByType.set(
+        this.buildProfessorsMapFromBundle(bundle, idCoordinacion),
+      );
+    });
+
+    effect(() => {
       const tabs = this.linkageTypeTabs();
       const currentId = this.selectedLinkageTypeId();
 
@@ -309,7 +286,7 @@ export class LinkageType {
     this.detailProfessor.set(null);
 
     if (!viewingDetail) {
-      this.professorsRefresh.update((value) => value + 1);
+      void this.refreshSelectedLinkageProfessors();
     }
   }
 
@@ -413,9 +390,9 @@ export class LinkageType {
         next: () => {
           this.isDeleting.set(false);
           this.closeDeleteModal();
-          this.professorsRefresh.update((v) => v + 1);
+          void this.refreshSelectedLinkageProfessors();
         },
-        error: (err) => {
+        error: (_err) => {
           this.isDeleting.set(false);
         },
       });
@@ -442,7 +419,7 @@ export class LinkageType {
             'success',
             'Docente',
           );
-          this.professorsRefresh.update((v) => v + 1);
+          void this.refreshSelectedLinkageProfessors();
         },
         error: (err) => {
           this.isUnlinking.set(false);
@@ -456,11 +433,11 @@ export class LinkageType {
   closeActivitiesModal(): void {
     this.isActivitiesModalOpen.set(false);
     this.activitiesProfessor.set(null);
-    this.professorsRefresh.update((v) => v + 1);
+    void this.refreshSelectedLinkageProfessors();
   }
 
   onLoadStateChanged(): void {
-    this.professorsRefresh.update((value) => value + 1);
+    void this.refreshSelectedLinkageProfessors();
   }
 
   professorDisplayName(professor: ProfessorLoadItem): string {
@@ -507,7 +484,83 @@ export class LinkageType {
     return this.buildStatusBadge('Con actividades', 'success');
   }
 
-  private isCoordinacionInDetalles(idsCoordinacionesDetalle: string | null | undefined, idCoordinacion: number): boolean {
+  /**
+   * Refresca solo los docentes del tipo de vinculación seleccionado
+   * vía GET list-professors (sin recargar toda la tarjeta).
+   */
+  private async refreshSelectedLinkageProfessors(): Promise<void> {
+    const linkageType = this.selectedLinkageType();
+    const idTipoVinculacionConvocatoria =
+      linkageType?.idTipoVinculacionConvocatoria;
+
+    if (linkageType == null || idTipoVinculacionConvocatoria == null) {
+      return;
+    }
+
+    const idCoordinacion = this.coordination().id;
+
+    try {
+      const professors = await firstValueFrom(
+        this.coordinationService.listProfessors(idTipoVinculacionConvocatoria),
+      );
+      const filtered = this.filterProfessorsForCoordination(
+        professors ?? [],
+        idCoordinacion,
+      );
+
+      this.professorsByType.update((current) => ({
+        ...current,
+        [linkageType.id]: filtered,
+      }));
+    } catch (error) {
+      console.error(
+        'Error al refrescar docentes del tipo de vinculación:',
+        error,
+      );
+    }
+  }
+
+  private buildProfessorsMapFromBundle(
+    bundle: LinkageTypeWithProfessorsItem[],
+    idCoordinacion: number,
+  ): Record<number, ProfessorLoadItem[]> {
+    const map: Record<number, ProfessorLoadItem[]> = {};
+
+    forNext(bundle, (item) => {
+      map[item.id] = this.filterProfessorsForCoordination(
+        item.docentes ?? [],
+        idCoordinacion,
+      );
+    });
+
+    return map;
+  }
+
+  private filterProfessorsForCoordination(
+    professors: ProfessorLoadItem[],
+    idCoordinacion: number,
+  ): ProfessorLoadItem[] {
+    const filtered: ProfessorLoadItem[] = [];
+
+    forNext(professors, (professor) => {
+      if (
+        professor.idCoordinacion === idCoordinacion ||
+        this.isCoordinacionInDetalles(
+          professor.idsCoordinacionesDetalle,
+          idCoordinacion,
+        )
+      ) {
+        filtered.push(professor);
+      }
+    });
+
+    return filtered;
+  }
+
+  private isCoordinacionInDetalles(
+    idsCoordinacionesDetalle: string | null | undefined,
+    idCoordinacion: number,
+  ): boolean {
     if (!idsCoordinacionesDetalle) {
       return false;
     }
@@ -515,18 +568,6 @@ export class LinkageType {
     return idsCoordinacionesDetalle
       .split(',')
       .some((id) => id.trim() === target);
-  }
-
-  private toProfessorsMap(
-    entries: { id: number; professors: ProfessorLoadItem[] }[],
-  ): Record<number, ProfessorLoadItem[]> {
-    return entries.reduce<Record<number, ProfessorLoadItem[]>>(
-      (accumulator, entry) => {
-        accumulator[entry.id] = entry.professors;
-        return accumulator;
-      },
-      {},
-    );
   }
 
   private buildStatusBadge(label: string, tone: BadgeTone): StatusBadge {

@@ -5,6 +5,7 @@ import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../../environments/environment';
 import {
   BootstrapResponse,
+  SessionProfile,
   SessionUser,
 } from '../model/session-user.model';
 import { StorageService } from './storage-service';
@@ -46,6 +47,10 @@ export class AuthService {
 
   getRoles(): string[] {
     return this.currentUser()?.roles ?? [];
+  }
+
+  getPerfiles(): SessionProfile[] {
+    return this.currentUser()?.perfiles ?? [];
   }
 
   /**
@@ -162,7 +167,24 @@ export class AuthService {
       roles: Array.isArray(roles) ? roles : [],
       idAplicacion:
         fromUsuario?.idAplicacion ?? environment.auth.applicationId,
+      perfiles: this.resolvePerfiles(fromUsuario?.perfiles),
     };
+  }
+
+  private resolvePerfiles(
+    perfiles: SessionProfile[] | undefined,
+  ): SessionProfile[] {
+    if (!Array.isArray(perfiles)) {
+      return [];
+    }
+
+    return perfiles.filter(
+      (perfil) =>
+        perfil != null &&
+        typeof perfil.idPerfil === 'number' &&
+        typeof perfil.nombre === 'string' &&
+        typeof perfil.codigo === 'string',
+    );
   }
 
   private readAccessTokenFromHash(): string | null {

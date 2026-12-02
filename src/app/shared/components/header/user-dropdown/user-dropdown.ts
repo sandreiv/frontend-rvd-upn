@@ -31,6 +31,18 @@ export class UserDropdown {
 
   readonly user = computed(() => this.authService.currentUser());
 
+  readonly sessionLabels = computed(() => {
+    const names = (this.user()?.perfiles ?? [])
+      .map((perfil) => perfil.nombre?.trim())
+      .filter((nombre): nombre is string => !!nombre);
+
+    if (names.length) {
+      return names;
+    }
+
+    return this.user()?.roles ?? [];
+  });
+
   readonly displayName = computed(() => {
     if (this.router.url.split('?')[0].startsWith('/publico')) {
       return (
