@@ -1,0 +1,21 @@
+<app-data-table
+  [columns]="columns"
+  [rows]="items()"
+  [rowIdentity]="rowIdentity"
+  [rowActions]="rowActions"
+
+  [enableSelection]="true"
+  [enableBulkActions]="true"
+
+  [selectedRowKeys]="selectedIds()"
+
+  [searchPredicate]="searchPredicate"
+
+  emptyMessage="No hay materias particulares registradas."
+
+  searchPlaceholder="Buscar materia particular..."
+
+  (toolbarAction)="onToolbarAction($event)"
+  (rowAction)="onRowAction($event)"
+  (selectedRowKeysChange)="onSelectedIdsChange($event)"
+/>

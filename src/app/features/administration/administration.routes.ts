@@ -80,6 +80,15 @@ export const administrationRoutes: Routes = [
           ),
       },
       {
+        path: 'materias-particulares',
+        loadComponent: () =>
+          import(
+            './particular-subjects/pages/particular-subjects/particular-subjects'
+          ).then(
+            (m) => m.ParticularSubjects,
+          ),
+      },
+      {
         path: 'vinculacion-actividades',
         loadComponent: () =>
           import(

@@ -85,6 +85,11 @@ export class AdministrationView {
           icon: 'file',
           path: 'tipos-documentos',
         },
+        {
+          label: 'Materias particulares',
+          icon: 'bookOpen',
+          path: 'materias-particulares',
+        },
       ],
     },
   ];

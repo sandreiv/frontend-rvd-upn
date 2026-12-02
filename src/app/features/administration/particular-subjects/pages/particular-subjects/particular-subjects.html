@@ -1,0 +1,79 @@
+<app-section-frame
+  title="Materias particulares"
+  description="Administra la configuración particular de las materias académicas."
+  iconName="bookOpen"
+  iconVariant="brand"
+>
+
+  <!-- Mensajes de error -->
+
+  @if (errorMessage(); as error) {
+
+    <div
+      role="alert"
+      class="mb-4 rounded-lg border border-red-200
+             bg-red-50 px-4 py-3 text-sm text-red-600
+             dark:border-red-500/20 dark:bg-red-500/10
+             dark:text-red-400"
+    >
+      {{ error }}
+    </div>
+
+  }
+
+  <!-- Estado de carga -->
+
+  @if (isLoading() && items().length === 0) {
+
+    <div
+      class="flex items-center justify-center py-10
+             text-sm text-gray-500 dark:text-gray-400"
+    >
+      Consultando materias particulares...
+    </div>
+
+  } @else if (showForm()) {
+
+    <!-- Formulario de creación y edición -->
+
+    <app-particular-subjects-form
+      [subject]="selectedItem()"
+      [types]="subjectTypes()"
+      [isSaving]="isSaving()"
+      [isLoading]="isLoadingForm()"
+      [errorMessage]="formError()"
+      (cancel)="closeForm()"
+      (saveSubject)="onSave($event)"
+    />
+
+  } @else {
+
+    <!-- Tabla de materias particulares -->
+
+    <app-particular-subjects-table
+      [items]="items()"
+      [selectedIds]="selectedIds()"
+      (selectedIdsChange)="onSelectedIdsChange($event)"
+      (refreshItems)="refresh()"
+      (addItem)="openCreateForm()"
+      (editItem)="openEditForm($event)"
+      (deleteItem)="requestDelete($event)"
+      (deleteAll)="requestBulkDelete($event)"
+    />
+
+  }
+
+</app-section-frame>
+
+<!-- Modal de confirmación de eliminación -->
+
+<app-new-modal
+  [isOpen]="showDeleteModal()"
+  [title]="deleteModalTitle()"
+  [message]="deleteModalMessage()"
+  [buttonText]="deleteModalButtonText()"
+  [showCancelButton]="true"
+  cancelButtonText="No, cancelar"
+  (confirm)="confirmDelete()"
+  (close)="closeDeleteModal()"
+/>
