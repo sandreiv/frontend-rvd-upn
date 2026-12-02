@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { CoordinationItem } from '../../model/coordination.model';
+import { CoordinationItem } from '../../../professor-preload/model/coordination.model';
 
 @Component({
   selector: 'app-coordination-summary',
