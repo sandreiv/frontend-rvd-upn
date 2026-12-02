@@ -91,6 +91,11 @@ export class AdministrationView {
           icon: 'file',
           path: 'tipos-documentos',
         },
+        {
+          label: 'Puntos por categoría',
+          icon: 'award',
+          path: 'puntos-categoria',
+        }
       ],
     },
   ];
