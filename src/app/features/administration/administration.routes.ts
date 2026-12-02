@@ -97,6 +97,24 @@ export const administrationRoutes: Routes = [
             (m) => m.VinculacionActividades,
           ),
       },
+      {
+        path: 'restricciones-actividades',
+        loadComponent: () =>
+          import(
+            './restricciones-actividades/pages/restricciones-actividades/restricciones-actividades'
+          ).then(
+            (m) => m.RestriccionesActividades,
+          ),
+      },
+      {
+        path: 'puntos-categoria',
+        loadComponent: () =>
+          import(
+            './category-points/pages/category-points/category-points'
+          ).then(
+            (m) => m.CategoryPoints,
+          ),
+      },
     ],
   },
 ];

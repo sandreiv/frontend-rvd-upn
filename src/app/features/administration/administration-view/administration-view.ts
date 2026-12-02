@@ -4,6 +4,7 @@
  * 09/11/2026 - Leonel Antonio Perez Rios - Ajuste de opciones de administración: Tipo actividades y Proyectos
  * 11/11/2026 - Leonel Antonio Perez Rios - Se retira la opción Proyectos tras moverla a nivel de sidebar
  * 24/11/2026 - Juan Diego Florez - Tarjeta de Tablas básicas debajo de la tarjeta de Administración
+ * 02/12/2026 - Juan Diego Florez Vera - Se agrega el ítem Restricciones de actividades
  */
 import { Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
@@ -81,6 +82,11 @@ export class AdministrationView {
           path: 'vinculacion-actividades',
         },
         {
+          label: 'Restricciones de actividades',
+          icon: 'academicCap',
+          path: 'restricciones-actividades',
+        },
+        {
           label: 'Tipos de documentos',
           icon: 'file',
           path: 'tipos-documentos',
@@ -89,6 +95,11 @@ export class AdministrationView {
           label: 'Materias particulares',
           icon: 'bookOpen',
           path: 'materias-particulares',
+        },
+        {
+          label: 'Puntos por categoría',
+          icon: 'award',
+          path: 'puntos-categoria',
         },
       ],
     },

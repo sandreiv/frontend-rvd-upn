@@ -1,0 +1,41 @@
+<app-section-frame
+  title="Restricciones de actividades"
+  description="Administra las actividades de primer nivel que se ocultan por tipo de vinculación."
+  iconName="academicCap"
+  iconVariant="brand"
+>
+  <div>
+    @if (showForm()) {
+      <app-restricciones-actividades-form
+        [item]="selectedItem()"
+        [isSaving]="isSaving()"
+        [tiposVinculacion]="tiposVinculacion()"
+        [actividades]="actividades()"
+        (cancel)="closeForm()"
+        (saveItem)="onSave($event)"
+      />
+    } @else {
+      <app-restricciones-actividades-table
+        [items]="items()"
+        [selectedIds]="selectedIds()"
+        (selectedIdsChange)="onSelectedIdsChange($event)"
+        (refreshItems)="refresh()"
+        (addItem)="openCreateForm()"
+        (editItem)="openEditForm($event)"
+        (deleteItem)="requestDelete($event)"
+        (deleteAll)="requestBulkDelete($event)"
+      />
+    }
+  </div>
+</app-section-frame>
+
+<app-new-modal
+  [isOpen]="showDeleteModal()"
+  [title]="deleteModalTitle()"
+  [message]="deleteModalMessage()"
+  [buttonText]="deleteModalButtonText()"
+  [showCancelButton]="true"
+  cancelButtonText="No, cancelar"
+  (confirm)="confirmDelete()"
+  (close)="closeDeleteModal()"
+/>
