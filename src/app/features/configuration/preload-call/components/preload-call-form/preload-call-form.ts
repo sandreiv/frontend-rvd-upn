@@ -90,7 +90,7 @@ export class PreloadCallForm implements OnInit {
   readonly isCreatingTipo = signal(false);
   readonly selectedNewClasificacionId = signal('');
   readonly selectedNewDedicacionId = signal('');
-  readonly newTipoHoras = signal('SEMANAL');
+  readonly newTipoHoras = signal('');
   readonly newTipoContrato = signal('');
   readonly newFormaPago = signal('');
   readonly newMinimo = signal('');
@@ -381,7 +381,8 @@ export class PreloadCallForm implements OnInit {
   onCreateCustomTipoVinculacion(): void {
     const cldoId = Number(this.selectedNewClasificacionId());
     const dedoId = Number(this.selectedNewDedicacionId());
-    if (!cldoId || !dedoId) {
+    const tipoHoras = this.newTipoHoras().trim();
+    if (!cldoId || !dedoId || !tipoHoras) {
       return;
     }
 
@@ -391,7 +392,7 @@ export class PreloadCallForm implements OnInit {
       idDedicacionDocente: dedoId,
       minimo: this.newMinimo().trim() ? Number(this.newMinimo()) : 0,
       maximo: this.newMaximo().trim() ? Number(this.newMaximo()) : 40,
-      tipoHoras: this.newTipoHoras(),
+      tipoHoras,
       formaPago: this.newFormaPago().trim() || null,
       tipoContrato: this.newTipoContrato().trim() || null,
       esPlanta: this.newEsPlanta() ? 1 : 0,
@@ -418,7 +419,7 @@ export class PreloadCallForm implements OnInit {
 
         this.selectedNewClasificacionId.set('');
         this.selectedNewDedicacionId.set('');
-        this.newTipoHoras.set('SEMANAL');
+        this.newTipoHoras.set('');
         this.newTipoContrato.set('');
         this.newFormaPago.set('');
         this.newMinimo.set('');
@@ -438,7 +439,11 @@ export class PreloadCallForm implements OnInit {
     if (!item) return '-';
     const min = item.minimo != null ? `${item.minimo}` : '0';
     const max = item.maximo != null ? `${item.maximo}` : 'N/A';
-    const tipo = item.tipoHoras ? ` (${formatSentenceValue(item.tipoHoras)})` : '';
+    const tipoDesc = item.tipoHoras
+      ? (this.tiposHoras().find((th) => th.valor === item.tipoHoras)?.descripcion ??
+          formatSentenceValue(item.tipoHoras))
+      : '';
+    const tipo = tipoDesc ? ` (${tipoDesc})` : '';
     return `${min} - ${max} hrs${tipo}`;
   }
 

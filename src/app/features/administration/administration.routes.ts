@@ -80,12 +80,39 @@ export const administrationRoutes: Routes = [
           ),
       },
       {
+        path: 'materias-particulares',
+        loadComponent: () =>
+          import(
+            './particular-subjects/pages/particular-subjects/particular-subjects'
+          ).then(
+            (m) => m.ParticularSubjects,
+          ),
+      },
+      {
         path: 'vinculacion-actividades',
         loadComponent: () =>
           import(
             './vinculacion-actividades/pages/vinculacion-actividades/vinculacion-actividades'
           ).then(
             (m) => m.VinculacionActividades,
+          ),
+      },
+      {
+        path: 'restricciones-actividades',
+        loadComponent: () =>
+          import(
+            './restricciones-actividades/pages/restricciones-actividades/restricciones-actividades'
+          ).then(
+            (m) => m.RestriccionesActividades,
+          ),
+      },
+      {
+        path: 'puntos-categoria',
+        loadComponent: () =>
+          import(
+            './category-points/pages/category-points/category-points'
+          ).then(
+            (m) => m.CategoryPoints,
           ),
       },
     ],

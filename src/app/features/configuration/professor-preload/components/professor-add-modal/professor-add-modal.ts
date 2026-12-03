@@ -9,7 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   EMPTY,
@@ -33,10 +33,20 @@ import { InputField } from '../../../../../shared/components/form/input/input-fi
 import { Button } from '../../../../../shared/ui/button/button';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { Modal } from '../../../../../shared/ui/modal/modal';
+import { forNext } from '../../../../../core/utils/for-next.function';
+import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 import { SearchGeneralPersonParams } from '../../../preload-call/model/preload-call.model';
 import { CoordinationService } from '../../data/coordination.service';
 import { ProfessorSearchResult } from '../../model/coordination.model';
-import { LinkageTypeItem } from '../../model/linkage-type.model';
+import {
+  LinkageTypeItem,
+  linkageHoursLimit,
+  linkageHoursPeriod,
+} from '../../model/linkage-type.model';
+import {
+  ProfessorLoadDetailItem,
+  sumAssignedHours,
+} from '../../model/professor-load-detail.model';
 import { ProfessorLoadItem } from '../../model/professor-load.model';
 import {
   ContractValue,
@@ -91,6 +101,142 @@ export class ProfessorAddModal {
   readonly selectedSharedProfessor = signal<ProfessorLoadItem | null>(null);
   readonly candidateSharedProfessors = signal<ProfessorLoadItem[]>([]);
   readonly isSaving = signal(false);
+
+  readonly sharedDetailsResource = rxResource({
+    params: () => {
+      if (!this.isOpen() || !this.isShared()) {
+        return undefined;
+      }
+
+      const idCargaDocente = this.selectedSharedProfessor()?.idCargaDocente;
+      if (idCargaDocente == null) {
+        return undefined;
+      }
+
+      return { idCargaDocente };
+    },
+    stream: ({ params }) =>
+      this.coordinationService
+        .listDetailProfessorLoad(params.idCargaDocente)
+        .pipe(catchError(() => of([] as ProfessorLoadDetailItem[]))),
+    defaultValue: [] as ProfessorLoadDetailItem[],
+  });
+
+  readonly isLoadingSharedDetails = computed(() =>
+    this.sharedDetailsResource.isLoading(),
+  );
+
+  readonly sharedMaxHours = computed(() =>
+    linkageHoursLimit(this.linkageType()),
+  );
+
+  readonly sharedMinHours = computed(() => {
+    const raw = this.linkageType()?.minimo?.trim() ?? '';
+    if (!raw) {
+      return null;
+    }
+
+    const value = Number(raw.replace(',', '.'));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  });
+
+  readonly sharedHoursPeriod = computed(() =>
+    linkageHoursPeriod(this.linkageType()),
+  );
+
+  readonly sharedLinkageLimitLabel = computed(() => {
+    const min = this.sharedMinHours();
+    const max = this.sharedMaxHours();
+    const period = this.sharedHoursPeriod();
+    const suffix = period ? ` ${period}` : '';
+
+    if (min != null && max != null && min < max) {
+      return `${min} - ${max} h${suffix}`;
+    }
+
+    if (max != null) {
+      return `Máx. ${max} h${suffix}`;
+    }
+
+    return '';
+  });
+
+  readonly sharedAssignedHours = computed(() =>
+    sumAssignedHours(this.sharedDetailsResource.value()),
+  );
+
+  readonly sharedAvailableHours = computed(() => {
+    const max = this.sharedMaxHours();
+    if (max == null) {
+      return null;
+    }
+
+    return Math.max(Math.round((max - this.sharedAssignedHours()) * 100) / 100, 0);
+  });
+
+  readonly sharedOccupancyPercent = computed(() => {
+    const max = this.sharedMaxHours();
+    if (max == null || max <= 0) {
+      return 0;
+    }
+
+    return Math.min(Math.round((this.sharedAssignedHours() / max) * 100), 100);
+  });
+
+  readonly sharedProfessorInitials = computed(() => {
+    const name = this.selectedSharedProfessor()?.nombreCompleto?.trim() ?? '';
+    if (!name) {
+      return 'D';
+    }
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  });
+
+  readonly sharedCoordinationBreakdown = computed(() => {
+    const groups = new Map<string, { nombre: string; hours: number }>();
+
+    forNext(this.sharedDetailsResource.value(), (detail) => {
+      const key =
+        detail.idCoordinacion != null ? String(detail.idCoordinacion) : 'other';
+      const nombre =
+        formatSentenceValue(detail.nombreCoordinacion) || 'Otra coordinación';
+
+      let detailHours = 0;
+      forNext(detail.detalles, (item) => {
+        const raw = item.horas?.trim();
+        if (!raw) {
+          return;
+        }
+        const parsed = Number(raw.replace(',', '.'));
+        if (Number.isFinite(parsed) && parsed > 0) {
+          detailHours = Math.round((detailHours + parsed) * 100) / 100;
+        }
+      });
+
+      if (detailHours <= 0) {
+        return;
+      }
+
+      const existing = groups.get(key);
+      if (existing) {
+        existing.hours = Math.round((existing.hours + detailHours) * 100) / 100;
+        return;
+      }
+
+      groups.set(key, { nombre, hours: detailHours });
+    });
+
+    return [...groups.entries()]
+      .map(([key, item]) => ({
+        key,
+        nombre: item.nombre,
+        hours: item.hours,
+      }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es-CO'));
+  });
   readonly isPlantLinkage = computed(() =>
     plantLinkage(this.linkageType()?.esPlanta),
   );
@@ -108,7 +254,6 @@ export class ProfessorAddModal {
       return {
         value: String(prof.idPersonaGeneral ?? prof.idCargaDocente),
         label: `${doc}${prof.nombreCompleto ?? ''}`,
-        badge: prof.horas ? `${prof.horas}h` : undefined,
         data: prof,
       };
     }

@@ -269,6 +269,16 @@ export class ProfessorActivitiesModal {
 
   readonly isReadOnly = computed(() => !isRegisteredLoadState(this.currentState()));
 
+  readonly isPrimaryCoordination = computed(() => {
+    const profCoord = this.professor()?.idCoordinacion;
+    const currentCoord = this.idCoordinacion();
+    return (
+      profCoord != null &&
+      currentCoord != null &&
+      Number(profCoord) === Number(currentCoord)
+    );
+  });
+
   readonly hideAdd = computed(() => {
     if (this.isReadOnly()) {
       return true;
@@ -294,7 +304,7 @@ export class ProfessorActivitiesModal {
 
   readonly nextStatesResource = rxResource({
     params: () => {
-      if (!this.isOpen() || !this.hoursAreComplete()) {
+      if (!this.isOpen() || !this.isPrimaryCoordination() || !this.hoursAreComplete()) {
         return undefined;
       }
 
@@ -310,8 +320,12 @@ export class ProfessorActivitiesModal {
   });
 
   readonly nextStates = computed(() => {
-    if (!this.hoursAreComplete() || this.nextStatesResource.isLoading()) {
-      return [] as LoadNextState[];
+    if (
+      !this.isPrimaryCoordination() ||
+      !this.hoursAreComplete() ||
+      this.nextStatesResource.isLoading()
+    ) {
+      return [] as ProfessorLoadState[];
     }
 
     return this.nextStatesResource.value();
@@ -369,7 +383,11 @@ export class ProfessorActivitiesModal {
     this.detailResource.reload();
   }
 
-  approveLoad(destino: LoadNextState): void {
+  approveLoad(destino: ProfessorLoadState): void {
+    if (!this.isPrimaryCoordination()) {
+      return;
+    }
+
     const idCargaDocente = this.professor()?.idCargaDocente;
     const idEstado = this.currentState()?.id;
     const idEstadoDestino = destino.id;

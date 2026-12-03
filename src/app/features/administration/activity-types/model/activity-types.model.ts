@@ -1,39 +1,13 @@
-export enum TipoActividadComponenteEnum {
-  DOCENCIADIRECTA = 'DOCENCIADIRECTA',
-  ASIGNATURA = 'ASIGNATURA',
-  APOYO = 'APOYO',
-  INVESTIGACION = 'INVESTIGACION',
-  DIRECCIONTDG = 'DIRECCIONTDG',
-  PROYECTOSINVESTIGACION = 'PROYECTOSINVESTIGACION',
-  EXTENSION = 'EXTENSION',
-  GESTIONINSTITUCIONAL = 'GESTIONINSTITUCIONAL',
-  ACTIVIDADESPREDETERMINADAS = 'ACTIVIDADESPREDETERMINADAS',
-  PROYECTOSPLAN = 'PROYECTOSPLAN',
-  SITUACIONESADMINISTRATIVAS = 'SITUACIONESADMINISTRATIVAS',
+export type ActivityTypeComponente = string;
+
+export interface ActivityTypeComponentOption {
+  codigo: string;
+  descripcion: string;
+  requiereFuncion?: boolean;
+  requiereNivel?: boolean;
+  requiereHorario?: boolean;
+  aplicaPrograma?: boolean;
 }
-
-export type ActivityTypeComponente = TipoActividadComponenteEnum | string;
-
-export const TIPO_ACTIVIDAD_COMPONENTE_LABELS: Record<string, string> = {
-  [TipoActividadComponenteEnum.DOCENCIADIRECTA]: 'Docencia directa',
-  [TipoActividadComponenteEnum.ASIGNATURA]: 'Asignatura',
-  [TipoActividadComponenteEnum.APOYO]: 'Apoyo',
-  [TipoActividadComponenteEnum.INVESTIGACION]: 'Investigación',
-  [TipoActividadComponenteEnum.DIRECCIONTDG]: 'Dirección trabajo de grado',
-  [TipoActividadComponenteEnum.PROYECTOSINVESTIGACION]: 'Proyectos de investigación',
-  [TipoActividadComponenteEnum.EXTENSION]: 'Extensión',
-  [TipoActividadComponenteEnum.GESTIONINSTITUCIONAL]: 'Gestión institucional',
-  [TipoActividadComponenteEnum.ACTIVIDADESPREDETERMINADAS]: 'Actividades predeterminadas',
-  [TipoActividadComponenteEnum.PROYECTOSPLAN]: 'Proyectos de plan',
-  [TipoActividadComponenteEnum.SITUACIONESADMINISTRATIVAS]: 'Situaciones administrativas',
-};
-
-export const ACTIVITY_TYPE_COMPONENTE_OPTIONS = Object.entries(
-  TIPO_ACTIVIDAD_COMPONENTE_LABELS,
-).map(([value, label]) => ({
-  value,
-  label,
-}));
 
 export interface ActivityTypeItem {
   id: number;

@@ -24,7 +24,7 @@ import { Label } from '../../../../../shared/components/form/label/label';
 import { Option, Select } from '../../../../../shared/components/form/select/select';
 import { TreeSelect } from '../../../../../shared/components/form/tree-select/tree-select';
 import {
-  ACTIVITY_TYPE_COMPONENTE_OPTIONS,
+  ActivityTypeComponentOption,
   ActivityTypeFormData,
   ActivityTypeItem,
 } from '../../model/activity-types.model';
@@ -104,6 +104,7 @@ function parseBooleanState(value: unknown): boolean {
 export class ActivityTypeForm implements OnChanges {
   readonly activityType = input<ActivityTypeItem | null>(null);
   readonly allActivityTypes = input<ActivityTypeItem[]>([]);
+  readonly activityComponents = input<ActivityTypeComponentOption[]>([]);
   readonly isSaving = input(false);
   readonly title = input('Nuevo tipo de actividad');
   readonly editTitle = input('Editar tipo de actividad');
@@ -117,7 +118,12 @@ export class ActivityTypeForm implements OnChanges {
   @Output() readonly cancel = new EventEmitter<void>();
   @Output() readonly saveActivityType = new EventEmitter<ActivityTypeFormData>();
 
-  readonly componenteOptions: Option[] = ACTIVITY_TYPE_COMPONENTE_OPTIONS;
+  readonly componenteOptions = computed<Option[]>(() =>
+    this.activityComponents().map((item) => ({
+      value: item.codigo,
+      label: item.descripcion,
+    })),
+  );
 
   readonly dependencyTreeItems = computed(() => {
     const currentItem = this.activityType();

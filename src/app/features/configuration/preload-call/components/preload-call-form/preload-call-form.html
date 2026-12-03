@@ -211,7 +211,7 @@
                 <app-button
                   type="button"
                   variant="primary"
-                  [disabled]="!selectedNewClasificacionId() || !selectedNewDedicacionId() || isCreatingTipo()"
+                  [disabled]="!selectedNewClasificacionId() || !selectedNewDedicacionId() || !newTipoHoras() || isCreatingTipo()"
                   (btnClick)="onCreateCustomTipoVinculacion()"
                 >
                   {{ isCreatingTipo() ? 'Guardando...' : 'Guardar y agregar' }}

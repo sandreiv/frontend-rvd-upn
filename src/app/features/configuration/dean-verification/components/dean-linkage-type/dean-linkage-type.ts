@@ -78,14 +78,17 @@ const BADGE_TONES: Record<BadgeTone, { badge: string; dot: string }> = {
     badge: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300',
     dot: 'bg-gray-400 dark:bg-gray-500',
   },
+
   info: {
-    badge: 'bg-info-50 text-info-700 dark:bg-info-500/15 dark:text-info-400',
-    dot: 'bg-info-500 dark:bg-info-400',
+    badge: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/30',
+    dot: 'bg-blue-500',
   },
+
   purple: {
-    badge: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400',
-    dot: 'bg-purple-500 dark:bg-purple-400',
+    badge: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/30',
+    dot: 'bg-purple-500',
   },
+
 };
 
 const ON_REGISTER_STATE = '0';

@@ -1,10 +1,3 @@
-/**
- * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
- * Modificaciones:
- * 09/11/2026 - Leonel Antonio Perez Rios - Adaptación del módulo para la administración general de proyectos y participantes
- * 10/11/2026 - Leonel Antonio Perez Rios - Migración a TreeTable unificando proyectos y subproyectos en árbol jerárquico
- * 10/11/2026 - Leonel Antonio Perez Rios - Refactorización completa de código limpio, sin elementos en desuso y separación modular
- */
 import {
   ChangeDetectionStrategy,
   Component,

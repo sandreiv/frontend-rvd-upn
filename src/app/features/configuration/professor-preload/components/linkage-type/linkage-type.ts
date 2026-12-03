@@ -37,6 +37,7 @@ import { ProfessorActivitiesModal } from '../professor-activities-modal/professo
 import { ProfessorAddModal } from '../professor-add-modal/professor-add-modal';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { ToastService } from '../../../../../core/service/toastService';
+import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 import { forNext } from '../../../../../core/utils/for-next.function';
 
 type BadgeTone = ProfessorLoadBadgeTone;
@@ -414,18 +415,10 @@ export class LinkageType {
         next: () => {
           this.isUnlinking.set(false);
           this.closeUnlinkModal();
-          this.toastService.show(
-            'Docente desvinculado exitosamente.',
-            'success',
-            'Docente',
-          );
           void this.refreshSelectedLinkageProfessors();
         },
         error: (err) => {
           this.isUnlinking.set(false);
-          const errorMsg =
-            err?.error?.message || 'No se pudo desvincular al docente.';
-          this.toastService.show(errorMsg, 'error', 'Error');
         },
       });
   }
@@ -444,11 +437,30 @@ export class LinkageType {
     return professorLoadDisplayName(professor);
   }
 
-  professorStatusBadge(professor: ProfessorLoadItem): StatusBadge | null {
-    if (professor.idCoordinacion !== this.coordination().id) {
-      return this.buildStatusBadge('Docente compartido', 'info');
+  isExternalProfessor(professor: ProfessorLoadItem): boolean {
+    return (
+      professor.idCoordinacion != null &&
+      Number(professor.idCoordinacion) !== Number(this.coordination().id)
+    );
+  }
+
+  professorCardClass(professor: ProfessorLoadItem): string {
+    if (this.isExternalProfessor(professor)) {
+      return 'flex items-start justify-between gap-2 rounded-xl border border-blue-200/80 border-l-4 border-l-blue-500 bg-blue-50/30 px-3 py-2.5 transition hover:border-blue-300 hover:shadow-theme-xs dark:border-blue-500/20 dark:border-l-blue-400 dark:bg-blue-500/10 dark:hover:border-blue-500/30';
     }
 
+    return 'flex items-start justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 transition hover:border-gray-300 hover:shadow-theme-xs dark:border-white/5 dark:bg-white/3 dark:hover:border-white/10';
+  }
+
+  externalCoordinationLabel(professor: ProfessorLoadItem): string | null {
+    if (!this.isExternalProfessor(professor)) {
+      return null;
+    }
+
+    return formatSentenceValue(professor.nombreCoordinacion) || 'Otra coordinación';
+  }
+
+  professorStatusBadge(professor: ProfessorLoadItem): StatusBadge | null {
     const status = professorLoadStatus(professor.estadoCarga);
     if (!status) {
       return null;

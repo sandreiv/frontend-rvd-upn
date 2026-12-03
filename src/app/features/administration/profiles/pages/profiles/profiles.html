@@ -38,15 +38,17 @@
     } @else if (statesProfile(); as profile) {
 
     <app-profile-states-form
-        [profile]="profile"
-        [states]="availableStates()"
-        [initialStates]="initialProfileStates()"
-        [isLoading]="isLoadingProfileStates()"
-        [isSaving]="isSavingProfileStates()"
-        [canSave]="profileStatesLoaded()"
-        [errorMessage]="profileStatesError()"
-        (cancel)="closeProfileStatesForm()"
-        (saveStates)="onSaveProfileStates($event)"
+      [profile]="profile"
+      [states]="availableStates()"
+      [initialStates]="initialProfileStates()"
+      [transitions]="availableTransitions()"
+      [initialPermissions]="initialProfilePermissions()"
+      [isLoading]="isLoadingProfileStates()"
+      [isSaving]="isSavingProfileStates()"
+      [canSave]="profileStatesLoaded()"
+      [errorMessage]="profileStatesError()"
+      (cancel)="closeProfileStatesForm()"
+      (saveStates)="onSaveProfileStates($event)"
     />
 
     } @else if (personsProfile(); as profile) {
