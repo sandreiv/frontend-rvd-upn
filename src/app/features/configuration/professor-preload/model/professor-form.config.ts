@@ -285,16 +285,18 @@ export interface ContractFormSnapshot {
 }
 
 const SALARIO_ASSIGNMENT_FIELDS: ProfessorFieldConfig[] = [
+  { key: 'fechaLabor', label: 'Fecha labor', control: 'select' },
+  { key: 'semanas', label: 'Número de semanas', control: 'number', readonly: false },
+  { key: 'vacaciones', label: 'Días de vacaciones', control: 'number' },
+
   { key: 'numeroPuntos', label: 'Número de puntos', control: 'number', readonly: true },
   { key: 'valorPunto', label: 'Valor punto', control: 'text', readonly: true },
   { key: 'asignacionSalarial', label: 'Asignación salarial', control: 'text', readonly: true },
   { key: 'categoriaCatedratico', label: 'Categoría del docente', control: 'text', readonly: true },
-  { key: 'fechaLabor', label: 'Fecha labor', control: 'select' },
-  { key: 'semanas', label: 'Número de semanas', control: 'number', readonly: false },
-  { key: 'vacaciones', label: 'Días de vacaciones', control: 'number' },
+
   { key: 'valorContrato', label: 'Valor del contrato', control: 'text', readonly: true },
   { key: 'valorPrestaciones', label: 'Valor prestaciones', control: 'text', readonly: true },
-  { key: 'totalContrato', label: 'Total del contrato', control: 'text', readonly: false },
+  { key: 'totalContrato', label: 'Total del contrato', control: 'text', readonly: true },
   { key: 'horasSemanales', label: 'Horas semanales', control: 'text', readonly: true },
 ];
 

@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   computed,
@@ -83,6 +84,7 @@ export class ProfessorAddModal {
   private readonly destroyRef = inject(DestroyRef);
   private readonly searchTerm$ = new Subject<string>();
   private readonly contractInputs$ = new Subject<void>();
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly isOpen = input(false);
   readonly anio = input<number | null>(null);
@@ -535,12 +537,20 @@ export class ProfessorAddModal {
     this.professorForm.patchValue({
       categoriaCatedratico:
         professor?.categoriaCatedratico?.descripcion?.trim() ?? '',
-      numeroPuntos: professor?.escalafon?.puntos?.trim() ?? '',
-      valorPunto: formatCurrencyCOP(professor?.valorPunto ?? null),
+
+      numeroPuntos:
+        professor?.escalafon?.puntos?.trim() ?? '',
+
+      valorPunto: formatCurrencyCOP(
+        professor?.valorPunto ?? null
+      ),
+
       asignacionSalarial: formatCurrencyCOP(
-        professor?.asignacionSalarial ?? null,
+        professor?.asignacionSalarial ?? null
       ),
     });
+
+    this.cdr.markForCheck();
   }
 
   private clearSearch(): void {
@@ -660,15 +670,20 @@ export class ProfessorAddModal {
 
   private syncCalculatedWeeks(): void {
     const raw = this.professorForm.getRawValue() as Record<string, unknown>;
+
     const weeks = countWeeks(
       this.readControl(raw, 'fechaInicio'),
       this.readControl(raw, 'fechaFin'),
     );
 
     this.professorForm.patchValue(
-      { semanas: weeks == null ? '' : String(weeks) },
+      {
+        semanas: weeks == null ? '' : String(weeks),
+      },
       { emitEvent: false },
     );
+
+    this.cdr.markForCheck();
   }
 
   private resolveContractQuery() {
@@ -735,12 +750,22 @@ export class ProfessorAddModal {
   private applyContractValue(value: ContractValue | null): void {
     this.professorForm.patchValue(
       {
-        valorContrato: formatCurrencyCOP(value?.valorContrato ?? null),
-        valorPrestaciones: formatCurrencyCOP(value?.totalPrestaciones ?? null),
-        totalContrato: formatCurrencyCOP(value?.totalContrato ?? null),
+        valorContrato: formatCurrencyCOP(
+          value?.valorContrato ?? null
+        ),
+
+        valorPrestaciones: formatCurrencyCOP(
+          value?.totalPrestaciones ?? null
+        ),
+
+        totalContrato: formatCurrencyCOP(
+          value?.totalContrato ?? null
+        ),
       },
       { emitEvent: false },
     );
+
+    this.cdr.markForCheck();
   }
 
   onProfessorActiveChange(event: Event): void {
