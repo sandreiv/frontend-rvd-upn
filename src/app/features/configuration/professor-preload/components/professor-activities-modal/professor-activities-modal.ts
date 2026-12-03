@@ -16,7 +16,6 @@ import { Icon } from '../../../../../shared/ui/icon/icon';
 import { Option, Select } from '../../../../../shared/components/form/select/select';
 import { forNext } from '../../../../../core/utils/for-next.function';
 import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
-import { AuthService } from '../../../../../core/service/auth-service';
 import { CoordinationService } from '../../data/coordination.service';
 import {
   LinkageTypeItem,
@@ -24,11 +23,10 @@ import {
   linkageHoursPeriod,
 } from '../../model/linkage-type.model';
 import {
+  LoadNextState,
   ProfessorLoadItem,
   ProfessorLoadState,
-  ProfileNextStates,
   isRegisteredLoadState,
-  nextStatesForRoles,
   professorLoadDisplayName,
 } from '../../model/professor-load.model';
 import {
@@ -69,7 +67,6 @@ const EMPTY_PROJECTS: ProfessorProjectItem[] = [];
 })
 export class ProfessorActivitiesModal {
   private readonly coordinationService = inject(CoordinationService);
-  private readonly authService = inject(AuthService);
 
   readonly isOpen = input(false);
   readonly professor = input<ProfessorLoadItem | null>(null);
@@ -319,7 +316,7 @@ export class ProfessorActivitiesModal {
       return { idEstado };
     },
     stream: ({ params }) => this.coordinationService.listNextLoadStates(params.idEstado),
-    defaultValue: [] as ProfileNextStates[],
+    defaultValue: [] as LoadNextState[],
   });
 
   readonly nextStates = computed(() => {
@@ -331,7 +328,7 @@ export class ProfessorActivitiesModal {
       return [] as ProfessorLoadState[];
     }
 
-    return nextStatesForRoles(this.nextStatesResource.value(), this.authService.getRoles());
+    return this.nextStatesResource.value();
   });
 
   readonly isLoadingAssignedHours = computed(() => this.isLoadingInitialDetails());

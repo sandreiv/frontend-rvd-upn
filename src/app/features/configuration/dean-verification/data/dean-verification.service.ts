@@ -1,8 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { AuthService } from '../../../../core/service/auth-service';
 import { WebRequestService } from '../../../../core/service/web-request-service';
-import { forNext } from '../../../../core/utils/for-next.function';
 import { UniversityPeriodItem } from '../../preload-call/model/preload-call.model';
 import {
   CoordinationApiItem,
@@ -11,19 +9,22 @@ import {
   normalizeCoordinationItem,
 } from '../../professor-preload/model/coordination.model';
 import { CoordinationLoadTotal } from '../../professor-preload/model/coordination-load-total.model';
-import { LinkageTypeItem, LinkageTypeListResponse } from '../../professor-preload/model/linkage-type.model';
-import { ProfessorLoadItem } from '../../professor-preload/model/professor-load.model';
+import {
+  LinkageTypeWithProfessorsItem,
+  LinkageTypeWithProfessorsListResponse,
+} from '../../professor-preload/model/linkage-type.model';
+import {
+  ChangeProfessorLoadStateRequest,
+  ProfessorLoadState,
+} from '../../professor-preload/model/professor-load.model';
 import { CoordinationViewApi } from '../../shared/coordination-view.api';
-
-/** Nombre canónico en RVDIES.PERFILES para el flujo de verificación decano. */
-const DEAN_PROFILE_NAME = 'Decano';
+import { ProfessorLoadSummary } from '../model/professor-load-summary.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class DeanVerificationService implements CoordinationViewApi {
   private readonly webRequestService = inject(WebRequestService);
-  private readonly authService = inject(AuthService);
   private readonly endpoint = '/configuration/dean';
 
   /**
@@ -81,63 +82,65 @@ export class DeanVerificationService implements CoordinationViewApi {
   }
 
   /**
-   * Lista los tipos de vinculación de una convocatoria.
+   * Lista tipos de vinculación de la convocatoria con sus docentes del perfil Decano.
+   * El backend filtra por PERFILESTADO y evita el N+1 de tipos más docentes.
    *
    * @param idConvocatoria Identificador de la convocatoria.
-   * @returns Observable con los tipos de vinculación.
+   * @returns Observable con los tipos y sus docentes. Lista vacía si el perfil no tiene estados.
    */
-  listLinkageTypes(idConvocatoria: number): Observable<LinkageTypeItem[]> {
+  listLinkageTypesWithProfessors(
+    idConvocatoria: number,
+  ): Observable<LinkageTypeWithProfessorsItem[]> {
     return this.webRequestService
-      .get<LinkageTypeListResponse>(`${this.endpoint}/list-linkage-types`, {
-        idConvocatoria,
-      })
+      .get<LinkageTypeWithProfessorsListResponse>(
+        `${this.endpoint}/list-linkage-types-with-professors`,
+        { idConvocatoria },
+      )
       .pipe(map((response) => response.tipoVinculaciones ?? []));
   }
 
   /**
-   * Lista los docentes visibles para el perfil del decano.
-   * Envía nombrePerfil (RVDIES.PERFILES) resuelto desde los roles del token.
+   * Obtiene el resumen de una carga docente visible para el decano.
+   * Incluye contratación, horas por actividad y centros de costo.
+   *
+   * @param idCargaDocente Identificador de la carga docente.
+   * @returns Observable con el resumen. 404 si no existe y 403 si no es del decano.
    */
-  listProfessors(
-    idTipoVinculacionConvocatoria: number,
-  ): Observable<ProfessorLoadItem[]> {
-    return this.webRequestService.get<ProfessorLoadItem[]>(
-      `${this.endpoint}/list-professors`,
-      {
-        idTipoVinculacionConvocatoria,
-        nombrePerfil: this.resolveNombrePerfil(),
-      },
+  getProfessorLoadSummary(idCargaDocente: number): Observable<ProfessorLoadSummary> {
+    return this.webRequestService.get<ProfessorLoadSummary>(
+      `${this.endpoint}/professor-load-summary`,
+      { idCargaDocente },
     );
   }
 
   /**
-   * Resuelve el nombre de perfil para PERFILESTADO.
-   * Prioriza el rol Decano del token; si no está, usa el primer rol.
+   * Lista los estados siguientes del estado actual de la carga.
+   * El backend usa el perfil Decano y la persona autenticada.
+   * Si no hay transiciones, o la persona no tiene ese perfil, la lista llega vacía.
+   *
+   * @param idEstado Identificador del estado actual de la carga.
+   * @returns Observable con los estados siguientes.
    */
-  private resolveNombrePerfil(): string {
-    const roles = this.authService.getRoles();
-    let matched: string | null = null;
-    let firstRole: string | null = null;
+  listNextLoadStates(idEstado: number): Observable<ProfessorLoadState[]> {
+    return this.webRequestService.get<ProfessorLoadState[]>(
+      `${this.endpoint}/next-states`,
+      { idEstado },
+    );
+  }
 
-    forNext(roles, (role) => {
-      const trimmed = role?.trim() ?? '';
-      if (!trimmed) {
-        return;
-      }
-
-      if (!firstRole) {
-        firstRole = trimmed;
-      }
-
-      if (
-        !matched &&
-        trimmed.toLocaleUpperCase('es-CO') ===
-          DEAN_PROFILE_NAME.toLocaleUpperCase('es-CO')
-      ) {
-        matched = DEAN_PROFILE_NAME;
-      }
-    });
-
-    return matched ?? firstRole ?? DEAN_PROFILE_NAME;
+  /**
+   * Cambia el estado de una carga docente visible para el decano.
+   * El estado enviado debe ser el que la pantalla está viendo.
+   *
+   * @param request Carga, estado actual y destino elegido.
+   * @returns Observable sin contenido cuando el cambio finaliza.
+   */
+  changeProfessorLoadState(
+    request: ChangeProfessorLoadStateRequest,
+  ): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/change-professor-load-state`,
+      request,
+    );
   }
 }

@@ -35,12 +35,12 @@
           {{ displayName() }}
         </span>
 
-        @if (user()?.roles?.length) {
+        @if (sessionLabels().length) {
           <div class="mt-1 space-y-0.5">
-            @for (role of user()?.roles ?? []; track role) {
+            @for (label of sessionLabels(); track $index) {
               <span class="block text-xs text-gray-500 dark:text-gray-400">
-                {{ role }}
-              </span>  
+                {{ label }}
+              </span>
             }
           </div>
         }

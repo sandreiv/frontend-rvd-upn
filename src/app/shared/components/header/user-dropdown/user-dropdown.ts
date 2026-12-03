@@ -32,19 +32,22 @@ export class UserDropdown {
   readonly user = computed(() => this.authService.currentUser());
 
   readonly displayName = computed(() => {
-    if (this.router.url.split('?')[0].startsWith('/publico')) {
-      return (
-        this.publicSession.teacher()?.nombreCompleto?.trim() ||
-        this.publicSession.teacher()?.numeroDocumento ||
-        'Docente'
-      );
+    if (this.isPublicArea()) {
+      return this.publicDisplayName();
     }
 
-    return (
-      this.user()?.nombreCompleto?.trim() ||
-      this.user()?.username?.trim() ||
-      'Usuario'
-    );
+    return this.personName() || 'Usuario';
+  });
+
+  readonly sessionLabels = computed(() => {
+    if (this.isPublicArea()) {
+      return [] as string[];
+    }
+
+    return this.authService
+      .getPerfiles()
+      .map((perfil) => perfil.nombre.trim())
+      .filter((nombre) => nombre.length > 0);
   });
 
   toggleDropdown(): void {
@@ -58,7 +61,7 @@ export class UserDropdown {
   onLogout(): void {
     this.closeDropdown();
 
-    if (this.router.url.split('?')[0].startsWith('/publico')) {
+    if (this.isPublicArea()) {
       this.publicSession.logout();
       return;
     }
@@ -78,5 +81,25 @@ export class UserDropdown {
     if (root && target && !root.contains(target)) {
       this.closeDropdown();
     }
+  }
+
+  private isPublicArea(): boolean {
+    return this.router.url.split('?')[0].startsWith('/publico');
+  }
+
+  private publicDisplayName(): string {
+    return (
+      this.publicSession.teacher()?.nombreCompleto?.trim() ||
+      this.publicSession.teacher()?.numeroDocumento ||
+      'Docente'
+    );
+  }
+
+  private personName(): string {
+    return (
+      this.user()?.nombreCompleto?.trim() ||
+      this.user()?.username?.trim() ||
+      ''
+    );
   }
 }

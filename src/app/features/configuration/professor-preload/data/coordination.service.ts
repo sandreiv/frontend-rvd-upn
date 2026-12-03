@@ -16,8 +16,8 @@ import {
 import { AddProfessorPayload } from '../model/add-professor.model';
 import {
   ChangeProfessorLoadStateRequest,
+  LoadNextState,
   ProfessorLoadItem,
-  ProfileNextStates,
 } from '../model/professor-load.model';
 import { ActivityRestrictionItem, ActivityTypeNode } from '../model/professor-activities.model';
 import {
@@ -39,7 +39,12 @@ import {
   CoordinationCostCenter,
   CoordinationCostCenters,
 } from '../model/coordination-cost-centers.model';
-import { LinkageTypeItem, LinkageTypeListResponse } from '../model/linkage-type.model';
+import {
+  LinkageTypeItem,
+  LinkageTypeListResponse,
+  LinkageTypeWithProfessorsItem,
+  LinkageTypeWithProfessorsListResponse,
+} from '../model/linkage-type.model';
 import { CoordinationLoadTotal } from '../model/coordination-load-total.model';
 import { ContractHours, ContractValue, ContractValueQuery } from '../model/professor-form.config';
 import { CoordinationViewApi } from '../../shared/coordination-view.api';
@@ -129,6 +134,21 @@ export class CoordinationService implements CoordinationViewApi {
       .get<LinkageTypeListResponse>(`${this.endpoint}/list-linkage-types`, {
         idConvocatoria,
       })
+      .pipe(map((response) => response.tipoVinculaciones ?? []));
+  }
+
+  /**
+   * Lista tipos de vinculación de la convocatoria con sus docentes en una sola respuesta.
+   * Evita el N+1 de list-linkage-types + list-professors por tipo.
+   */
+  listLinkageTypesWithProfessors(
+    idConvocatoria: number,
+  ): Observable<LinkageTypeWithProfessorsItem[]> {
+    return this.webRequestService
+      .get<LinkageTypeWithProfessorsListResponse>(
+        `${this.endpoint}/list-linkage-types-with-professors`,
+        { idConvocatoria },
+      )
       .pipe(map((response) => response.tipoVinculaciones ?? []));
   }
 
@@ -551,14 +571,16 @@ export class CoordinationService implements CoordinationViewApi {
   }
 
   /**
-   * Lista los perfiles del estado actual y los destinos de cada uno.
-   * Si el estado no tiene salidas, la lista de destinos llega vacía.
+   * Lista los estados siguientes del estado actual de la carga.
+   * El backend usa el perfil Director de la persona autenticada.
+   * Cada estado trae id, nombre, descripción, tipo, orden y sus destinos.
+   * Si no hay transiciones, o la persona no tiene ese perfil, la lista llega vacía.
    *
    * @param idEstado Identificador del estado actual de la carga.
-   * @returns Observable con los grupos perfil y estados siguientes.
+   * @returns Observable con los estados siguientes.
    */
-  listNextLoadStates(idEstado: number): Observable<ProfileNextStates[]> {
-    return this.webRequestService.get<ProfileNextStates[]>(
+  listNextLoadStates(idEstado: number): Observable<LoadNextState[]> {
+    return this.webRequestService.get<LoadNextState[]>(
       `${this.endpoint}/next-states`,
       { idEstado },
     );
