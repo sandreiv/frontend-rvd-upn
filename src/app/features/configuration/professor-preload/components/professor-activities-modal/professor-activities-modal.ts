@@ -121,7 +121,7 @@ export class ProfessorActivitiesModal {
     },
     stream: ({ params }) =>
       forkJoin({
-        activities: this.coordinationService.listActivityTypes(),
+        activities: this.coordinationService.listActivityTypes(params.idTipoVinculacion),
         restrictions: this.coordinationService.listActivityRestrictions(params.idTipoVinculacion),
       }),
     defaultValue: EMPTY_CATALOG,

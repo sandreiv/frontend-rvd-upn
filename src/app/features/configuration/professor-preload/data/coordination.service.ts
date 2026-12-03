@@ -150,8 +150,11 @@ export class CoordinationService implements CoordinationViewApi {
    *
    * @returns Observable con los tipos de actividad activos e inactivos.
    */
-  listActivityTypes(): Observable<ActivityTypeNode[]> {
-    return this.webRequestService.get<ActivityTypeNode[]>(`${this.endpoint}/list-activity-types`);
+  listActivityTypes(idTipoVinculacion: number): Observable<ActivityTypeNode[]> {
+    return this.webRequestService.get<ActivityTypeNode[]>(
+      `${this.endpoint}/list-activity-types`,
+      { idTipoVinculacion }
+    );
   }
 
   /**
