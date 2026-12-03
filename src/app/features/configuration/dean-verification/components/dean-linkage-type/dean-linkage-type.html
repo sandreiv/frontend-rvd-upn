@@ -118,5 +118,10 @@
 <app-professor-summary-modal
   [isOpen]="isSummaryModalOpen()"
   [professor]="summaryProfessor()"
+  [linkageLabel]="summaryLinkageTypeLabel()"
+  [coordinationLabel]="coordination().descripcion || coordination().nombre"
+  [convocatoriaLabel]="coordination().convocatoriaNombre"
+  [periodLabel]="coordination().periodoUniversidad"
   (close)="closeSummaryModal()"
+  (loadStateChanged)="onLoadStateChanged()"
 />

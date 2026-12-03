@@ -1,21 +1,312 @@
 <app-modal
   [isOpen]="isOpen()"
-  className="mx-4 w-full max-w-4xl p-0"
+  className="mx-4 w-full max-w-6xl p-0"
   (close)="close.emit()"
 >
-  <div class="flex items-start gap-3 px-6 py-6 sm:px-8">
-    <span
-      class="inline-flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+  <div class="flex max-h-[85vh] flex-col">
+    <header class="shrink-0 px-6 pb-5 pt-6 sm:px-8 sm:pt-8">
+      <div class="flex items-start gap-3 pr-10">
+        <span
+          class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+        >
+          <app-icon name="userCircle" size="sm" />
+        </span>
+        <div class="min-w-0">
+          <h3 class="text-xl font-semibold text-gray-800 dark:text-white">
+            Resumen del docente
+          </h3>
+          <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+            Contratación, actividades y centros de costo.
+          </p>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+            >
+              Docente · {{ professorDisplayName() }}
+            </span>
+            <span
+              class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+            >
+              {{ linkageText() }}
+            </span>
+            <span
+              class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+            >
+              Coordinación · {{ coordinationText() }}
+            </span>
+            <span
+              class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+            >
+              Convocatoria · {{ convocatoriaText() }}
+            </span>
+            @if (periodLabel()) {
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+              >
+                <app-icon name="calendar" size="xs" />
+                {{ periodLabel() }}
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div
+      class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto border-t border-gray-200 px-6 py-5 sm:px-8 dark:border-white/10"
     >
-      <app-icon name="userCircle" size="sm" />
-    </span>
-    <div>
-      <h3 class="text-xl font-semibold text-gray-800 dark:text-white">
-        Resúmen del docente
-      </h3>
-      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-        {{ professorDisplayName() }}
-      </p>
+      @if (isLoading() && !summary()) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">Cargando resumen...</p>
+      } @else if (!summary()) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          No hay resumen para este docente.
+        </p>
+      } @else {
+        <app-collapsible-section
+          title="Valor de contratación"
+          [expanded]="contractExpanded()"
+          (expandedChange)="contractExpanded.set($event)"
+        >
+          <span
+            collapsibleSectionHeader
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-400"
+          >
+            <app-icon name="briefcase" size="sm" />
+          </span>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-400">
+                Prestaciones
+              </p>
+              <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white/90">
+                {{ money(contract()?.valorPrestaciones) }}
+              </p>
+            </div>
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-400">
+                Salario
+              </p>
+              <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white/90">
+                {{ money(contract()?.salario) }}
+              </p>
+            </div>
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-400">
+                Total del contrato
+              </p>
+              <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white/90">
+                {{ money(contract()?.totalContrato) }}
+              </p>
+            </div>
+          </div>
+        </app-collapsible-section>
+
+        <app-collapsible-section
+          title="Actividades"
+          [expanded]="activitiesExpanded()"
+          (expandedChange)="activitiesExpanded.set($event)"
+        >
+          <span
+            collapsibleSectionHeader
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
+          >
+            <app-icon name="academicCap" size="sm" />
+          </span>
+
+          @if (!activitySections().length) {
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+              No hay actividades registradas.
+            </p>
+          } @else {
+            <div class="flex flex-col gap-4">
+              @for (section of activitySections(); track section.id) {
+                <article class="flex flex-col gap-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+                        {{ sentence(section.title) }}
+                      </p>
+                      @if (section.columns.length) {
+                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                          {{ sentence(section.tipo) }}
+                        </p>
+                      }
+                    </div>
+                    @if (section.totalHoras != null) {
+                      <span
+                        class="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                      >
+                        {{ hours(section.totalHoras) }} h
+                      </span>
+                    }
+                  </div>
+
+                  @if (section.plainRows.length) {
+                    <div class="rounded-xl border border-gray-200 dark:border-white/10">
+                      <table class="w-full table-fixed text-left text-[14px] leading-4">
+                        <thead class="bg-gray-50 dark:bg-white/5">
+                          <tr>
+                            <th
+                              class="px-1.5 py-2 text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                            >
+                              Actividad
+                            </th>
+                            <th
+                              class="w-16 px-1 py-2 text-center text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                            >
+                              Horas
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (row of section.plainRows; track $index) {
+                            <tr class="border-t border-gray-100 dark:border-white/5">
+                              <td class="break-words px-1.5 py-2 text-gray-800 dark:text-white/90">
+                                {{ sentence(row.nombre) }}
+                              </td>
+                              <td class="w-16 px-1 py-2 text-center text-gray-600 dark:text-gray-300">
+                                {{ hours(row.horas) }}
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  } @else if (section.details.length) {
+                    <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10">
+                      <table class="w-full table-fixed text-left text-[14px] leading-4">
+                        <thead class="bg-gray-50 dark:bg-white/5">
+                          <tr>
+                            @for (column of section.columns; track column.id) {
+                              <th
+                                class="px-1.5 py-2 text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                                [class.w-16]="column.id === 'horas'"
+                                [class.text-center]="column.align === 'center'"
+                              >
+                                {{ column.label }}
+                              </th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (detail of section.details; track trackDetail(detail, $index)) {
+                            <tr class="border-t border-gray-100 dark:border-white/5">
+                              @for (column of section.columns; track column.id) {
+                                <td [class]="cellClass(column)">
+                                  {{ detailText(detail, column.id) }}
+                                </td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  } @else {
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                      Sin detalle de horas.
+                    </p>
+                  }
+                </article>
+              }
+            </div>
+          }
+        </app-collapsible-section>
+
+        <app-collapsible-section
+          title="Centros de costo"
+          [expanded]="costCentersExpanded()"
+          (expandedChange)="costCentersExpanded.set($event)"
+        >
+          <span
+            collapsibleSectionHeader
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-400"
+          >
+            <app-icon name="buildingOffice" size="sm" />
+          </span>
+
+          @if (!costCenters().length) {
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+              No hay centros de costo.
+            </p>
+          } @else {
+            <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10">
+              <table class="w-full table-fixed text-left text-[14px] leading-4">
+                <thead class="bg-gray-50 dark:bg-white/5">
+                  <tr>
+                    <th
+                      class="px-1.5 py-2 text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                    >
+                      Centro de costo
+                    </th>
+                    <th
+                      class="w-28 px-1 py-2 text-center text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                    >
+                      Actividades
+                    </th>
+                    <th
+                      class="w-16 px-1 py-2 text-center text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                    >
+                      Horas
+                    </th>
+                    <th
+                      class="w-24 px-1 py-2 text-center text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                    >
+                      Porcentaje
+                    </th>
+                    <th
+                      class="w-36 px-1.5 py-2 text-right text-[12px] font-semibold uppercase tracking-normal text-gray-400"
+                    >
+                      Valor asignado
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (center of costCenters(); track center.idCentroCosto) {
+                    <tr class="border-t border-gray-100 dark:border-white/5">
+                      <td class="break-words px-1.5 py-2 text-gray-800 dark:text-white/90">
+                        {{ sentence(center.nombre) }}
+                      </td>
+                      <td class="px-1 py-2 text-center text-gray-600 dark:text-gray-300">
+                        {{ center.numeroActividades ?? '-' }}
+                      </td>
+                      <td class="px-1 py-2 text-center text-gray-600 dark:text-gray-300">
+                        {{ hours(center.totalHoras) }}
+                      </td>
+                      <td class="px-1 py-2 text-center text-gray-600 dark:text-gray-300">
+                        {{ percent(center.porcentaje) }}
+                      </td>
+                      <td class="px-1.5 py-2 text-right text-gray-600 dark:text-gray-300">
+                        {{ money(center.valorAsignado) }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </app-collapsible-section>
+      }
     </div>
+
+    <footer
+      class="flex shrink-0 flex-wrap justify-end gap-3 border-t border-gray-200 px-6 py-5 sm:px-8 dark:border-white/10"
+    >
+      @for (state of nextStates(); track state.id) {
+        <app-button
+          type="button"
+          [disabled]="approvingStateId() != null"
+          (btnClick)="changeLoadState(state)"
+        >
+          {{
+            approvingStateId() === state.id
+              ? 'Guardando...'
+              : (state.nombre || 'Cambiar estado')
+          }}
+        </app-button>
+      }
+      <app-button type="button" variant="outline" (btnClick)="close.emit()">
+        Cerrar
+      </app-button>
+    </footer>
   </div>
 </app-modal>

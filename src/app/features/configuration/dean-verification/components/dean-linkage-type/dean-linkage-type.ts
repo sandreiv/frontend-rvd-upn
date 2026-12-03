@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of } from 'rxjs';
 import { TabBar } from '../../../../../shared/ui/tab-bar/tab-bar';
 import {
   TabBarId,
@@ -18,12 +17,12 @@ import { Dropdown } from '../../../../../shared/ui/dropdown/dropdown/dropdown';
 import { Item } from '../../../../../shared/ui/dropdown/item/item';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { AppIconName } from '../../../../../shared/ui/icon/icons';
+import { forNext } from '../../../../../core/utils/for-next.function';
 import { ProfessorSummaryModal } from '../professor-summary-modal/professor-summary-modal';
-import { COORDINATION_VIEW_API } from '../../../shared/coordination-view.api';
 import { CoordinationItem } from '../../../professor-preload/model/coordination.model';
 import { DeanVerificationService } from '../../data/dean-verification.service';
 import {
-  LinkageTypeItem,
+  LinkageTypeWithProfessorsItem,
   linkageTypeLabel,
 } from '../../../professor-preload/model/linkage-type.model';
 import {
@@ -100,7 +99,6 @@ const ON_REGISTER_STATE = '0';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeanLinkageType {
-  private readonly coordinationApi = inject(COORDINATION_VIEW_API);
   private readonly deanVerificationService = inject(DeanVerificationService);
 
   readonly coordination = input.required<CoordinationItem>();
@@ -118,7 +116,7 @@ export class DeanLinkageType {
     },
   ];
 
-  readonly linkageTypesResource = rxResource({
+  readonly linkageBundleResource = rxResource({
     params: () => {
       const idConvocatoria = this.coordination().idConvocatoria;
       if (idConvocatoria == null) {
@@ -128,58 +126,27 @@ export class DeanLinkageType {
       return { idConvocatoria };
     },
     stream: ({ params }) =>
-      this.deanVerificationService.listLinkageTypes(params.idConvocatoria),
-    defaultValue: [] as LinkageTypeItem[],
+      this.deanVerificationService.listLinkageTypesWithProfessors(
+        params.idConvocatoria,
+      ),
+    defaultValue: [] as LinkageTypeWithProfessorsItem[],
   });
 
-  readonly linkageTypes = computed(() => this.linkageTypesResource.value());
+  readonly linkageTypes = computed(() => this.linkageBundleResource.value());
 
   readonly isLoadingLinkageTypes = computed(() =>
-    this.linkageTypesResource.isLoading(),
+    this.linkageBundleResource.isLoading(),
   );
 
-  readonly professorsResource = rxResource({
-    params: () => {
-      const linkageTypes = this.linkageTypes().filter(
-        (item) => item.idTipoVinculacionConvocatoria != null,
-      );
-      if (!linkageTypes.length) {
-        return undefined;
-      }
-
-      return {
-        linkageTypes,
-        idCoordinacion: this.coordination().id,
-      };
-    },
-    stream: ({ params }) =>
-      forkJoin(
-        params.linkageTypes.map((item) =>
-          this.coordinationApi
-            .listProfessors(item.idTipoVinculacionConvocatoria)
-            .pipe(
-              map((professors) => ({
-                id: item.id,
-                professors: professors.filter(
-                  (professor) =>
-                    professor.idCoordinacion === params.idCoordinacion,
-                ),
-              })),
-              catchError(() =>
-                of({ id: item.id, professors: [] as ProfessorLoadItem[] }),
-              ),
-            ),
-        ),
-      ).pipe(map((entries) => this.toProfessorsMap(entries))),
-    defaultValue: {} as Record<number, ProfessorLoadItem[]>,
-  });
-
   readonly professorsByLinkageType = computed(() =>
-    this.professorsResource.value(),
+    this.buildProfessorsMap(
+      this.linkageTypes(),
+      this.coordination().id,
+    ),
   );
 
   readonly isLoadingProfessors = computed(() =>
-    this.professorsResource.isLoading(),
+    this.linkageBundleResource.isLoading(),
   );
 
   readonly currentProfessors = computed(() => {
@@ -196,6 +163,20 @@ export class DeanLinkageType {
     const linkageType =
       this.linkageTypes().find((item) => item.id === selectedId) ?? null;
     return linkageType ? linkageTypeLabel(linkageType) : '-';
+  });
+
+  readonly summaryLinkageTypeLabel = computed(() => {
+    const idTipo = this.summaryProfessor()?.idTipoVinculacionConvocatoria;
+    const linkageType =
+      idTipo == null
+        ? null
+        : (this.linkageTypes().find(
+            (item) => item.idTipoVinculacionConvocatoria === idTipo,
+          ) ?? null);
+
+    return linkageType
+      ? linkageTypeLabel(linkageType)
+      : this.selectedLinkageTypeLabel();
   });
 
   readonly linkageTypeTabs = computed<TabBarItem[]>(() => {
@@ -272,6 +253,10 @@ export class DeanLinkageType {
     this.summaryProfessor.set(null);
   }
 
+  onLoadStateChanged(): void {
+    this.linkageBundleResource.reload();
+  }
+
   professorDisplayName(professor: ProfessorLoadItem): string {
     return professorLoadDisplayName(professor);
   }
@@ -293,16 +278,25 @@ export class DeanLinkageType {
     return this.buildStatusBadge('Con actividades', 'brand');
   }
 
-  private toProfessorsMap(
-    entries: { id: number; professors: ProfessorLoadItem[] }[],
+  private buildProfessorsMap(
+    bundle: LinkageTypeWithProfessorsItem[],
+    idCoordinacion: number,
   ): Record<number, ProfessorLoadItem[]> {
-    return entries.reduce<Record<number, ProfessorLoadItem[]>>(
-      (accumulator, entry) => {
-        accumulator[entry.id] = entry.professors;
-        return accumulator;
-      },
-      {},
-    );
+    const map: Record<number, ProfessorLoadItem[]> = {};
+
+    forNext(bundle, (item) => {
+      const professors: ProfessorLoadItem[] = [];
+
+      forNext(item.docentes ?? [], (professor) => {
+        if (professor.idCoordinacion === idCoordinacion) {
+          professors.push(professor);
+        }
+      });
+
+      map[item.id] = professors;
+    });
+
+    return map;
   }
 
   private buildStatusBadge(label: string, tone: BadgeTone): StatusBadge {
