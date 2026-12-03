@@ -160,6 +160,8 @@ export class AuthService {
       res.nombreCompleto?.trim() ||
       username;
 
+    const perfiles = this.resolvePerfiles(fromUsuario?.perfiles);
+
     return {
       username,
       nombreCompleto,
@@ -167,7 +169,7 @@ export class AuthService {
       roles: Array.isArray(roles) ? roles : [],
       idAplicacion:
         fromUsuario?.idAplicacion ?? environment.auth.applicationId,
-      perfiles: this.resolvePerfiles(fromUsuario?.perfiles),
+      perfiles,
     };
   }
 

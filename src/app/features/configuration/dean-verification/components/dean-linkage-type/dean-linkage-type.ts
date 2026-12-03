@@ -14,6 +14,11 @@ import {
   TabBarId,
   TabBarItem,
 } from '../../../../../shared/ui/tab-bar/tab-bar.types';
+import { Dropdown } from '../../../../../shared/ui/dropdown/dropdown/dropdown';
+import { Item } from '../../../../../shared/ui/dropdown/item/item';
+import { Icon } from '../../../../../shared/ui/icon/icon';
+import { AppIconName } from '../../../../../shared/ui/icon/icons';
+import { ProfessorSummaryModal } from '../professor-summary-modal/professor-summary-modal';
 import { COORDINATION_VIEW_API } from '../../../shared/coordination-view.api';
 import { CoordinationItem } from '../../../professor-preload/model/coordination.model';
 import { DeanVerificationService } from '../../data/dean-verification.service';
@@ -34,6 +39,13 @@ interface StatusBadge {
   label: string;
   badgeClass: string;
   dotClass: string;
+}
+
+interface ProfessorMenuAction {
+  id: string;
+  label: string;
+  icon: AppIconName;
+  className?: string;
 }
 
 const BADGE_BASE =
@@ -80,7 +92,7 @@ const ON_REGISTER_STATE = '0';
 
 @Component({
   selector: 'app-dean-linkage-type',
-  imports: [TabBar],
+  imports: [TabBar, Dropdown, Item, Icon, ProfessorSummaryModal],
   templateUrl: './dean-linkage-type.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -90,6 +102,18 @@ export class DeanLinkageType {
 
   readonly coordination = input.required<CoordinationItem>();
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
+  readonly openMenuKey = signal<string | null>(null);
+
+  readonly isSummaryModalOpen = signal(false);
+  readonly summaryProfessor = signal<ProfessorLoadItem | null>(null);
+
+  readonly professorMenuActions: ProfessorMenuAction[] = [
+    {
+      id: 'resumen',
+      label: 'Resúmen del docente',
+      icon: 'userCircle',
+    },
+  ];
 
   readonly linkageTypesResource = rxResource({
     params: () => {
@@ -212,6 +236,37 @@ export class DeanLinkageType {
 
   onLinkageTypeChange(linkageTypeId: TabBarId | null): void {
     this.selectedLinkageTypeId.set(linkageTypeId);
+    this.closeProfessorMenu();
+  }
+
+  professorMenuKey(professor: ProfessorLoadItem): string {
+    return `professor-${professor.idCargaDocente}`;
+  }
+
+  toggleProfessorMenu(menuKey: string): void {
+    this.openMenuKey.update((current) =>
+      current === menuKey ? null : menuKey,
+    );
+  }
+
+  closeProfessorMenu(): void {
+    this.openMenuKey.set(null);
+  }
+
+  onProfessorMenuAction(actionId: string, professor: ProfessorLoadItem): void {
+    this.closeProfessorMenu();
+
+    if (actionId !== 'resumen') {
+      return;
+    }
+
+    this.summaryProfessor.set(professor);
+    this.isSummaryModalOpen.set(true);
+  }
+
+  closeSummaryModal(): void {
+    this.isSummaryModalOpen.set(false);
+    this.summaryProfessor.set(null);
   }
 
   professorDisplayName(professor: ProfessorLoadItem): string {
