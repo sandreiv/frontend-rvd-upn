@@ -131,6 +131,7 @@ export class DeanVerificationService implements CoordinationViewApi {
   /**
    * Cambia el estado de una carga docente visible para el decano.
    * El estado enviado debe ser el que la pantalla está viendo.
+   * comentario es opcional y se guarda en el historial.
    *
    * @param request Carga, estado actual y destino elegido.
    * @returns Observable sin contenido cuando el cambio finaliza.
