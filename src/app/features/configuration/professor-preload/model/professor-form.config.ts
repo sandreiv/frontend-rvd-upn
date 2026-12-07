@@ -292,7 +292,8 @@ const SALARIO_ASSIGNMENT_FIELDS: ProfessorFieldConfig[] = [
   { key: 'numeroPuntos', label: 'Número de puntos', control: 'number', readonly: true },
   { key: 'valorPunto', label: 'Valor punto', control: 'text', readonly: true },
   { key: 'asignacionSalarial', label: 'Asignación salarial', control: 'text', readonly: true },
-  { key: 'categoriaCatedratico', label: 'Categoría del docente', control: 'text', readonly: true },
+  { key: 'categoriaCatedratico', label: 'Categoría catedrático', control: 'text', readonly: true },
+  { key: 'categoriaEscalafon', label: 'Categoría escalafón', control: 'text', readonly: true },
 
   { key: 'valorContrato', label: 'Valor del contrato', control: 'text', readonly: true },
   { key: 'valorPrestaciones', label: 'Valor prestaciones', control: 'text', readonly: true },
@@ -301,7 +302,8 @@ const SALARIO_ASSIGNMENT_FIELDS: ProfessorFieldConfig[] = [
 ];
 
 const CATEDRA_ASSIGNMENT_FIELDS: ProfessorFieldConfig[] = [
-  { key: 'categoriaCatedratico', label: 'Categoría del docente', control: 'text', readonly: true },
+  { key: 'categoriaCatedratico', label: 'Categoría catedrático', control: 'text', readonly: true },
+  { key: 'categoriaEscalafon', label: 'Categoría escalafón', control: 'text', readonly: true },
   { key: 'fechaLabor', label: 'Fecha labor', control: 'select' },
   { key: 'semanas', label: 'Número de semanas', control: 'number', readonly: false },
 ];
@@ -317,12 +319,14 @@ export function formatContractHours(
 ): string {
   const minimum = minimo?.trim() ?? '';
   const maximum = maximo?.trim() ?? '';
+  const minNum = Number(minimum.replace(',', '.'));
+  const hasPositiveMin = minimum !== '' && Number.isFinite(minNum) && minNum > 0;
 
-  if (!minimum) {
+  if (!hasPositiveMin) {
     return maximum;
   }
 
-  if (!maximum) {
+  if (!maximum || minimum === maximum) {
     return minimum;
   }
 
@@ -494,6 +498,7 @@ export interface AddProfessorFormSnapshot {
   idPersonaGeneral: number;
   idTipoVinculacionConvocatoria: number;
   idCategoriaCatedratico: number;
+  idCategoriaEscalafon?: number | null;
   idCoordinacion: number;
   fechaInicio: string;
   fechaFin: string;
@@ -517,6 +522,10 @@ export function buildAddProfessorPayload(
     idCategoriaCatedratico: snapshot.idCategoriaCatedratico,
     idCoordinacion: snapshot.idCoordinacion,
   };
+
+  if (snapshot.idCategoriaEscalafon != null) {
+    payload.idCategoriaEscalafon = snapshot.idCategoriaEscalafon;
+  }
 
   if (snapshot.plant) {
     return payload;

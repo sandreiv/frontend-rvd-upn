@@ -21,6 +21,7 @@ import {
   linkageTypeLabel,
 } from '../../model/linkage-type.model';
 import {
+  ExistingConvocatoriaAssignment,
   ProfessorLoadBadgeTone,
   ProfessorLoadItem,
   isRegisteredLoadState,
@@ -167,7 +168,44 @@ export class LinkageType {
   /** Mapa local idTipoVinculacion → docentes (permite patch por tipo). */
   readonly professorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
 
+  /** Mapa local idTipoVinculacion → todos los docentes de la convocatoria (sin filtrar por coordinación). */
+  readonly allProfessorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
+
   readonly linkageTypes = computed(() => this.linkageBundleResource.value());
+
+  readonly existingConvocatoriaAssignments = computed<
+    Record<number, ExistingConvocatoriaAssignment>
+  >(() => {
+    const map: Record<number, ExistingConvocatoriaAssignment> = {};
+    const allByType = this.allProfessorsByType();
+
+    forNext(this.linkageTypes(), (linkageType) => {
+      const label = linkageTypeLabel(linkageType);
+      const professors = allByType[linkageType.id] ?? [];
+
+      forNext(professors, (professor) => {
+        if (professor.idPersonaGeneral == null) {
+          return;
+        }
+        if (map[professor.idPersonaGeneral]) {
+          return;
+        }
+
+        map[professor.idPersonaGeneral] = {
+          idTipoVinculacionConvocatoria:
+            professor.idTipoVinculacionConvocatoria ??
+            linkageType.idTipoVinculacionConvocatoria ??
+            null,
+          idCoordinacion: professor.idCoordinacion ?? null,
+          linkageLabel: label,
+          coordinationName:
+            formatSentenceValue(professor.nombreCoordinacion) || '',
+        };
+      });
+    });
+
+    return map;
+  });
 
   readonly isLoadingLinkageTypes = computed(() =>
     this.linkageBundleResource.isLoading(),
@@ -238,6 +276,9 @@ export class LinkageType {
 
       this.professorsByType.set(
         this.buildProfessorsMapFromBundle(bundle, idCoordinacion),
+      );
+      this.allProfessorsByType.set(
+        this.buildAllProfessorsMapFromBundle(bundle),
       );
     });
 
@@ -515,11 +556,16 @@ export class LinkageType {
       const professors = await firstValueFrom(
         this.coordinationService.listProfessors(idTipoVinculacionConvocatoria),
       );
+      const allProfessors = professors ?? [];
       const filtered = this.filterProfessorsForCoordination(
-        professors ?? [],
+        allProfessors,
         idCoordinacion,
       );
 
+      this.allProfessorsByType.update((current) => ({
+        ...current,
+        [linkageType.id]: allProfessors,
+      }));
       this.professorsByType.update((current) => ({
         ...current,
         [linkageType.id]: filtered,
@@ -543,6 +589,18 @@ export class LinkageType {
         item.docentes ?? [],
         idCoordinacion,
       );
+    });
+
+    return map;
+  }
+
+  private buildAllProfessorsMapFromBundle(
+    bundle: LinkageTypeWithProfessorsItem[],
+  ): Record<number, ProfessorLoadItem[]> {
+    const map: Record<number, ProfessorLoadItem[]> = {};
+
+    forNext(bundle, (item) => {
+      map[item.id] = item.docentes ?? [];
     });
 
     return map;

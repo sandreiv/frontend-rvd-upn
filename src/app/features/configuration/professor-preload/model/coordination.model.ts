@@ -269,7 +269,8 @@ export interface ModalityProfessor {
 
 export interface ProfessorEscalafon {
   id: number;
-  idCategoriaCatedratico: number;
+  idCategoriaCatedratico: number | null;
+  idCategoriaEscalafon?: number | null;
   idModalidadContratacion: number;
   idPersonaGeneral: number;
   puntos: string;
@@ -289,6 +290,7 @@ export interface ProfessorSearchResult {
   documentoIdentidad: string;
   nombreCompleto: string;
   categoriaCatedratico: CoordinationLookupItem | null;
+  categoriaEscalafon?: CoordinationLookupItem | null;
   escalafon: ProfessorEscalafon | null;
   cargaDocente?: ProfessorCargaDocenteSummary | null;
   valorPunto: number | null;

@@ -62,6 +62,16 @@
         </div>
       }
 
+      @if (!isShared() && !readOnly() && selectedProfessorConflict(); as conflictMessage) {
+        <div
+          class="mb-4 flex items-start gap-2.5 rounded-xl border border-warning-200 bg-warning-50/80 px-4 py-3 text-xs text-warning-800 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-warning-300"
+          role="alert"
+        >
+          <app-icon name="infoCircle" size="sm" classes="mt-0.5 shrink-0 text-warning-600 dark:text-warning-400" />
+          <p class="leading-relaxed">{{ conflictMessage }}</p>
+        </div>
+      }
+
       @if (isShared() && selectedSharedProfessor(); as prof) {
         <div
           class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/[0.03]"
@@ -194,6 +204,50 @@
         </div>
       }
 
+      @if (isPlantLinkage() && !isShared()) {
+        @if (activeCategorySnapshot(); as cat) {
+          @if (cat.hasCatedratico || cat.hasEscalafon) {
+            <div class="rounded-xl bg-gray-50 p-4 dark:bg-white/5">
+              <p class="mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+                Categorías del docente
+                @if (readOnly() && detail(); as loaded) {
+                  <span class="text-gray-400">· {{ loaded.nombreCompleto }}</span>
+                } @else if (selectedProfessor(); as professor) {
+                  <span class="text-gray-400">
+                    · {{ professor.nombreCompleto }} · {{ professor.documentoIdentidad }}
+                  </span>
+                }
+              </p>
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                @if (cat.hasCatedratico) {
+                  <div>
+                    <app-label>Categoría catedrático</app-label>
+                    <input
+                      type="text"
+                      [value]="cat.catedraticoLabel || '-'"
+                      disabled
+                      class="h-11 w-full rounded-lg border border-gray-300 bg-gray-100 px-3.5 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                    />
+                  </div>
+                }
+                @if (cat.hasEscalafon) {
+                  <div>
+                    <app-label>Categoría escalafón</app-label>
+                    <input
+                      type="text"
+                      [value]="cat.escalafonLabel || '-'"
+                      disabled
+                      class="h-11 w-full rounded-lg border border-gray-300 bg-gray-100 px-3.5 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                    />
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+      }
+
       @if (!isPlantLinkage() && !isShared()) {
         <div class="rounded-xl bg-gray-50 p-4 dark:bg-white/5">
         <p class="mb-4 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -260,7 +314,11 @@
         Vincular docente
       </app-button>
     } @else if (!readOnly()) {
-      <app-button type="button" [disabled]="isSaving()" (btnClick)="onSave()">
+      <app-button
+        type="button"
+        [disabled]="isSaving() || selectedProfessorConflict() != null"
+        (btnClick)="onSave()"
+      >
         Guardar
       </app-button>
     }

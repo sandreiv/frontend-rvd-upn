@@ -20,6 +20,7 @@ import { CoordinationService } from '../../data/coordination.service';
 import {
   LinkageTypeItem,
   linkageHoursLimit,
+  linkageHoursMin,
   linkageHoursPeriod,
 } from '../../model/linkage-type.model';
 import {
@@ -237,7 +238,15 @@ export class ProfessorActivitiesModal {
       : 'Todas las actividades fueron agregadas',
   );
 
+  readonly hoursMin = computed(() => linkageHoursMin(this.linkageType()));
+
   readonly hoursLimit = computed(() => linkageHoursLimit(this.linkageType()));
+
+  readonly hasHoursRange = computed(() => {
+    const min = this.hoursMin();
+    const max = this.hoursLimit();
+    return min != null && max != null && min < max;
+  });
 
   readonly hoursPeriodLabel = computed(() => linkageHoursPeriod(this.linkageType()));
 
@@ -292,14 +301,27 @@ export class ProfessorActivitiesModal {
     return this.totalAssignedHours() >= limit;
   });
 
-  readonly hoursAreComplete = computed(() => {
-    const limit = this.hoursLimit();
-    if (limit == null || this.isLoadingAssignedHours()) {
+  readonly belowMinHours = computed(() => {
+    if (!this.hasHoursRange() || this.isLoadingAssignedHours() || this.isReadOnly()) {
       return false;
     }
 
-    const period = this.linkageType()?.tipoHoras?.trim().toUpperCase() ?? '';
-    return period === 'SEMANAL' && this.totalAssignedHours() === limit;
+    return this.totalAssignedHours() < this.hoursMin()!;
+  });
+
+  readonly hoursAreComplete = computed(() => {
+    const max = this.hoursLimit();
+    if (max == null || this.isLoadingAssignedHours()) {
+      return false;
+    }
+
+    const total = this.totalAssignedHours();
+    const min = this.hoursMin();
+    if (min != null && min < max) {
+      return total >= min && total <= max;
+    }
+
+    return total === max;
   });
 
   readonly nextStatesResource = rxResource({

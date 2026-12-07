@@ -1,0 +1,197 @@
+<form
+  [formGroup]="form"
+  (ngSubmit)="onSubmit()"
+  class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-white/3"
+>
+  <div class="mb-4 flex flex-col gap-1">
+    <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+      {{ isEditMode() ? 'Editar restricción de programa' : 'Nueva restricción de programa' }}
+    </h4>
+    <p class="text-xs text-gray-500 dark:text-gray-400">
+      {{
+        isEditMode()
+          ? 'Actualiza el programa, la persona autorizada o el estado de la restricción.'
+          : 'Selecciona un programa de la coordinación y una o varias personas autorizadas para gestionarlo.'
+      }}
+    </p>
+  </div>
+
+  <div class="mb-4 flex items-start gap-2.5 rounded-lg border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+    <app-icon name="infoCircle" size="sm" classes="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
+    <p class="leading-relaxed">
+      Si un programa no tiene restricciones activas, todas las personas asociadas a la coordinación pueden verlo.
+      Al registrar restricciones activas, solo las personas asignadas aquí tendrán acceso a ese programa.
+    </p>
+  </div>
+
+  <div class="space-y-4">
+    <div>
+      <app-label>Programa</app-label>
+      <app-select
+        formControlName="idProgramaCoordinacion"
+        [options]="programOptions()"
+        placeholder="Seleccione un programa de la coordinación"
+        searchPlaceholder="Buscar programa..."
+      />
+
+      @if (!programOptions().length) {
+        <p class="mt-1 text-xs text-warning-700 dark:text-warning-400">
+          Esta coordinación aún no tiene programas asociados. Agrégalos primero en la pestaña Asociar programa.
+        </p>
+      } @else if ((submitted() || form.controls.idProgramaCoordinacion.touched) && form.controls.idProgramaCoordinacion.invalid) {
+        <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+          El programa es obligatorio.
+        </p>
+      }
+    </div>
+
+    @if (isEditMode()) {
+      <div>
+        <app-label>Persona autorizada</app-label>
+        <app-select
+          formControlName="idPersonaCoordinacion"
+          [options]="personSelectOptions()"
+          placeholder="Seleccione una persona de la coordinación"
+          searchPlaceholder="Buscar persona..."
+        />
+
+        @if ((submitted() || form.controls.idPersonaCoordinacion.touched) && form.controls.idPersonaCoordinacion.invalid) {
+          <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+            La persona es obligatoria.
+          </p>
+        }
+      </div>
+    } @else {
+      <div class="rounded-lg border border-gray-200 p-3.5 dark:border-white/10">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-medium text-gray-800 dark:text-white">
+              Personas autorizadas
+            </span>
+            <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+              {{ selectedPersonIds().length }}
+              {{ selectedPersonIds().length === 1 ? 'seleccionada' : 'seleccionadas' }}
+            </span>
+          </div>
+
+          @if (peopleCoordinations().length) {
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="text-xs font-medium text-brand-600 transition hover:text-brand-700 disabled:opacity-40 dark:text-brand-400 dark:hover:text-brand-300"
+                [disabled]="selectablePeopleCount() === 0"
+                (click)="selectAllAvailablePeople()"
+              >
+                Seleccionar disponibles
+              </button>
+              <span class="text-gray-300 dark:text-white/20">|</span>
+              <button
+                type="button"
+                class="text-xs font-medium text-gray-500 transition hover:text-gray-700 disabled:opacity-40 dark:text-gray-400 dark:hover:text-gray-200"
+                [disabled]="selectedPersonIds().length === 0"
+                (click)="clearSelectedPeople()"
+              >
+                Limpiar
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (!peopleCoordinations().length) {
+          <p class="text-xs text-warning-700 dark:text-warning-400">
+            Esta coordinación aún no tiene personas asociadas. Agrégalas primero en la pestaña Asociar persona.
+          </p>
+        } @else {
+          <input
+            type="text"
+            [value]="personSearchTerm()"
+            placeholder="Filtrar por nombre o documento..."
+            (input)="onSearchPeopleInput($event)"
+            class="mb-3 h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+          />
+
+          @if (filteredPeopleList().length) {
+            <div class="max-h-60 divide-y divide-gray-100 overflow-y-auto rounded-lg border border-gray-100 dark:divide-white/5 dark:border-white/10">
+              @for (person of filteredPeopleList(); track person.id) {
+                @let assigned = isPersonAlreadyAssigned(person.id);
+                @let selected = isPersonSelected(person.id);
+                <div
+                  class="flex items-center justify-between gap-3 px-3 py-2.5 text-sm transition"
+                  [class.bg-brand-50/40]="selected && !assigned"
+                  [class.dark:bg-brand-500/10]="selected && !assigned"
+                  [class.bg-gray-50/80]="assigned"
+                  [class.dark:bg-white/[0.02]]="assigned"
+                  [class.opacity-70]="assigned"
+                >
+                  <div class="min-w-0 flex-1">
+                    <app-checkbox
+                      [label]="personDisplayName(person)"
+                      [checked]="selected || assigned"
+                      [disabled]="assigned"
+                      (checkedChange)="togglePersonSelection(person.id, $event)"
+                    />
+                    @if (person.documentoIdentidad) {
+                      <p class="mt-0.5 pl-7 text-xs text-gray-500 dark:text-gray-400">
+                        Documento: {{ person.documentoIdentidad }}
+                      </p>
+                    }
+                  </div>
+
+                  <div class="flex shrink-0 items-center gap-1.5">
+                    @if (!isPersonActive(person)) {
+                      <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                        Inactiva
+                      </span>
+                    }
+                    @if (assigned) {
+                      <span class="rounded-full bg-warning-50 px-2 py-0.5 text-[11px] font-medium text-warning-700 dark:bg-warning-500/15 dark:text-warning-400">
+                        Ya asignada
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="py-3 text-center text-xs text-gray-500 dark:text-gray-400">
+              No se encontraron personas con ese criterio.
+            </p>
+          }
+
+          @if (submitted() && selectedPersonIds().length === 0) {
+            <p class="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+              Debe seleccionar al menos una persona.
+            </p>
+          }
+        }
+      </div>
+    }
+
+    <div class="rounded-lg border border-gray-100 p-3 dark:border-white/10">
+      <div class="mb-2">
+        <h5 class="text-sm font-semibold text-gray-900 dark:text-white">
+          Estado de la restricción
+        </h5>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Define si esta restricción quedará activa en el sistema.
+        </p>
+      </div>
+
+      <app-checkbox
+        label="Activo"
+        [checked]="form.controls.estado.value"
+        (checkedChange)="form.controls.estado.setValue($event)"
+      />
+    </div>
+  </div>
+
+  <div class="mt-5 flex justify-end gap-3">
+    <app-button type="button" variant="outline" size="sm" (btnClick)="cancel.emit()">
+      Cancelar
+    </app-button>
+
+    <app-button type="submit" size="sm" [disabled]="!canSubmit()">
+      {{ isSaving() ? 'Guardando...' : 'Guardar' }}
+    </app-button>
+  </div>
+</form>

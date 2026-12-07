@@ -75,14 +75,16 @@
           <div class="flex items-end gap-2">
             <div class="flex-1">
               <app-label>Seleccionar tipo de vinculación</app-label>
-              <app-select
-                [options]="availableTipoVinculacionOptions()"
-                [value]="selectedTipoVinculacionId()"
-                (valueChange)="onSelectTipoVinculacion($event)"
-                placeholder="Seleccione una vinculación para agregar"
-                searchPlaceholder="Buscar tipo de vinculación..."
-                emptyText="No hay más vinculaciones disponibles"
-              />
+              @for (version of [vinculacionSelectorKey()]; track version) {
+                <app-select
+                  [options]="availableTipoVinculacionOptions()"
+                  [value]="selectedTipoVinculacionId()"
+                  (valueChange)="onSelectTipoVinculacion($event)"
+                  placeholder="Seleccione una vinculación para agregar"
+                  searchPlaceholder="Buscar tipo de vinculación..."
+                  emptyText="No hay más vinculaciones disponibles"
+                />
+              }
             </div>
             <div>
               <button
@@ -175,20 +177,27 @@
                     <app-label>Horas mínimas</app-label>
                     <app-input-field
                       type="number"
+                      min="1"
                       [value]="newMinimo()"
                       (valueChange)="setNewMinimo($event)"
-                      placeholder="0"
+                      placeholder="Opcional"
                     />
                   </div>
                   <div>
-                    <app-label>Horas máximas</app-label>
+                    <app-label>Horas máximas <span class="text-error-500">*</span></app-label>
                     <app-input-field
                       type="number"
+                      min="1"
                       [value]="newMaximo()"
                       (valueChange)="setNewMaximo($event)"
-                      placeholder="40"
+                      placeholder="Ej: 40"
                     />
                   </div>
+                  @if (hasInvalidHoursRange()) {
+                    <p class="col-span-2 text-xs text-error-600 dark:text-error-400">
+                      Las horas mínimas no pueden superar las horas máximas.
+                    </p>
+                  }
                 </div>
 
                 <div class="flex items-center pt-2 md:col-span-2">
@@ -211,7 +220,7 @@
                 <app-button
                   type="button"
                   variant="primary"
-                  [disabled]="!selectedNewClasificacionId() || !selectedNewDedicacionId() || !newTipoHoras() || isCreatingTipo()"
+                  [disabled]="isNewTipoVinculacionInvalid() || isCreatingTipo()"
                   (btnClick)="onCreateCustomTipoVinculacion()"
                 >
                   {{ isCreatingTipo() ? 'Guardando...' : 'Guardar y agregar' }}
@@ -228,7 +237,7 @@
             <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 dark:bg-white/5 dark:text-gray-300">
               <tr>
                 <th class="w-[30%] px-3.5 py-2.5 sm:px-4 sm:py-3">Tipo de vinculación</th>
-                <th class="w-[20%] px-3.5 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap">Rango de horas</th>
+                <th class="w-[20%] px-3.5 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap">Horas</th>
                 <th class="w-[16%] px-3.5 py-2.5 sm:px-4 sm:py-3">Forma de pago</th>
                 <th class="w-[16%] px-3.5 py-2.5 sm:px-4 sm:py-3">Tipo de contrato</th>
                 <th class="w-[12%] px-3.5 py-2.5 sm:px-4 sm:py-3 text-center">¿Es planta?</th>
@@ -300,16 +309,18 @@
         <div class="flex flex-col gap-3">
           <div>
             <app-label>Seleccionar periodo de extensión</app-label>
-            <app-select
-              labelFormat="none"
-              [options]="availablePeriodoExtensionOptions()"
-              [value]="selectedPeriodoExtensionId()"
-              (valueChange)="onSelectPeriodoExtension($event)"
-              [placeholder]="mainPeriodYear() ? 'Seleccione un periodo de extensión para agregar' : 'Primero seleccione el periodo universitario de la convocatoria'"
-              [disabled]="!selectedMainPeriodId() || availablePeriodoExtensionOptions().length === 0"
-              searchPlaceholder="Buscar periodo de extensión..."
-              [emptyText]="selectedMainPeriodId() ? 'No hay más periodos disponibles para este año y periodo' : 'Seleccione el periodo universitario de la convocatoria'"
-            />
+            @for (version of [periodoExtensionSelectorKey()]; track version) {
+              <app-select
+                labelFormat="none"
+                [options]="availablePeriodoExtensionOptions()"
+                [value]="selectedPeriodoExtensionId()"
+                (valueChange)="onSelectPeriodoExtension($event)"
+                [placeholder]="mainPeriodYear() ? 'Seleccione un periodo de extensión para agregar' : 'Primero seleccione el periodo universitario de la convocatoria'"
+                [disabled]="!selectedMainPeriodId() || availablePeriodoExtensionOptions().length === 0"
+                searchPlaceholder="Buscar periodo de extensión..."
+                [emptyText]="selectedMainPeriodId() ? 'No hay más periodos disponibles para este año y periodo' : 'Seleccione el periodo universitario de la convocatoria'"
+              />
+            }
           </div>
         </div>
       }

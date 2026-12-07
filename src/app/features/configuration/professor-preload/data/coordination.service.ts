@@ -328,7 +328,7 @@ export class CoordinationService implements CoordinationViewApi {
     );
   }
 
-  
+
 
   /**
    * Busca docentes por documento o nombre en un año de vigencia.

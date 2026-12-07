@@ -144,11 +144,15 @@
             {{ totalAssignedHours() }} h
             @if (isLoadingAssignedHours()) {
               / ...
+            } @else if (hasHoursRange()) {
+              <span class="font-normal text-gray-500 dark:text-gray-400">
+                (rango: {{ hoursMin() }} - {{ hoursLimit() }} h{{ hoursPeriodLabel() ? ' ' + hoursPeriodLabel() : '' }})
+              </span>
             } @else if (hoursLimit() != null) {
               / {{ hoursLimit() }} h
             }
           </span>
-          @if (hoursPeriodLabel()) {
+          @if (!hasHoursRange() && hoursPeriodLabel()) {
             {{ hoursPeriodLabel() }}
           }
         </p>
@@ -177,6 +181,10 @@
           <p class="text-xs text-error-600 dark:text-error-400">
             Supera el máximo de horas del tipo de vinculación. Ajusta la distribución para poder
             guardar.
+          </p>
+        } @else if (belowMinHours() && isPrimaryCoordination()) {
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Asigna al menos {{ hoursMin() }} h para poder aprobar la carga.
           </p>
         }
       </div>

@@ -13,6 +13,9 @@ export interface ProfessorLoadItem {
   idCargaDocente: number | null;
   idTipoVinculacionConvocatoria: number | null;
   idCategoriaCatedratico: number | null;
+  categoriaCatedratico?: string | null;
+  idCategoriaEscalafon?: number | null;
+  categoriaEscalafon?: string | null;
   idCoordinacion: number | null;
   nombreCoordinacion?: string | null;
   idEstado?: number | null;
@@ -31,6 +34,13 @@ export interface ProfessorLoadItem {
   onceMeses: string | null;
   tieneActividades: number | null;
   idsCoordinacionesDetalle?: string | null;
+}
+
+export interface ExistingConvocatoriaAssignment {
+  idTipoVinculacionConvocatoria: number | null;
+  idCoordinacion: number | null;
+  linkageLabel: string;
+  coordinationName: string;
 }
 
 /** Destino anidado de un estado siguiente. */
