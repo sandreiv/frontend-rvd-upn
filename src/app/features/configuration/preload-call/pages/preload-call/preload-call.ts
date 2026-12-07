@@ -23,6 +23,7 @@ import {
   PreloadCallItem,
   UniversityPeriodItem,
   formatUniversityPeriodLabel,
+  resolvePreloadCallYear,
 } from '../../model/preload-call.model';
 import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 
@@ -99,9 +100,7 @@ export class PreloadCall implements OnInit, OnDestroy {
       if (!this.isLinkModalOpen() || this.linkKind() !== 'period1') {
         return undefined;
       }
-      const call = this.preloadCallToLink();
-      const yearMatch = call?.periodoUniversidad?.match(/\d{4}/);
-      const year = yearMatch ? Number(yearMatch[0]) : new Date().getFullYear();
+      const year = resolvePreloadCallYear(this.preloadCallToLink());
       return { year };
     },
     stream: ({ params }) =>

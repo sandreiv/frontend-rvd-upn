@@ -31,6 +31,7 @@ import {
   professorLoadDisplayName,
   professorLoadStatus,
 } from '../../../professor-preload/model/professor-load.model';
+import { isOnceMesesProfessor } from '../../../professor-preload/model/professor-form.config';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
@@ -276,6 +277,14 @@ export class DeanLinkageType {
     }
 
     return this.buildStatusBadge('Con actividades', 'brand');
+  }
+
+  onceMesesBadge(professor: ProfessorLoadItem): StatusBadge | null {
+    if (!isOnceMesesProfessor(professor.onceMeses)) {
+      return null;
+    }
+
+    return this.buildStatusBadge('11 meses', 'info');
   }
 
   private buildProfessorsMap(
