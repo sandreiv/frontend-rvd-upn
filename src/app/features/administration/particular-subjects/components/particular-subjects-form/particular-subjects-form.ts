@@ -154,19 +154,12 @@ export class ParticularSubjectsForm
 
     idPrograma: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required],
     }),
 
-    codigoMateria: new FormControl(
-      {
-        value: '',
-        disabled: true,
-      },
-      {
-        nonNullable: true,
-        validators: [Validators.required],
-      },
-    ),
+    codigoMateria: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
 
     tipoMateria: new FormControl('', {
       nonNullable: true,
@@ -431,11 +424,8 @@ export class ParticularSubjectsForm
       this.subjectSearchTerms.pipe(
 
         map((request) => ({
-
           idPrograma: request.idPrograma,
-
           term: request.term.trim(),
-
         })),
 
         tap((request) => {
@@ -445,49 +435,35 @@ export class ParticularSubjectsForm
           this.subjectSearchError.set('');
 
           this.isSearchingSubjects.set(
-
-            request.idPrograma !== null &&
             this.isValidSearchTerm(request.term),
-
           );
 
         }),
 
         switchMap((request) => {
 
-          if (
-            request.idPrograma === null ||
-            !this.isValidSearchTerm(request.term)
-          ) {
+          if (!this.isValidSearchTerm(request.term)) {
 
             return of({
-
               items: [] as AcademicSubjectItem[],
-
               error: '',
-
             });
           }
-
-          const idPrograma = request.idPrograma;
 
           return timer(400).pipe(
 
             switchMap(() =>
 
               this.service.searchSubjects(
-                idPrograma,
+                request.idPrograma,
                 request.term,
               ),
 
             ),
 
             map((items) => ({
-
               items: items ?? [],
-
               error: '',
-
             })),
 
             catchError((error) => {
@@ -534,14 +510,7 @@ export class ParticularSubjectsForm
       return;
     }
 
-    // Al escribir nuevamente se invalida la selección anterior.
-
-    if (this.selectedProgram()) {
-
-      this.selectedProgram.set(null);
-
-      this.clearSubjectSelection();
-    }
+    this.selectedProgram.set(null);
 
     this.form.controls.idPrograma.setValue(
       '',
@@ -575,9 +544,6 @@ export class ParticularSubjectsForm
       return;
     }
 
-    const previousProgram =
-      this.selectedProgram()?.id;
-
     this.selectedProgram.set(program);
 
     this.programSearchTerms.next('');
@@ -585,13 +551,6 @@ export class ParticularSubjectsForm
     this.form.controls.idPrograma.setValue(
       String(program.id),
     );
-
-    if (previousProgram !== program.id) {
-
-      this.clearSubjectSelection();
-    }
-
-    this.syncFormAvailability();
   }
 
 
@@ -601,8 +560,7 @@ export class ParticularSubjectsForm
 
     if (
       this.isSaving() ||
-      this.isLoading() ||
-      !this.selectedProgram()
+      this.isLoading()
     ) {
 
       return;
@@ -610,10 +568,14 @@ export class ParticularSubjectsForm
 
     this.selectedSubject.set(null);
 
+    this.form.controls.codigoMateria.setValue(
+      '',
+      { emitEvent: false },
+    );
+
     this.subjectSearchTerms.next({
 
-      idPrograma:
-        this.selectedProgram()!.id,
+      idPrograma: null,
 
       term,
 
@@ -627,15 +589,13 @@ export class ParticularSubjectsForm
 
     if (
       this.isSaving() ||
-      this.isLoading() ||
-      !this.selectedProgram()
+      this.isLoading()
     ) {
 
       return;
     }
 
-    const subject =
-      item as AcademicSubjectItem;
+    const subject = item as AcademicSubjectItem;
 
     if (
       !subject ||
@@ -659,33 +619,6 @@ export class ParticularSubjectsForm
       String(subject.codigoMateria),
     );
   }
-
-
-  // Limpiar materia al cambiar de programa.
-
-  private clearSubjectSelection(): void {
-
-    this.subjectSearchTerms.next({
-
-      idPrograma: null,
-
-      term: '',
-
-    });
-
-    this.selectedSubject.set(null);
-
-    this.subjectResults.set([]);
-
-    this.subjectSearchError.set('');
-
-    this.isSearchingSubjects.set(false);
-
-    this.form.controls.codigoMateria.reset('');
-
-    this.syncFormAvailability();
-  }
-
 
   // Precargar o reiniciar formulario.
 
@@ -720,6 +653,7 @@ export class ParticularSubjectsForm
 
       this.selectedProgram.set(
 
+        subject.idPrograma !== null &&
         this.isValidId(subject.idPrograma)
 
           ? {
@@ -812,13 +746,6 @@ export class ParticularSubjectsForm
     this.form.enable({
       emitEvent: false,
     });
-
-    if (!this.selectedProgram()) {
-
-      this.form.controls.codigoMateria.disable({
-        emitEvent: false,
-      });
-    }
   }
 
 
@@ -891,7 +818,6 @@ export class ParticularSubjectsForm
 
     if (
       this.form.invalid ||
-      !program ||
       !subject
     ) {
 
@@ -916,7 +842,7 @@ export class ParticularSubjectsForm
 
     this.saveSubject.emit({
 
-      idPrograma: program.id,
+      idPrograma: program?.id ?? null,
 
       codigoMateria: subject.codigoMateria,
 

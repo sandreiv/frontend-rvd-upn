@@ -45,63 +45,6 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
 
-      <!-- Programa académico -->
-
-      <div class="lg:col-span-2">
-
-        <app-label>Programa académico *</app-label>
-
-        <app-typeahead-select
-
-          formControlName="idPrograma"
-
-          [items]="programOptions()"
-
-          [optionAdapter]="programOptionAdapter"
-
-          [loading]="isSearchingPrograms()"
-
-          [disabled]="isSaving()"
-
-          [minChars]="2"
-
-          placeholder="Buscar programa académico..."
-
-          emptyText="No se encontraron programas"
-
-          (queryChange)="onSearchProgram($event)"
-
-          (itemSelected)="onProgramSelected($event)"
-
-        />
-
-        @if (programSearchError()) {
-
-          <p
-            role="alert"
-            class="mt-1 text-xs text-red-600 dark:text-red-400"
-          >
-
-            {{ programSearchError() }}
-
-          </p>
-
-        } @else if (
-          form.controls.idPrograma.touched &&
-          form.controls.idPrograma.invalid
-        ) {
-
-          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
-
-            Debe seleccionar un programa académico.
-
-          </p>
-
-        }
-
-      </div>
-
-
       <!-- Materia académica -->
 
       <div class="lg:col-span-2">
@@ -118,15 +61,11 @@
 
           [loading]="isSearchingSubjects()"
 
-          [disabled]="isSaving() || !selectedProgram()"
+          [disabled]="isSaving()"
 
           [minChars]="2"
 
-          [placeholder]="
-            selectedProgram()
-              ? 'Buscar materia académica...'
-              : 'Seleccione primero un programa académico'
-          "
+          placeholder="Buscar materia académica..."
 
           emptyText="No se encontraron materias"
 
@@ -155,6 +94,52 @@
           <p class="mt-1 text-xs text-red-600 dark:text-red-400">
 
             Debe seleccionar una materia académica.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Programa académico -->
+
+      <div class="lg:col-span-2">
+
+        <app-label>Programa académico</app-label>
+
+        <app-typeahead-select
+
+          formControlName="idPrograma"
+
+          [items]="programOptions()"
+
+          [optionAdapter]="programOptionAdapter"
+
+          [loading]="isSearchingPrograms()"
+
+          [disabled]="isSaving()"
+
+          [minChars]="2"
+
+          placeholder="Buscar programa académico... (Opcional)"
+
+          emptyText="No se encontraron programas"
+
+          (queryChange)="onSearchProgram($event)"
+
+          (itemSelected)="onProgramSelected($event)"
+
+        />
+
+        @if (programSearchError()) {
+
+          <p
+            role="alert"
+            class="mt-1 text-xs text-red-600 dark:text-red-400"
+          >
+
+            {{ programSearchError() }}
 
           </p>
 
@@ -293,7 +278,6 @@
         form.invalid ||
         isSaving() ||
         isLoading() ||
-        !selectedProgram() ||
         !selectedSubject() ||
         types().length === 0
       "

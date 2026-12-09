@@ -5,7 +5,7 @@ export interface ParticularSubjectItem {
   id: number;
   codigoMateria: number;
   nombreMateria: string | null;
-  idPrograma: number;
+  idPrograma: number | null;
   nombrePrograma: string | null;
   tipoMateria: string;
   descripcionTipoMateria: string;
@@ -18,7 +18,7 @@ export interface ParticularSubjectItem {
  */
 export interface ParticularSubjectFormData {
   codigoMateria: number;
-  idPrograma: number;
+  idPrograma: number | null;
   tipoMateria: string;
   docentesXgrupo: number | null;
 }

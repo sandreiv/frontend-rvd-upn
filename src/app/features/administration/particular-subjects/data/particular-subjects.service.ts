@@ -142,17 +142,20 @@ export class ParticularSubjectsService {
    * al programa académico seleccionado.
    */
   searchSubjects(
-    idPrograma: number,
+    idPrograma: number | null,
     term: string,
   ): Observable<AcademicSubjectItem[]> {
 
-    const search =
-      encodeURIComponent(term.trim());
+    const search = encodeURIComponent(term.trim());
+
+    const params = idPrograma !== null
+      ? `idPrograma=${idPrograma}&term=${search}`
+      : `term=${search}`;
 
     return this.webRequestService.get<
       AcademicSubjectItem[]
     >(
-      `${this.endpoint}/subjects?idPrograma=${idPrograma}&term=${search}`,
+      `${this.endpoint}/subjects?${params}`,
     );
   }
 
