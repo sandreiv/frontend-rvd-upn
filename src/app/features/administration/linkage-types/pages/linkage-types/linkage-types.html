@@ -1,0 +1,189 @@
+<app-section-frame
+
+  title="Tipos de vinculación"
+
+  description="Administra los tipos de vinculación docente y sus condiciones contractuales."
+
+  iconName="academicCap"
+
+  iconVariant="brand"
+
+>
+
+
+  <!-- Mensajes de éxito -->
+
+  @if (successMessage(); as success) {
+
+    <div
+
+      role="status"
+
+      class="mb-4 flex items-center justify-between gap-3
+             rounded-lg border border-green-200
+             bg-green-50 px-4 py-3 text-sm text-green-700
+             dark:border-green-500/20 dark:bg-green-500/10
+             dark:text-green-400"
+
+    >
+
+      <span>
+
+        {{ success }}
+
+      </span>
+
+      <button
+
+        type="button"
+
+        aria-label="Cerrar mensaje"
+
+        class="text-lg leading-none hover:opacity-70"
+
+        (click)="successMessage.set(null)"
+
+      >
+
+        &times;
+
+      </button>
+
+    </div>
+
+  }
+
+
+  <!-- Mensajes de error -->
+
+  @if (errorMessage(); as error) {
+
+    <div
+
+      role="alert"
+
+      class="mb-4 flex items-center justify-between gap-3
+             rounded-lg border border-red-200
+             bg-red-50 px-4 py-3 text-sm text-red-600
+             dark:border-red-500/20 dark:bg-red-500/10
+             dark:text-red-400"
+
+    >
+
+      <span>
+
+        {{ error }}
+
+      </span>
+
+      <button
+
+        type="button"
+
+        aria-label="Cerrar mensaje"
+
+        class="text-lg leading-none hover:opacity-70"
+
+        (click)="errorMessage.set(null)"
+
+      >
+
+        &times;
+
+      </button>
+
+    </div>
+
+  }
+
+
+  <!-- Estado de carga -->
+
+  @if (isLoading() && items().length === 0) {
+
+    <div
+
+      class="flex items-center justify-center py-10
+             text-sm text-gray-500 dark:text-gray-400"
+
+    >
+
+      Consultando tipos de vinculación...
+
+    </div>
+
+  } @else if (showForm()) {
+
+
+    <!-- Formulario de creación y edición -->
+
+    <app-linkage-types-form
+
+      [linkageType]="selectedItem()"
+
+      [catalogs]="catalogs()"
+
+      [isSaving]="isSaving()"
+
+      [isLoading]="isLoadingForm()"
+
+      [errorMessage]="formError()"
+
+      (cancel)="closeForm()"
+
+      (saveItem)="onSave($event)"
+
+    />
+
+
+  } @else {
+
+
+    <!-- Tabla de tipos de vinculación -->
+
+    <app-linkage-types-table
+
+      [items]="tableItems()"
+
+      [selectedIds]="selectedIds()"
+
+      (selectedIdsChange)="onSelectedIdsChange($event)"
+
+      (refreshItems)="refresh()"
+
+      (addItem)="openCreateForm()"
+
+      (editItem)="openEditForm($event)"
+
+      (deleteItem)="requestDelete($event)"
+
+      (deleteAll)="requestBulkDelete($event)"
+
+    />
+
+  }
+
+</app-section-frame>
+
+
+<!-- Modal de confirmación de eliminación -->
+
+<app-new-modal
+
+  [isOpen]="showDeleteModal()"
+
+  [title]="deleteModalTitle()"
+
+  [message]="deleteModalMessage()"
+
+  [buttonText]="deleteModalButtonText()"
+
+  [showCancelButton]="true"
+
+  cancelButtonText="No, cancelar"
+
+  (confirm)="confirmDelete()"
+
+  (close)="closeDeleteModal()"
+
+/>

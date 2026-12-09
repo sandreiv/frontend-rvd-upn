@@ -86,49 +86,6 @@ export class PreloadCallForm implements OnInit {
   readonly dedicacionesDocente = signal<DedicacionDocenteItem[]>([]);
   readonly tiposHoras = signal<TipoHorasItem[]>([]);
 
-  readonly showNewTipoVinculacionForm = signal(false);
-  readonly isCreatingTipo = signal(false);
-  readonly selectedNewClasificacionId = signal('');
-  readonly selectedNewDedicacionId = signal('');
-  readonly newTipoHoras = signal('');
-  readonly newTipoContrato = signal('');
-  readonly newFormaPago = signal('');
-  readonly newMinimo = signal('');
-  readonly newMaximo = signal('');
-  readonly newEsPlanta = signal(false);
-
-  setSelectedNewClasificacionId(val: string | number): void {
-    this.selectedNewClasificacionId.set(String(val ?? ''));
-  }
-
-  setSelectedNewDedicacionId(val: string | number): void {
-    this.selectedNewDedicacionId.set(String(val ?? ''));
-  }
-
-  setNewTipoHoras(val: string | number): void {
-    this.newTipoHoras.set(String(val ?? ''));
-  }
-
-  setNewTipoContrato(val: string | number): void {
-    this.newTipoContrato.set(String(val ?? ''));
-  }
-
-  setNewFormaPago(val: string | number): void {
-    this.newFormaPago.set(String(val ?? ''));
-  }
-
-  setNewMinimo(val: string | number): void {
-    this.newMinimo.set(String(val ?? ''));
-  }
-
-  setNewMaximo(val: string | number): void {
-    this.newMaximo.set(String(val ?? ''));
-  }
-
-  setNewEsPlanta(val: boolean): void {
-    this.newEsPlanta.set(val);
-  }
-
   readonly form = this.fb.group({
     id: this.fb.control<number | null>(null),
     nombre: this.fb.nonNullable.control('', [Validators.required]),
@@ -229,27 +186,6 @@ export class PreloadCallForm implements OnInit {
         label: this.getTipoVinculacionNombre(tivi.id),
       }));
   });
-
-  readonly clasificacionDocenteOptions = computed((): SelectOption[] =>
-    this.clasificacionesDocente().map((c) => ({
-      value: String(c.id),
-      label: formatSentenceValue(c.descripcion),
-    })),
-  );
-
-  readonly dedicacionDocenteOptions = computed((): SelectOption[] =>
-    this.dedicacionesDocente().map((d) => ({
-      value: String(d.id),
-      label: formatSentenceValue(d.descripcion),
-    })),
-  );
-
-  readonly tipoHorasOptions = computed((): SelectOption[] =>
-    this.tiposHoras().map((th) => ({
-      value: th.valor,
-      label: th.descripcion,
-    })),
-  );
 
   constructor() {
     effect(() => {
@@ -372,66 +308,6 @@ export class PreloadCallForm implements OnInit {
     const current = this.periodosExtension().find((p) => p.idPeriodoUniversidad === idPeriodoUniversidad);
     if (current?.nombrePeriodo) return current.nombrePeriodo;
     return `Periodo #${idPeriodoUniversidad}`;
-  }
-
-  toggleNewTipoVinculacionForm(): void {
-    this.showNewTipoVinculacionForm.update((v) => !v);
-  }
-
-  onCreateCustomTipoVinculacion(): void {
-    const cldoId = Number(this.selectedNewClasificacionId());
-    const dedoId = Number(this.selectedNewDedicacionId());
-    const tipoHoras = this.newTipoHoras().trim();
-    if (!cldoId || !dedoId || !tipoHoras) {
-      return;
-    }
-
-    const payload: TipoVinculacionDTO = {
-      id: 0,
-      idClasificacionDocente: cldoId,
-      idDedicacionDocente: dedoId,
-      minimo: this.newMinimo().trim() ? Number(this.newMinimo()) : 0,
-      maximo: this.newMaximo().trim() ? Number(this.newMaximo()) : 40,
-      tipoHoras,
-      formaPago: this.newFormaPago().trim() || null,
-      tipoContrato: this.newTipoContrato().trim() || null,
-      esPlanta: this.newEsPlanta() ? 1 : 0,
-    };
-
-    this.isCreatingTipo.set(true);
-    this.preloadCallService.createTipoVinculacion(payload).subscribe({
-      next: (created) => {
-        this.isCreatingTipo.set(false);
-        this.tiposVinculacionCatalog.update((list) => [...list, created]);
-
-        const current = this.vinculaciones();
-        if (!current.some((v) => v.idTipoVinculacion === created.id)) {
-          this.vinculaciones.set([
-            ...current,
-            {
-              id: null,
-              idTipoVinculacion: created.id,
-              nombreTipoVinculacion: this.getTipoVinculacionNombre(created.id),
-              estado: '1',
-            },
-          ]);
-        }
-
-        this.selectedNewClasificacionId.set('');
-        this.selectedNewDedicacionId.set('');
-        this.newTipoHoras.set('');
-        this.newTipoContrato.set('');
-        this.newFormaPago.set('');
-        this.newMinimo.set('');
-        this.newMaximo.set('');
-        this.newEsPlanta.set(false);
-        this.showNewTipoVinculacionForm.set(false);
-      },
-      error: (err) => {
-        this.isCreatingTipo.set(false);
-        console.error('Error al registrar nuevo tipo de vinculación:', err);
-      },
-    });
   }
 
   getHorasRange(idTipoVinculacion: number): string {
