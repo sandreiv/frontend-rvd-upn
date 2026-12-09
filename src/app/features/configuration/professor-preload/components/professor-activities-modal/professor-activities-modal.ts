@@ -22,6 +22,7 @@ import {
   linkageHoursLimit,
   linkageHoursMin,
   linkageHoursPeriod,
+  linkageHoursMinimum,
 } from '../../model/linkage-type.model';
 import {
   LoadNextState,
