@@ -28,7 +28,11 @@ import {
   professorLoadDisplayName,
   professorLoadStatus,
 } from '../../model/professor-load.model';
-import { isPlantLinkage as plantLinkage } from '../../model/professor-form.config';
+import {
+  isOnceMesesProfessor,
+  isPlantLinkage as plantLinkage,
+  isSecondUniversityPeriod,
+} from '../../model/professor-form.config';
 import { Button } from '../../../../../shared/ui/button/button';
 import { Dropdown } from '../../../../../shared/ui/dropdown/dropdown/dropdown';
 import { Item } from '../../../../../shared/ui/dropdown/item/item';
@@ -118,6 +122,9 @@ const ON_REGISTER_STATE = '0';
 export class LinkageType {
   private readonly coordinationService = inject(CoordinationService);
   private readonly toastService = inject(ToastService);
+  private inheritRequestId = 0;
+  private inheritInFlightKey: string | null = null;
+  private readonly inheritedForKey = signal<string | null>(null);
 
   readonly coordination = input.required<CoordinationItem>();
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
@@ -146,17 +153,44 @@ export class LinkageType {
   });
 
   /**
+   * En el segundo periodo la herencia debe terminar antes de listar docentes.
+   * En el primer periodo no hay llamada.
+   */
+  readonly inheritanceKey = computed(() => {
+    const coordination = this.coordination();
+    if (
+      !isSecondUniversityPeriod(coordination.periodoUniversidad) ||
+      coordination.idConvocatoria == null
+    ) {
+      return null;
+    }
+
+    return `${coordination.id}:${coordination.idConvocatoria}`;
+  });
+
+  readonly inheritancePending = computed(() => {
+    const key = this.inheritanceKey();
+    return key != null && this.inheritedForKey() !== key;
+  });
+
+  /**
    * Carga inicial: tipos + docentes en una sola petición.
    * Tras agregar/eliminar, solo se refresca el tipo afectado con list-professors.
+   * En periodo 2 espera a que termine la herencia de once meses.
    */
   readonly linkageBundleResource = rxResource({
     params: () => {
+      if (this.inheritancePending()) {
+        return undefined;
+      }
+
       const idConvocatoria = this.coordination().idConvocatoria;
+      const settledKey = this.inheritedForKey();
       if (idConvocatoria == null) {
         return undefined;
       }
 
-      return { idConvocatoria };
+      return { idConvocatoria, settledKey };
     },
     stream: ({ params }) =>
       this.coordinationService.listLinkageTypesWithProfessors(
@@ -171,8 +205,16 @@ export class LinkageType {
   /** Mapa local idTipoVinculacion → todos los docentes de la convocatoria (sin filtrar por coordinación). */
   readonly allProfessorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
 
-  readonly linkageTypes = computed(() => this.linkageBundleResource.value());
+  readonly linkageTypes = computed(() => {
+    if (this.inheritancePending()) {
+      return [] as LinkageTypeWithProfessorsItem[];
+    }
 
+    return this.linkageBundleResource.value();
+  });
+
+  // readonly isLoadingLinkageTypes = computed(
+  //   () => this.inheritancePending() || this.linkageBundleResource.isLoading(),
   readonly existingConvocatoriaAssignments = computed<
     Record<number, ExistingConvocatoriaAssignment>
   >(() => {
@@ -266,6 +308,31 @@ export class LinkageType {
 
   constructor() {
     effect(() => {
+      const key = this.inheritanceKey();
+      if (
+        key == null ||
+        this.inheritedForKey() === key ||
+        this.inheritInFlightKey === key
+      ) {
+        return;
+      }
+
+      const idConvocatoria = this.coordination().idConvocatoria;
+      if (idConvocatoria == null) {
+        return;
+      }
+
+      this.inheritInFlightKey = key;
+      const requestId = ++this.inheritRequestId;
+      void this.runInheritance(
+        requestId,
+        key,
+        this.coordination().id,
+        idConvocatoria,
+      );
+    });
+
+    effect(() => {
       const bundle = this.linkageBundleResource.value();
       const loading = this.linkageBundleResource.isLoading();
       const idCoordinacion = this.coordination().id;
@@ -304,11 +371,19 @@ export class LinkageType {
   }
 
   onProfessorAddModalOpen(): void {
+    if (this.inheritancePending()) {
+      return;
+    }
+
     this.detailProfessor.set(null);
     this.isProfessorAddModalOpen.set(true);
   }
 
   onSharedProfessorModalOpen(): void {
+    if (this.inheritancePending()) {
+      return;
+    }
+
     this.isSharedProfessorModalOpen.set(true);
   }
 
@@ -537,11 +612,23 @@ export class LinkageType {
     return this.buildStatusBadge('Con actividades', 'success');
   }
 
+  onceMesesBadge(professor: ProfessorLoadItem): StatusBadge | null {
+    if (!isOnceMesesProfessor(professor.onceMeses)) {
+      return null;
+    }
+
+    return this.buildStatusBadge('11 meses', 'info');
+  }
+
   /**
    * Refresca solo los docentes del tipo de vinculación seleccionado
    * vía GET list-professors (sin recargar toda la tarjeta).
    */
   private async refreshSelectedLinkageProfessors(): Promise<void> {
+    if (this.inheritancePending()) {
+      return;
+    }
+
     const linkageType = this.selectedLinkageType();
     const idTipoVinculacionConvocatoria =
       linkageType?.idTipoVinculacionConvocatoria;
@@ -575,6 +662,32 @@ export class LinkageType {
         'Error al refrescar docentes del tipo de vinculación:',
         error,
       );
+    }
+  }
+
+  private async runInheritance(
+    requestId: number,
+    key: string,
+    idCoordinacion: number,
+    idConvocatoria: number,
+  ): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.coordinationService.inheritOnceMesesProfessors(
+          idCoordinacion,
+          idConvocatoria,
+        ),
+      );
+    } catch (error) {
+      console.error('Error al heredar docentes de once meses:', error);
+    } finally {
+      if (this.inheritInFlightKey === key) {
+        this.inheritInFlightKey = null;
+      }
+
+      if (requestId === this.inheritRequestId) {
+        this.inheritedForKey.set(key);
+      }
     }
   }
 

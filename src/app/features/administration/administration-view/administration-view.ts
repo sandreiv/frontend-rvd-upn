@@ -101,6 +101,11 @@ export class AdministrationView {
           icon: 'award',
           path: 'puntos-categoria',
         },
+        {
+          label: 'Tipos de vinculación',
+          icon: 'academicCap',
+          path: 'tipos-vinculacion',
+        },
       ],
     },
   ];

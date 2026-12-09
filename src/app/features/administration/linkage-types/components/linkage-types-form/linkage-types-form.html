@@ -1,0 +1,556 @@
+<form
+  [formGroup]="form"
+  (ngSubmit)="onSubmit()"
+  class="rounded-xl border border-gray-200 bg-white p-4
+         dark:border-white/10 dark:bg-white/3"
+>
+
+  <!-- Encabezado -->
+
+  <div class="mb-4 flex flex-col gap-1">
+
+    <h4
+      class="text-sm font-semibold text-gray-900 dark:text-white"
+    >
+
+      {{
+        linkageType()
+          ? 'Editar tipo de vinculación'
+          : 'Nuevo tipo de vinculación'
+      }}
+
+    </h4>
+
+    <p class="text-xs text-gray-500 dark:text-gray-400">
+
+      Completa la información del tipo de vinculación docente.
+
+    </p>
+
+  </div>
+
+
+  <!-- Estado de carga -->
+
+  @if (isLoading()) {
+
+    <div class="py-8 text-center">
+
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+
+        Cargando información del formulario...
+
+      </p>
+
+    </div>
+
+  } @else if (!catalogsReady()) {
+
+    <div
+      role="alert"
+      class="rounded-lg border border-amber-200 bg-amber-50
+             p-3 text-xs text-amber-700
+             dark:border-amber-500/30 dark:bg-amber-500/10
+             dark:text-amber-400"
+    >
+
+      No se encuentran disponibles todos los catálogos
+      necesarios para gestionar el tipo de vinculación.
+
+    </div>
+
+  } @else {
+
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+
+
+      <!-- Clasificación docente -->
+
+      <div>
+
+        <app-label>
+
+          Clasificación docente *
+
+        </app-label>
+
+        <app-select
+
+          formControlName="idClasificacionDocente"
+
+          [options]="classificationOptions()"
+
+          [enableSearch]="true"
+
+          [disabled]="isSaving()"
+
+          labelFormat="none"
+
+          placeholder="Seleccione una clasificación"
+
+          searchPlaceholder="Buscar clasificación..."
+
+        />
+
+        @if (
+          form.controls.idClasificacionDocente.touched &&
+          form.controls.idClasificacionDocente.invalid
+        ) {
+
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+
+            Debe seleccionar una clasificación docente.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Dedicación docente -->
+
+      <div>
+
+        <app-label>
+
+          Dedicación docente *
+
+        </app-label>
+
+        <app-select
+
+          formControlName="idDedicacionDocente"
+
+          [options]="dedicationOptions()"
+
+          [enableSearch]="true"
+
+          [disabled]="isSaving()"
+
+          labelFormat="none"
+
+          placeholder="Seleccione una dedicación"
+
+          searchPlaceholder="Buscar dedicación..."
+
+        />
+
+        @if (
+          form.controls.idDedicacionDocente.touched &&
+          form.controls.idDedicacionDocente.invalid
+        ) {
+
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+
+            Debe seleccionar una dedicación docente.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Tipo de contrato -->
+
+      <div>
+
+        <app-label>
+
+          Tipo de contrato *
+
+        </app-label>
+
+        <app-select
+
+          formControlName="tipoContrato"
+
+          [options]="contractTypeOptions()"
+
+          [enableSearch]="false"
+
+          [disabled]="isSaving()"
+
+          labelFormat="none"
+
+          placeholder="Seleccione un tipo de contrato"
+
+        />
+
+        @if (
+          form.controls.tipoContrato.touched &&
+          form.controls.tipoContrato.invalid
+        ) {
+
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+
+            Debe seleccionar un tipo de contrato.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Forma de pago -->
+
+      <div>
+
+        <app-label>
+
+          Forma de pago *
+
+        </app-label>
+
+        <app-select
+
+          formControlName="formaPago"
+
+          [options]="paymentTypeOptions()"
+
+          [enableSearch]="false"
+
+          [disabled]="isSaving()"
+
+          labelFormat="none"
+
+          placeholder="Seleccione una forma de pago"
+
+        />
+
+        @if (
+          form.controls.formaPago.touched &&
+          form.controls.formaPago.invalid
+        ) {
+
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+
+            Debe seleccionar una forma de pago.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Tipo de horas -->
+
+      <div class="lg:col-span-2">
+
+        <app-label>
+
+          Tipo de horas *
+
+        </app-label>
+
+        <app-select
+
+          formControlName="tipoHoras"
+
+          [options]="hourTypeOptions()"
+
+          [enableSearch]="false"
+
+          [disabled]="isSaving()"
+
+          labelFormat="none"
+
+          placeholder="Seleccione un tipo de horas"
+
+        />
+
+        @if (
+          form.controls.tipoHoras.touched &&
+          form.controls.tipoHoras.invalid
+        ) {
+
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+
+            Debe seleccionar un tipo de horas.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Horas mínimas -->
+
+      <div>
+
+        <app-label>
+
+          Horas mínimas *
+
+        </app-label>
+
+        <app-input-field
+
+          formControlName="minimo"
+
+          type="number"
+
+          [min]="0"
+
+          [step]="0.01"
+
+          placeholder="Ingrese las horas mínimas"
+
+        />
+
+        @if (
+          form.controls.minimo.touched &&
+          form.controls.minimo.invalid
+        ) {
+
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+
+            Debe ingresar una cantidad válida mayor o igual a cero.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Horas máximas -->
+
+      <div>
+
+        <app-label>
+
+          Horas máximas *
+
+        </app-label>
+
+        <app-input-field
+
+          formControlName="maximo"
+
+          type="number"
+
+          [min]="0"
+
+          [step]="0.01"
+
+          placeholder="Ingrese las horas máximas"
+
+        />
+
+        @if (
+          form.controls.maximo.touched &&
+          form.controls.maximo.invalid
+        ) {
+
+          <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+
+            Debe ingresar una cantidad válida mayor o igual a cero.
+
+          </p>
+
+        }
+
+      </div>
+
+
+      <!-- Validar rango de horas -->
+
+      @if (
+        form.hasError('invalidHoursRange') &&
+        (
+          form.controls.minimo.touched ||
+          form.controls.maximo.touched
+        )
+      ) {
+
+        <div class="lg:col-span-2">
+
+          <p
+            role="alert"
+            class="text-xs text-red-600 dark:text-red-400"
+          >
+
+            Las horas máximas no pueden ser inferiores
+            a las horas mínimas.
+
+          </p>
+
+        </div>
+
+      }
+
+
+      <!-- Indicador de planta -->
+
+      <div class="lg:col-span-2">
+
+        <div
+          class="flex items-center justify-between gap-4
+                 rounded-lg border border-gray-200 p-3
+                 dark:border-white/10"
+        >
+
+          <div class="flex flex-col gap-1">
+
+            <label
+              for="linkage-es-planta"
+              class="text-sm font-medium text-gray-800
+                     dark:text-gray-200"
+            >
+
+              ¿Es de planta?
+
+            </label>
+
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+
+              Indica si corresponde a una vinculación
+              docente de planta.
+
+            </p>
+
+          </div>
+
+
+          <label
+            class="relative inline-flex shrink-0
+                   cursor-pointer items-center"
+          >
+
+            <input
+
+              id="linkage-es-planta"
+
+              type="checkbox"
+
+              formControlName="esPlanta"
+
+              role="switch"
+
+              class="peer sr-only"
+
+            />
+
+            <div
+              class="relative h-6 w-11 rounded-full
+                     bg-gray-200 transition-colors
+                     peer-checked:bg-brand-500
+                     peer-focus-visible:ring-2
+                     peer-focus-visible:ring-brand-500/30
+                     peer-disabled:cursor-not-allowed
+                     peer-disabled:opacity-50
+                     after:absolute after:left-0.5
+                     after:top-0.5 after:h-5 after:w-5
+                     after:rounded-full after:bg-white
+                     after:transition-transform
+                     peer-checked:after:translate-x-full
+                     dark:bg-gray-700"
+            >
+
+            </div>
+
+          </label>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+
+  <!-- Mensajes de validación local -->
+
+  @if (validationMessage()) {
+
+    <div
+      role="alert"
+      class="mt-4 rounded-lg border border-red-200 bg-red-50
+             p-3 text-xs font-medium text-red-700
+             dark:border-red-500/30 dark:bg-red-500/10
+             dark:text-red-400"
+    >
+
+      {{ validationMessage() }}
+
+    </div>
+
+  }
+
+
+  <!-- Mensajes de error del backend -->
+
+  @if (errorMessage()) {
+
+    <div
+      role="alert"
+      class="mt-4 rounded-lg border border-red-200 bg-red-50
+             p-3 text-xs font-medium text-red-700
+             dark:border-red-500/30 dark:bg-red-500/10
+             dark:text-red-400"
+    >
+
+      {{ errorMessage() }}
+
+    </div>
+
+  }
+
+
+  <!-- Botones del formulario -->
+
+  <div class="mt-5 flex justify-end gap-3">
+
+    <app-button
+
+      type="button"
+
+      variant="outline"
+
+      size="sm"
+
+      [disabled]="isSaving()"
+
+      (btnClick)="cancel.emit()"
+
+    >
+
+      Cancelar
+
+    </app-button>
+
+
+    <app-button
+
+      type="submit"
+
+      size="sm"
+
+      [disabled]="
+        form.invalid ||
+        isSaving() ||
+        isLoading() ||
+        !catalogsReady()
+      "
+
+    >
+
+      {{
+        isSaving()
+          ? 'Guardando...'
+          : linkageType()
+            ? 'Actualizar'
+            : 'Guardar'
+      }}
+
+    </app-button>
+
+  </div>
+
+</form>

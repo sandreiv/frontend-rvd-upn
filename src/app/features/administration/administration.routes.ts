@@ -115,6 +115,15 @@ export const administrationRoutes: Routes = [
             (m) => m.CategoryPoints,
           ),
       },
+      {
+        path: 'tipos-vinculacion',
+        loadComponent: () =>
+          import(
+            './linkage-types/pages/linkage-types/linkage-types'
+          ).then(
+            (m) => m.LinkageTypes,
+          ),
+      },
     ],
   },
 ];

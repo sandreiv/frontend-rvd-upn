@@ -23,6 +23,9 @@ const MUTATION_METHODS = new Set([
 
 const BOOTSTRAP_PATH = '/api/auth/bootstrap';
 const PUBLIC_SESSION_PATH = '/public/session';
+const SKIP_SUCCESS_TOAST_PATHS = [
+  '/configuration/load/inherit-once-meses-professors',
+];
 
 export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const toastService = inject(ToastService);
@@ -35,7 +38,11 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
         return;
       }
 
-      if (shouldSkipToast(req) || !MUTATION_METHODS.has(req.method)) {
+      if (
+        shouldSkipToast(req) ||
+        shouldSkipSuccessToast(req) ||
+        !MUTATION_METHODS.has(req.method)
+      ) {
         return;
       }
 
@@ -78,4 +85,8 @@ function shouldSkipToast(req: HttpRequest<unknown>): boolean {
     req.url.includes(PUBLIC_SESSION_PATH) ||
     req.url.includes('/arbol-roles')
   );
+}
+
+function shouldSkipSuccessToast(req: HttpRequest<unknown>): boolean {
+  return SKIP_SUCCESS_TOAST_PATHS.some((path) => req.url.includes(path));
 }

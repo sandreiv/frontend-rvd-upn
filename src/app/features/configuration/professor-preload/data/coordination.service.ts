@@ -138,6 +138,25 @@ export class CoordinationService implements CoordinationViewApi {
   }
 
   /**
+   * Copia los docentes de once meses desde la convocatoria del primer periodo.
+   * Debe terminar antes de listar o agregar docentes. Un 200 también indica
+   * que no había nada que copiar.
+   *
+   * @param idCoordinacion Identificador de la coordinación abierta.
+   * @param idConvocatoria Identificador de la convocatoria del segundo periodo.
+   */
+  inheritOnceMesesProfessors(
+    idCoordinacion: number,
+    idConvocatoria: number,
+  ): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/inherit-once-meses-professors`,
+      null,
+      { idCoordinacion, idConvocatoria },
+    );
+  }
+
+  /**
    * Lista tipos de vinculación de la convocatoria con sus docentes en una sola respuesta.
    * Evita el N+1 de list-linkage-types + list-professors por tipo.
    */

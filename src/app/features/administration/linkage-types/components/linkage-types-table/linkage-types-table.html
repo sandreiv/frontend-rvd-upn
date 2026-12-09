@@ -1,0 +1,29 @@
+<app-data-table
+
+  [columns]="columns"
+
+  [rows]="items()"
+
+  [rowIdentity]="rowIdentity"
+
+  [rowActions]="rowActions"
+
+  [enableSelection]="true"
+
+  [enableBulkActions]="true"
+
+  [selectedRowKeys]="selectedIds()"
+
+  [searchPredicate]="searchPredicate"
+
+  emptyMessage="No hay tipos de vinculación registrados."
+
+  searchPlaceholder="Buscar tipo de vinculación..."
+
+  (toolbarAction)="onToolbarAction($event)"
+
+  (rowAction)="onRowAction($event)"
+
+  (selectedRowKeysChange)="onSelectedIdsChange($event)"
+
+/>

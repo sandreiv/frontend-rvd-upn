@@ -54,6 +54,7 @@ export class ProfessorSummaryModal {
 
   private readonly appliedState = signal<ProfessorLoadState | null>(null);
   readonly approvingStateId = signal<number | null>(null);
+  readonly comment = signal('');
 
   readonly money = summaryMoney;
   readonly percent = summaryPercent;
@@ -148,7 +149,13 @@ export class ProfessorSummaryModal {
       this.costCentersExpanded.set(false);
       this.appliedState.set(null);
       this.approvingStateId.set(null);
+      this.comment.set('');
     });
+  }
+
+  onCommentInput(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.comment.set(value);
   }
 
   changeLoadState(destino: ProfessorLoadState): void {
@@ -164,16 +171,20 @@ export class ProfessorSummaryModal {
       return;
     }
 
+    const comentario = this.comment().trim();
     this.approvingStateId.set(idEstadoDestino);
     firstValueFrom(
       this.deanVerificationService.changeProfessorLoadState({
         idCargaDocente,
         idEstado,
         idEstadoDestino,
+        comentario: comentario || null,
       }),
     )
       .then(() => {
         this.appliedState.set(destino);
+        this.comment.set('');
+        this.summaryResource.reload();
         this.loadStateChanged.emit();
       })
       .catch((error: unknown) => {

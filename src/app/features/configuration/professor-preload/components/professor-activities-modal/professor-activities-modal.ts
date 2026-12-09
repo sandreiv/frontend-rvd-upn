@@ -45,7 +45,10 @@ import {
   ProfessorProjectItem,
   projectActivityIds,
 } from '../../model/professor-project.model';
+import { canLeaveRegisteredWithoutActivityHours } from '../../model/professor-form.config';
 import { ActivityTree } from './components/activity-tree/activity-tree';
+import { ToastService } from '../../../../../core/service/toastService';
+import { findHoursMinimumViolation, hoursMinimumLimitMessage } from '../../model/hours-limit.model';
 
 interface ActivityCatalog {
   activities: ActivityTypeNode[];
@@ -68,6 +71,7 @@ const EMPTY_PROJECTS: ProfessorProjectItem[] = [];
 })
 export class ProfessorActivitiesModal {
   private readonly coordinationService = inject(CoordinationService);
+  private readonly toastService = inject(ToastService);
 
   readonly isOpen = input(false);
   readonly professor = input<ProfessorLoadItem | null>(null);
@@ -241,6 +245,7 @@ export class ProfessorActivitiesModal {
   readonly hoursMin = computed(() => linkageHoursMin(this.linkageType()));
 
   readonly hoursLimit = computed(() => linkageHoursLimit(this.linkageType()));
+  readonly hoursMinimum = computed(() => linkageHoursMinimum(this.linkageType()));
 
   readonly hasHoursRange = computed(() => {
     const min = this.hoursMin();
@@ -324,9 +329,25 @@ export class ProfessorActivitiesModal {
     return total === max;
   });
 
+  readonly canChangeStateWithoutHours = computed(() =>
+    canLeaveRegisteredWithoutActivityHours(
+      this.professor()?.onceMeses,
+      this.linkageType()?.formaPago,
+      this.periodLabel(),
+    ),
+  );
+
+  readonly canOfferNextStates = computed(
+    () => this.canChangeStateWithoutHours() || this.hoursAreComplete(),
+  );
+
   readonly nextStatesResource = rxResource({
     params: () => {
-      if (!this.isOpen() || !this.isPrimaryCoordination() || !this.hoursAreComplete()) {
+      if (
+        !this.isOpen() ||
+        !this.isPrimaryCoordination() ||
+        !this.canOfferNextStates()
+      ) {
         return undefined;
       }
 
@@ -344,7 +365,7 @@ export class ProfessorActivitiesModal {
   readonly nextStates = computed(() => {
     if (
       !this.isPrimaryCoordination() ||
-      !this.hoursAreComplete() ||
+      !this.canOfferNextStates() ||
       this.nextStatesResource.isLoading()
     ) {
       return [] as ProfessorLoadState[];
@@ -422,6 +443,10 @@ export class ProfessorActivitiesModal {
       return;
     }
 
+    if (this.blockedByMinimumHours() || this.exceedsHoursLimit()) {
+      return;
+    }
+
     this.approvingStateId.set(idEstadoDestino);
     firstValueFrom(
       this.coordinationService.changeProfessorLoadState({
@@ -496,5 +521,20 @@ export class ProfessorActivitiesModal {
     });
 
     return ids;
+  }
+
+  private blockedByMinimumHours(): boolean {
+    const violation = findHoursMinimumViolation({
+      tree: this.visibleActivities(),
+      linkageMinimum: this.hoursMinimum(),
+      saved: this.savedDetails(),
+    });
+
+    if (!violation) {
+      return false;
+    }
+
+    this.toastService.show(hoursMinimumLimitMessage(violation), 'error', 'Mínimo de horas');
+    return true;
   }
 }

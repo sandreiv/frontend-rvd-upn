@@ -72,162 +72,18 @@
     >
       @if (!isReadOnly()) {
         <div class="flex flex-col gap-3">
-          <div class="flex items-end gap-2">
-            <div class="flex-1">
-              <app-label>Seleccionar tipo de vinculación</app-label>
-              @for (version of [vinculacionSelectorKey()]; track version) {
-                <app-select
-                  [options]="availableTipoVinculacionOptions()"
-                  [value]="selectedTipoVinculacionId()"
-                  (valueChange)="onSelectTipoVinculacion($event)"
-                  placeholder="Seleccione una vinculación para agregar"
-                  searchPlaceholder="Buscar tipo de vinculación..."
-                  emptyText="No hay más vinculaciones disponibles"
-                />
-              }
-            </div>
-            <div>
-              <button
-                type="button"
-                title="Registrar nuevo tipo de vinculación"
-                aria-label="Registrar nuevo tipo de vinculación"
-                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-700 shadow-theme-xs transition hover:bg-gray-50 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/3"
-                (click)="toggleNewTipoVinculacionForm()"
-              >
-                <app-icon name="plus" size="sm" />
-              </button>
-            </div>
+          <div>
+            <app-label>Seleccionar tipo de vinculación</app-label>
+
+            <app-select
+              [options]="availableTipoVinculacionOptions()"
+              [value]="selectedTipoVinculacionId()"
+              (valueChange)="onSelectTipoVinculacion($event)"
+              placeholder="Seleccione una vinculación para agregar"
+              searchPlaceholder="Buscar tipo de vinculación..."
+              emptyText="No hay más vinculaciones disponibles"
+            />
           </div>
-
-          @if (showNewTipoVinculacionForm()) {
-            <div class="rounded-xl border border-gray-200 bg-gray-50/80 p-5 dark:border-white/10 dark:bg-white/3">
-              <div class="mb-4 flex items-center justify-between border-b border-gray-200/80 pb-3 dark:border-white/10">
-                <div>
-                  <h6 class="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    Registrar nuevo tipo de vinculación
-                  </h6>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Seleccione la clasificación, dedicación y defina los rangos de horas.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  class="rounded-lg p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-white/10 dark:hover:text-gray-200"
-                  (click)="toggleNewTipoVinculacionForm()"
-                >
-                  <app-icon name="close" size="sm" />
-                </button>
-              </div>
-
-              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <app-label>Clasificación docente <span class="text-error-500">*</span></app-label>
-                  <app-select
-                    [options]="clasificacionDocenteOptions()"
-                    [value]="selectedNewClasificacionId()"
-                    (valueChange)="setSelectedNewClasificacionId($event)"
-                    placeholder="Seleccione clasificación..."
-                    searchPlaceholder="Buscar clasificación..."
-                    emptyText="No se encontraron clasificaciones"
-                  />
-                </div>
-
-                <div>
-                  <app-label>Dedicación docente <span class="text-error-500">*</span></app-label>
-                  <app-select
-                    [options]="dedicacionDocenteOptions()"
-                    [value]="selectedNewDedicacionId()"
-                    (valueChange)="setSelectedNewDedicacionId($event)"
-                    placeholder="Seleccione dedicación..."
-                    searchPlaceholder="Buscar dedicación..."
-                    emptyText="No se encontraron dedicaciones"
-                  />
-                </div>
-
-                <div>
-                  <app-label>Tipo de contrato</app-label>
-                  <app-input-field
-                    [value]="newTipoContrato()"
-                    (valueChange)="setNewTipoContrato($event)"
-                    placeholder="Tipo de contrato"
-                  />
-                </div>
-
-                <div>
-                  <app-label>Forma de pago</app-label>
-                  <app-input-field
-                    [value]="newFormaPago()"
-                    (valueChange)="setNewFormaPago($event)"
-                    placeholder="Forma de pago"
-                  />
-                </div>
-
-                <div>
-                  <app-label>Tipo de horas <span class="text-error-500">*</span></app-label>
-                  <app-select
-                    [options]="tipoHorasOptions()"
-                    [value]="newTipoHoras()"
-                    (valueChange)="setNewTipoHoras($event)"
-                    placeholder="Seleccione tipo de horas..."
-                  />
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                  <div>
-                    <app-label>Horas mínimas</app-label>
-                    <app-input-field
-                      type="number"
-                      min="1"
-                      [value]="newMinimo()"
-                      (valueChange)="setNewMinimo($event)"
-                      placeholder="Opcional"
-                    />
-                  </div>
-                  <div>
-                    <app-label>Horas máximas <span class="text-error-500">*</span></app-label>
-                    <app-input-field
-                      type="number"
-                      min="1"
-                      [value]="newMaximo()"
-                      (valueChange)="setNewMaximo($event)"
-                      placeholder="Ej: 40"
-                    />
-                  </div>
-                  @if (hasInvalidHoursRange()) {
-                    <p class="col-span-2 text-xs text-error-600 dark:text-error-400">
-                      Las horas mínimas no pueden superar las horas máximas.
-                    </p>
-                  }
-                </div>
-
-                <div class="flex items-center pt-2 md:col-span-2">
-                  <app-checkbox
-                    label="¿Es de planta?"
-                    [checked]="newEsPlanta()"
-                    (checkedChange)="setNewEsPlanta($event)"
-                  />
-                </div>
-              </div>
-
-              <div class="mt-5 flex justify-end gap-2 border-t border-gray-200/80 pt-3 dark:border-white/10">
-                <app-button
-                  type="button"
-                  variant="outline"
-                  (btnClick)="toggleNewTipoVinculacionForm()"
-                >
-                  Cancelar
-                </app-button>
-                <app-button
-                  type="button"
-                  variant="primary"
-                  [disabled]="isNewTipoVinculacionInvalid() || isCreatingTipo()"
-                  (btnClick)="onCreateCustomTipoVinculacion()"
-                >
-                  {{ isCreatingTipo() ? 'Guardando...' : 'Guardar y agregar' }}
-                </app-button>
-              </div>
-            </div>
-          }
         </div>
       }
 

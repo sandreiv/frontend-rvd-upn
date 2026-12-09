@@ -66,11 +66,16 @@ export function isRegisteredLoadState(
   return String(estado?.orden ?? '').trim() === REGISTERED_LOAD_STATE_ORDER;
 }
 
-/** Cuerpo de POST /configuration/load/change-professor-load-state. */
+/**
+ * Cuerpo del cambio de estado de una carga.
+ * comentario es opcional: el decano lo guarda en ESCA_COMENTARIO.
+ * Vacío o ausente deja esa columna nula.
+ */
 export interface ChangeProfessorLoadStateRequest {
   idCargaDocente: number;
   idEstado: number;
   idEstadoDestino: number;
+  comentario?: string | null;
 }
 
 const NN_LABEL = 'NN';

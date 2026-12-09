@@ -39,12 +39,23 @@ export interface PeriodoExtensionDTO {
   nombrePeriodo?: string | null;
 }
 
+export interface PreloadCallPeriodApi {
+  id?: number | string | null;
+  anio?: number | string | null;
+  ano?: number | string | null;
+  periodo?: string | number | null;
+  codigoPeriodo?: string | null;
+  idTipoPeriodo?: number | string | null;
+  tipoPeriodo?: string | null;
+}
+
 export interface PreloadCallItem {
   id: number;
   nombre: string;
   descripcion: string;
   idPeriodoUniversidad: number;
   periodoUniversidad: string;
+  periodo: UniversityPeriodItem | null;
   fechaInicio: string;
   fechaFin: string;
   estado: string;
@@ -59,6 +70,7 @@ export interface PreloadCallListApiItem {
   descripcion?: string | null;
   idPeriodoUniversidad?: number | string | null;
   periodoUniversidad?: string | null;
+  periodo?: PreloadCallPeriodApi | null;
   fechaInicio?: string | null;
   fechaFin?: string | null;
   estado?: string | null;
@@ -153,6 +165,52 @@ function resolveIdRelacion(value: number | string | null | undefined): number | 
   return Number.isNaN(parsed) || parsed <= 0 ? null : parsed;
 }
 
+function toFiniteNumber(value: number | string | null | undefined): number | null {
+  if (value == null || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function normalizePreloadCallPeriod(
+  periodo: PreloadCallPeriodApi | null | undefined,
+): UniversityPeriodItem | null {
+  if (periodo == null) return null;
+
+  const id = toFiniteNumber(periodo.id);
+  if (id == null || id <= 0) return null;
+
+  const anio = toFiniteNumber(periodo.anio);
+  const ano = toFiniteNumber(periodo.ano);
+  const year = anio ?? ano;
+
+  return {
+    id,
+    anio: year ?? undefined,
+    ano: ano ?? anio ?? undefined,
+    periodo: periodo.periodo == null ? '' : String(periodo.periodo).trim(),
+    codigoPeriodo: periodo.codigoPeriodo?.trim() || null,
+    idTipoPeriodo: toFiniteNumber(periodo.idTipoPeriodo),
+    tipoPeriodo: periodo.tipoPeriodo?.trim() || null,
+  };
+}
+
+/** `periodo.periodo` vale "1" o "2". */
+export function isSecondPreloadCallPeriod(
+  periodo: Pick<UniversityPeriodItem, 'periodo'> | null | undefined,
+): boolean {
+  return periodo?.periodo?.trim() === '2';
+}
+
+export function resolvePreloadCallYear(item: PreloadCallItem | null | undefined): number {
+  const year = item?.periodo?.anio ?? item?.periodo?.ano;
+  if (year != null && year > 0) return year;
+
+  const yearMatch = item?.periodoUniversidad?.match(/\d{4}/);
+  if (yearMatch) return Number(yearMatch[0]);
+
+  return new Date().getFullYear();
+}
+
 export function normalizePreloadCallListItem(item: PreloadCallListApiItem): PreloadCallItem | null {
   const id = resolvePreloadCallListId(item);
   if (id == null) return null;
@@ -163,6 +221,7 @@ export function normalizePreloadCallListItem(item: PreloadCallListApiItem): Prel
     descripcion: item.descripcion ?? '',
     idPeriodoUniversidad: item.idPeriodoUniversidad != null ? Number(item.idPeriodoUniversidad) : 0,
     periodoUniversidad: item.periodoUniversidad ?? '',
+    periodo: normalizePreloadCallPeriod(item.periodo),
     fechaInicio: item.fechaInicio ?? '',
     fechaFin: item.fechaFin ?? '',
     estado: item.estado ?? '1',

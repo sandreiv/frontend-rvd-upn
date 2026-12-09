@@ -13,7 +13,7 @@ import {
   DataTableSearchEvent,
   DataTableToolbarActionEvent,
 } from '../../../../../shared/ui/data-table/table.types';
-import { PreloadCallItem } from '../../model/preload-call.model';
+import { isSecondPreloadCallPeriod, PreloadCallItem } from '../../model/preload-call.model';
 
 @Component({
   selector: 'app-preload-call-table',
@@ -116,6 +116,8 @@ export class PreloadCallTable {
         id: 'linkCall',
         label: 'Relacionar convocatoria',
         icon: 'paperClip',
+        visible: (row) =>
+          isSecondPreloadCallPeriod(row.periodo) || row.idRelacion != null,
       });
     }
 

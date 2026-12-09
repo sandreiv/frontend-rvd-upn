@@ -689,10 +689,23 @@ export class DependentActivitySelect {
         return;
       }
 
+      let badge: string|undefined;
+      const minimoHoras = node.minimoHoras;
+      const maximoHoras = node.maximoHoras;
+
+      if (minimoHoras != null && maximoHoras != null) {
+        badge = `${minimoHoras} - ${maximoHoras} h`;
+      } else if (minimoHoras != null) {
+        badge = `${minimoHoras} h mín.`;
+      } else if (maximoHoras != null) {
+        badge = `${maximoHoras} h máx.`;
+      }
+
       seen.add(value);
       options.push({
         value,
         label: node.nombre?.trim() || 'Actividad',
+        badge
       });
     });
 
