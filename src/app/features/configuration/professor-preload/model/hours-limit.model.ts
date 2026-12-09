@@ -16,6 +16,14 @@ export interface HoursLimitViolation {
   total: number;
 }
 
+/** Minimo que debe cumplir al aprobar la carga. */
+export interface HoursMinimumViolation {
+  alcance: 'vinculacion' | 'actividad';
+  nombre: string;
+  minimo: number;
+  total: number;
+}
+
 /**
  * Revisa el máximo de la vinculación y, de cada hoja hacia la raíz, el máximo
  * de los tipos de actividad. Igualar un máximo es válido. Un nodo sin
@@ -55,6 +63,67 @@ export function findHoursLimitViolation(params: {
     }
 
     violation = activityViolation(node, buckets.byType);
+  });
+
+  return violation;
+}
+
+/**
+ * Busca la primera actividad que tenga detalles y cuyo total de horas
+ * sea inferior a su mínimo configurado.
+ *
+ * Los mínimos se validan sobre las horas acumuladas del subárbol:
+ * actividad actual + todas sus actividades descendientes.
+ */
+export function findHoursMinimumViolation(params: {
+  tree: ActivityTypeNode[] | null | undefined;
+  linkageMinimum: number | null;
+  saved: ProfessorLoadDetailItem[] | null | undefined;
+}): HoursMinimumViolation | null {
+  const hoursByType = new Map<number, number>();
+  const detailTypeIds = new Set<number>();
+  let totalHoursAssigned = 0;
+
+  for (const detail of params.saved ?? []) {
+    for (const item of detail.detalles ?? []) {
+      const idTipoActividad = item.tipoActividad?.id;
+      const horas = parseLimit(item.horas) ?? 0;
+      totalHoursAssigned += horas;
+
+      if (idTipoActividad != null) {
+        // La existencia del detalle se registra incluso si sus horas son 0.
+        detailTypeIds.add(idTipoActividad);
+
+        const current = hoursByType.get(idTipoActividad) ?? 0;
+        hoursByType.set(
+          idTipoActividad,
+          roundHours(current + horas),
+        );
+      }
+    }
+  }
+
+  const total = roundHours(totalHoursAssigned);
+  if (params.linkageMinimum != null && total < params.linkageMinimum) {
+    return {
+      alcance: 'vinculacion',
+      nombre: 'Vinculación',
+      minimo: params.linkageMinimum,
+      total,
+    };
+  }
+
+  let violation: HoursMinimumViolation | null = null;
+  forNext(params.tree, (node) => {
+    if (violation) {
+      return;
+    }
+
+    violation = findMinimumViolationInNode(
+      node,
+      hoursByType,
+      detailTypeIds,
+    );
   });
 
   return violation;
@@ -116,6 +185,17 @@ export function hoursLimitMessage(violation: HoursLimitViolation): string {
   return `${violation.nombre} supera su máximo de ${maximo} h. Quedaría en ${total} h.`;
 }
 
+/**  Texto del aviso cuando una actividad no cumple el mínimo. */
+export function hoursMinimumLimitMessage(violation: HoursMinimumViolation): string {
+  const minimo = formatHours(violation.minimo);
+  const total = formatHours(violation.total);
+  if (violation.alcance === 'vinculacion') {
+    return `La vinculación no alcanza su mínimo de ${minimo} h. Actualmente tiene ${total} h asignadas.`;
+  }
+
+  return `${violation.nombre} no alcanza su mínimo de ${minimo} h. Actualmente tiene ${total} h asignadas.`;
+}
+
 function activityViolation(
   node: ActivityTypeNode,
   byType: Map<number, number>,
@@ -148,6 +228,65 @@ function activityViolation(
     maximo,
     total,
   };
+}
+
+function findMinimumViolationInNode(
+  node: ActivityTypeNode,
+  hoursByType: Map<number, number>,
+  detailTypeIds: Set<number>,
+): HoursMinimumViolation | null {
+  let childViolation: HoursMinimumViolation | null = null;
+  forNext(node.hijos, (child) => {
+    if (childViolation) {
+      return;
+    }
+
+    childViolation = findMinimumViolationInNode(
+      child,
+      hoursByType,
+      detailTypeIds,
+    );
+  });
+
+  if (childViolation) {
+    return childViolation;
+  }
+
+  const minimo = parseLimit(node.minimoHoras);
+
+  if (minimo == null || !activitySubtreeHasDetails(node, detailTypeIds)) {
+    return null;
+  }
+
+  const total = subtreeHours(node, hoursByType);
+
+  if (total >= minimo) {
+    return null;
+  }
+
+  return {
+    alcance: 'actividad',
+    nombre: node.nombre?.trim() || 'Actividad',
+    minimo,
+    total,
+  };
+}
+
+function activitySubtreeHasDetails(node: ActivityTypeNode, detailTypeIds: Set<number>): boolean {
+  if (detailTypeIds.has(node.id)) {
+    return true;
+  }
+
+  let hasDetails = false;
+  forNext(node.hijos, (child) => {
+    if (hasDetails) {
+      return;
+    }
+
+    hasDetails = activitySubtreeHasDetails(child, detailTypeIds);
+  });
+
+  return hasDetails;
 }
 
 function subtreeHours(node: ActivityTypeNode, byType: Map<number, number>): number {
