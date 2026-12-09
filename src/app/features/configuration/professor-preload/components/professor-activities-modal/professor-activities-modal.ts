@@ -20,8 +20,9 @@ import { CoordinationService } from '../../data/coordination.service';
 import {
   LinkageTypeItem,
   linkageHoursLimit,
-  linkageHoursMinimum,
+  linkageHoursMin,
   linkageHoursPeriod,
+  linkageHoursMinimum,
 } from '../../model/linkage-type.model';
 import {
   LoadNextState,
@@ -45,6 +46,7 @@ import {
   ProfessorProjectItem,
   projectActivityIds,
 } from '../../model/professor-project.model';
+import { canLeaveRegisteredWithoutActivityHours } from '../../model/professor-form.config';
 import { ActivityTree } from './components/activity-tree/activity-tree';
 import { ToastService } from '../../../../../core/service/toastService';
 import { findHoursMinimumViolation, hoursMinimumLimitMessage } from '../../model/hours-limit.model';
@@ -241,8 +243,16 @@ export class ProfessorActivitiesModal {
       : 'Todas las actividades fueron agregadas',
   );
 
+  readonly hoursMin = computed(() => linkageHoursMin(this.linkageType()));
+
   readonly hoursLimit = computed(() => linkageHoursLimit(this.linkageType()));
   readonly hoursMinimum = computed(() => linkageHoursMinimum(this.linkageType()));
+
+  readonly hasHoursRange = computed(() => {
+    const min = this.hoursMin();
+    const max = this.hoursLimit();
+    return min != null && max != null && min < max;
+  });
 
   readonly hoursPeriodLabel = computed(() => linkageHoursPeriod(this.linkageType()));
 
@@ -297,35 +307,48 @@ export class ProfessorActivitiesModal {
     return this.totalAssignedHours() >= limit;
   });
 
+  readonly belowMinHours = computed(() => {
+    if (!this.hasHoursRange() || this.isLoadingAssignedHours() || this.isReadOnly()) {
+      return false;
+    }
+
+    return this.totalAssignedHours() < this.hoursMin()!;
+  });
+
   readonly hoursAreComplete = computed(() => {
-    if (this.isLoadingAssignedHours()) {
+    const max = this.hoursLimit();
+    if (max == null || this.isLoadingAssignedHours()) {
       return false;
     }
 
     const total = this.totalAssignedHours();
-    const maximum = this.hoursLimit();
-    const minimum = this.hoursMinimum();
-
-    const period = this.linkageType()?.tipoHoras?.trim().toUpperCase() ?? '';
-    if (period !== 'SEMANAL') {
-      return false;
+    const min = this.hoursMin();
+    if (min != null && min < max) {
+      return total >= min && total <= max;
     }
 
-    // No permitir superar el máximo.
-    if (maximum != null && total > maximum) {
-      return false;
-    }
-    // No permitir menos del mínimo.
-    if (minimum != null && total < minimum) {
-      return false;
-    }
-
-    return true;
+    return total === max;
   });
+
+  readonly canChangeStateWithoutHours = computed(() =>
+    canLeaveRegisteredWithoutActivityHours(
+      this.professor()?.onceMeses,
+      this.linkageType()?.formaPago,
+      this.periodLabel(),
+    ),
+  );
+
+  readonly canOfferNextStates = computed(
+    () => this.canChangeStateWithoutHours() || this.hoursAreComplete(),
+  );
 
   readonly nextStatesResource = rxResource({
     params: () => {
-      if (!this.isOpen() || !this.isPrimaryCoordination() || !this.hoursAreComplete()) {
+      if (
+        !this.isOpen() ||
+        !this.isPrimaryCoordination() ||
+        !this.canOfferNextStates()
+      ) {
         return undefined;
       }
 
@@ -343,7 +366,7 @@ export class ProfessorActivitiesModal {
   readonly nextStates = computed(() => {
     if (
       !this.isPrimaryCoordination() ||
-      !this.hoursAreComplete() ||
+      !this.canOfferNextStates() ||
       this.nextStatesResource.isLoading()
     ) {
       return [] as ProfessorLoadState[];

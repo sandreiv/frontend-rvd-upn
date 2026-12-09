@@ -16,6 +16,9 @@ import {
   CoordinationManagementItem,
   DeleteBulkCoordinationsRequest,
   CatalogOptionItem,
+  ProgramRestrictionFormData,
+  ProgramRestrictionItem,
+  DeleteBulkProgramRestrictionRequest,
 } from '../model/coordination-administration.model';
 
 @Injectable({ providedIn: 'root' })
@@ -346,6 +349,39 @@ export class CoordinationAdministrationService {
   deleteBulkCoordinations(payload: DeleteBulkCoordinationsRequest): Observable<void> {
     return this.webRequestService.post<void>(
       `${this.endpoint}/coordinations/delete-bulk`,
+      payload,
+    );
+  }
+
+  listProgramRestrictions(): Observable<ProgramRestrictionItem[]> {
+    return this.webRequestService.get<ProgramRestrictionItem[]>(
+      `${this.endpoint}/program-restrictions/list`,
+    );
+  }
+
+  saveProgramRestriction(payload: ProgramRestrictionFormData): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/program-restrictions/save`,
+      payload,
+    );
+  }
+
+  updateProgramRestriction(id: number, payload: ProgramRestrictionFormData): Observable<void> {
+    return this.webRequestService.put<void>(
+      `${this.endpoint}/program-restrictions/update/${id}`,
+      payload,
+    );
+  }
+
+  deleteProgramRestriction(id: number): Observable<void> {
+    return this.webRequestService.delete<void>(
+      `${this.endpoint}/program-restrictions/delete/${id}`,
+    );
+  }
+
+  deleteBulkProgramRestrictions(payload: DeleteBulkProgramRestrictionRequest): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/program-restrictions/delete-bulk`,
       payload,
     );
   }

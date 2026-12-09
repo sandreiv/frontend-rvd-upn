@@ -65,8 +65,8 @@
           <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
             {{
               isInternalParentAcademicCoordination()
-                ? 'Administra asociaciones, personas y centros de costo para este departamento.'
-                : 'Administra asociaciones, personas y centros de costo para esta facultad.'
+                ? 'Administra asociaciones, personas, centros de costo y restricciones de programas para este departamento.'
+                : 'Administra asociaciones, personas, centros de costo y restricciones de programas para esta facultad.'
             }}
           </p>
         </div>
@@ -192,6 +192,31 @@
             (editAssignment)="openEditCostCenterForm($event)"
             (deleteAssignment)="requestDeleteCostCenterAssignment($event)"
             (deleteAll)="requestBulkDeleteCostCenters($event)"
+          />
+        }
+      } @else if (selectedTabId() === 'programRestrictions') {
+        @if (showForm()) {
+          <app-program-restriction-form
+            [restriction]="selectedProgramRestriction()"
+            [programAssociations]="filteredAssociations()"
+            [peopleCoordinations]="filteredPeopleCoordinations()"
+            [existingRestrictions]="filteredProgramRestrictions()"
+            [isSaving]="isSaving()"
+            (cancel)="closeForm()"
+            (saveRestriction)="onSaveProgramRestriction($event)"
+          />
+        } @else {
+          <app-program-restriction-table
+            [restrictions]="filteredProgramRestrictions()"
+            [selectedRestrictionIds]="selectedProgramRestrictionIds()"
+            [canAdd]="canManageCurrentCoordination()"
+            [emptyMessage]="programRestrictionsEmptyMessage()"
+            (selectedRestrictionIdsChange)="selectedProgramRestrictionIds.set($event)"
+            (refreshRestrictions)="refreshProgramRestrictions()"
+            (addRestriction)="openCreateProgramRestrictionForm()"
+            (editRestriction)="openEditProgramRestrictionForm($event)"
+            (deleteRestriction)="requestDeleteProgramRestriction($event)"
+            (deleteAll)="requestBulkDeleteProgramRestrictions($event)"
           />
         }
       }

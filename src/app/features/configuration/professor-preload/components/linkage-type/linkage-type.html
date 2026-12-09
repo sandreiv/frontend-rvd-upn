@@ -27,6 +27,7 @@
           type="button"
           size="sm"
           className="h-11 shrink-0 whitespace-nowrap"
+          [disabled]="inheritancePending()"
           (btnClick)="onProfessorAddModalOpen()"
         >
           <app-icon name="plus" size="sm" />
@@ -38,6 +39,7 @@
           variant="outline"
           size="sm"
           className="h-11 shrink-0 whitespace-nowrap"
+          [disabled]="inheritancePending()"
           (btnClick)="onSharedProfessorModalOpen()"
         >
           <app-icon name="user" size="sm" />
@@ -84,6 +86,13 @@
                     <span [class]="activitiesBadge.badgeClass">
                       <span [class]="activitiesBadge.dotClass" aria-hidden="true"></span>
                       {{ activitiesBadge.label }}
+                    </span>
+                  }
+                  @let onceMeses = onceMesesBadge(professor);
+                  @if (onceMeses) {
+                    <span [class]="onceMeses.badgeClass">
+                      <span [class]="onceMeses.dotClass" aria-hidden="true"></span>
+                      {{ onceMeses.label }}
                     </span>
                   }
                 </div>
@@ -140,6 +149,7 @@
   [anio]="coordination().anioUniversidad"
   [idCoordinacion]="coordination().id"
   [linkageType]="selectedLinkageType()"
+  [existingConvocatoriaAssignments]="existingConvocatoriaAssignments()"
   [readOnly]="detailProfessor() != null"
   [detail]="detailProfessor()"
   (close)="closeProfessorAddModal()"

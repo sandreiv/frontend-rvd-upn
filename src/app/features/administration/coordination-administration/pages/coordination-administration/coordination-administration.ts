@@ -12,6 +12,8 @@ import { CostCenterAssignmentForm } from '../../components/cost-center-assignmen
 import { CostCenterAssignmentTable } from '../../components/cost-center-assignment/cost-center-assignment-table/cost-center-assignment-table';
 import { PersonCoordinationForm } from '../../components/person-coordination/person-coordination-form/person-coordination-form';
 import { PersonCoordinationTable } from '../../components/person-coordination/person-coordination-table/person-coordination-table';
+import { ProgramRestrictionForm } from '../../components/program-restriction/program-restriction-form/program-restriction-form';
+import { ProgramRestrictionTable } from '../../components/program-restriction/program-restriction-table/program-restriction-table';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Button } from '../../../../../shared/ui/button/button';
 import { CoordinationManagementForm } from '../../components/coordination-management/coordination-management-form/coordination-management-form';
@@ -28,6 +30,8 @@ import {
   PersonCoordinationItem,
   CoordinationManagementFormData,
   CoordinationManagementItem,
+  ProgramRestrictionFormData,
+  ProgramRestrictionItem,
 } from '../../model/coordination-administration.model';
 
 type CoordinationSwitchItem = {
@@ -38,7 +42,7 @@ type CoordinationSwitchItem = {
 
 @Component({
   selector: 'app-coordination-administration',
-  imports: [ReactiveFormsModule, SectionFrame, AssociationCoordinationTable, AssociationCoordinationForm, NewModal, PersonCoordinationTable, PersonCoordinationForm, NewModal, Button, CoordinationManagementTable, CoordinationManagementForm, Icon, CostCenterAssignmentForm, CostCenterAssignmentTable],
+  imports: [ReactiveFormsModule, SectionFrame, AssociationCoordinationTable, AssociationCoordinationForm, NewModal, PersonCoordinationTable, PersonCoordinationForm, Button, CoordinationManagementTable, CoordinationManagementForm, Icon, CostCenterAssignmentForm, CostCenterAssignmentTable, ProgramRestrictionForm, ProgramRestrictionTable],
   templateUrl: './coordination-administration.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -61,6 +65,11 @@ export class CoordinationAdministration implements OnInit {
       id: 'costCenters',
       label: 'Centros de costo',
       icon: 'briefcase',
+    },
+    {
+      id: 'programRestrictions',
+      label: 'Restricción de programas',
+      icon: 'lock',
     },
   ];
 
@@ -95,15 +104,34 @@ export class CoordinationAdministration implements OnInit {
   readonly selectedPeopleCoordinationIds = signal<string[]>([]);
   readonly selectedPeopleCoordination = signal<PersonCoordinationItem | null>(null);
 
-  readonly deleteContext = signal<'associationCoordinations' | 'costCenters' | 'people'>('associationCoordinations');
+  readonly programRestrictions = signal<ProgramRestrictionItem[]>([]);
+  readonly selectedProgramRestrictionIds = signal<string[]>([]);
+  readonly selectedProgramRestriction = signal<ProgramRestrictionItem | null>(null);
+
+  readonly deleteContext = signal<'associationCoordinations' | 'costCenters' | 'people' | 'programRestrictions'>('associationCoordinations');
   
   
-  readonly deleteModalTitle = computed(() =>
-    this.idsToDelete().length > 1 ? 'Eliminar asociaciones' : 'Eliminar asociación',
-  );
+  readonly deleteModalTitle = computed(() => {
+    const multiple = this.idsToDelete().length > 1;
+    if (this.deleteContext() === 'programRestrictions') {
+      return multiple ? 'Eliminar restricciones' : 'Eliminar restricción';
+    }
+    return multiple ? 'Eliminar asociaciones' : 'Eliminar asociación';
+  });
 
   readonly deleteModalMessage = computed(() => {
     const count = this.idsToDelete().length;
+
+    if (this.deleteContext() === 'programRestrictions') {
+      if (count > 1) {
+        return `¿Seguro que deseas eliminar las ${count} restricciones seleccionadas?`;
+      }
+      const restriction = this.selectedProgramRestriction();
+      const detail = restriction
+        ? `${restriction.programa} - ${restriction.persona}`
+        : '';
+      return `¿Seguro que deseas eliminar la restricción ${detail}?`;
+    }
 
     if (count > 1) {
       return `¿Seguro que deseas eliminar las ${count} asociaciones seleccionadas?`;
@@ -159,6 +187,18 @@ export class CoordinationAdministration implements OnInit {
     );
   });
 
+  readonly filteredProgramRestrictions = computed(() => {
+    const idCoordinacion = this.appliedCoordinationFilterId();
+
+    if (idCoordinacion == null) {
+      return [];
+    }
+
+    return this.programRestrictions().filter(
+      (item) => Number(item.idCoordinacion) === idCoordinacion,
+    );
+  });
+
   applyCoordinationFilter(): void {
     const value = this.coordinationFilterControl.value;
 
@@ -174,6 +214,7 @@ export class CoordinationAdministration implements OnInit {
     this.selectedAssociationIds.set([]);
     this.selectedCostCenterAssignmentIds.set([]);
     this.selectedPeopleCoordinationIds.set([]);
+    this.selectedProgramRestrictionIds.set([]);
   }
     
   private hasCoordinationFilter(): boolean {
@@ -197,6 +238,12 @@ export class CoordinationAdministration implements OnInit {
   readonly peopleEmptyMessage = computed(() =>
     this.canManageCurrentCoordination()
       ? 'No hay personas asociadas.'
+      : 'Seleccione una coordinación para continuar',
+  );
+
+  readonly programRestrictionsEmptyMessage = computed(() =>
+    this.canManageCurrentCoordination()
+      ? 'No hay restricciones de programas registradas.'
       : 'Seleccione una coordinación para continuar',
   );
 
@@ -347,6 +394,7 @@ export class CoordinationAdministration implements OnInit {
 
     this.selectedAssociationIds.set([]);
     this.selectedPeopleCoordinationIds.set([]);
+    this.selectedProgramRestrictionIds.set([]);
   }
 
   openCreateCoordinationForm(): void {
@@ -526,12 +574,14 @@ export class CoordinationAdministration implements OnInit {
         associations,
         peopleCoordinations,
         costCenterAssignments,
+        programRestrictions,
         parentCoordinations,
-        ] = await Promise.all([
+      ] = await Promise.all([
         firstValueFrom(this.administrationService.getCatalogs()),
         firstValueFrom(this.administrationService.listAssociations()),
         firstValueFrom(this.administrationService.listPeopleCoordinations()),
         firstValueFrom(this.administrationService.listCostCenterAssignments()),
+        firstValueFrom(this.administrationService.listProgramRestrictions()),
         firstValueFrom(this.administrationService.listParentCoordinations()),
       ]);
 
@@ -542,6 +592,7 @@ export class CoordinationAdministration implements OnInit {
       this.associations.set(associations ?? []);
       this.peopleCoordinations.set(peopleCoordinations ?? []);
       this.costCenterAssignments.set(costCenterAssignments ?? []);
+      this.programRestrictions.set(programRestrictions ?? []);
       this.managedCoordinations.set(parentCoordinations ?? []);
     } catch (error) {
       console.error(error);
@@ -557,6 +608,7 @@ export class CoordinationAdministration implements OnInit {
     this.selectedAssociationIds.set([]);
     this.selectedCostCenterAssignmentIds.set([]);
     this.selectedPeopleCoordinationIds.set([]);
+    this.selectedProgramRestrictionIds.set([]);
   }
 
   openCreateForm(): void {
@@ -567,6 +619,7 @@ export class CoordinationAdministration implements OnInit {
     this.selectedAssociation.set(null);
     this.selectedCostCenterAssignment.set(null);
     this.selectedPeopleCoordination.set(null);
+    this.selectedProgramRestriction.set(null);
     this.showForm.set(true);
   }
 
@@ -574,6 +627,7 @@ export class CoordinationAdministration implements OnInit {
     this.selectedAssociation.set(association);
     this.selectedCostCenterAssignment.set(null);
     this.selectedPeopleCoordination.set(null);
+    this.selectedProgramRestriction.set(null);
     this.showForm.set(true);
   }
 
@@ -582,6 +636,7 @@ export class CoordinationAdministration implements OnInit {
     this.selectedAssociation.set(null);
     this.selectedCostCenterAssignment.set(null);
     this.selectedPeopleCoordination.set(null);
+    this.selectedProgramRestriction.set(null);
   }
   
 
@@ -628,6 +683,7 @@ export class CoordinationAdministration implements OnInit {
     this.showDeleteModal.set(false);
     this.idsToDelete.set([]);
     this.associationToDelete.set(null);
+    this.selectedProgramRestriction.set(null);
   }
 
   async confirmDelete(): Promise<void> {
@@ -651,6 +707,10 @@ export class CoordinationAdministration implements OnInit {
             await firstValueFrom(this.administrationService.deleteCostCenterAssignment(id));
             break;
 
+          case 'programRestrictions':
+            await firstValueFrom(this.administrationService.deleteProgramRestriction(id));
+            break;
+
           default:
             await firstValueFrom(this.administrationService.deleteAssociation(id));
             break;
@@ -658,11 +718,15 @@ export class CoordinationAdministration implements OnInit {
       } else {
         switch (this.deleteContext()) {
           case 'people':
-            await firstValueFrom(this.administrationService.deleteBulkPeopleCoordinations({ ids })            );
+            await firstValueFrom(this.administrationService.deleteBulkPeopleCoordinations({ ids }));
             break;
 
           case 'costCenters':
             await firstValueFrom(this.administrationService.deleteBulkCostCenterAssignments({ ids }));
+            break;
+
+          case 'programRestrictions':
+            await firstValueFrom(this.administrationService.deleteBulkProgramRestrictions({ ids }));
             break;
 
           default:
@@ -675,7 +739,10 @@ export class CoordinationAdministration implements OnInit {
         case 'people':
           this.selectedPeopleCoordinationIds.set([]);
           this.closeDeleteModal();
-          await this.refreshPeopleCoordinations();
+          await Promise.all([
+            this.refreshPeopleCoordinations(),
+            this.refreshProgramRestrictions(),
+          ]);
           break;
 
         case 'costCenters':
@@ -684,10 +751,19 @@ export class CoordinationAdministration implements OnInit {
           await this.refreshCostCenterAssignments();
           break;
 
+        case 'programRestrictions':
+          this.selectedProgramRestrictionIds.set([]);
+          this.closeDeleteModal();
+          await this.refreshProgramRestrictions();
+          break;
+
         default:
           this.selectedAssociationIds.set([]);
           this.closeDeleteModal();
-          await this.refreshAssociations();
+          await Promise.all([
+            this.refreshAssociations(),
+            this.refreshProgramRestrictions(),
+          ]);
           break;
       }
     } catch (error) {
@@ -859,6 +935,86 @@ export class CoordinationAdministration implements OnInit {
     this.deleteContext.set('people');
     this.associationToDelete.set(null);
     this.selectedPeopleCoordination.set(null);
+    this.idsToDelete.set(ids);
+    this.showDeleteModal.set(true);
+  }
+
+  openCreateProgramRestrictionForm(): void {
+    if (!this.hasCoordinationFilter()) {
+      return;
+    }
+
+    this.selectedAssociation.set(null);
+    this.selectedCostCenterAssignment.set(null);
+    this.selectedPeopleCoordination.set(null);
+    this.selectedProgramRestriction.set(null);
+    this.showForm.set(true);
+  }
+
+  openEditProgramRestrictionForm(item: ProgramRestrictionItem): void {
+    this.selectedAssociation.set(null);
+    this.selectedCostCenterAssignment.set(null);
+    this.selectedPeopleCoordination.set(null);
+    this.selectedProgramRestriction.set(item);
+    this.showForm.set(true);
+  }
+
+  async onSaveProgramRestriction(payload: ProgramRestrictionFormData): Promise<void> {
+    this.isSaving.set(true);
+
+    try {
+      const selected = this.selectedProgramRestriction();
+
+      if (selected?.id) {
+        await firstValueFrom(
+          this.administrationService.updateProgramRestriction(selected.id, payload),
+        );
+      } else {
+        await firstValueFrom(
+          this.administrationService.saveProgramRestriction(payload),
+        );
+      }
+
+      this.closeForm();
+      await this.refreshProgramRestrictions();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
+  async refreshProgramRestrictions(): Promise<void> {
+    this.isLoading.set(true);
+
+    try {
+      const rows = await firstValueFrom(
+        this.administrationService.listProgramRestrictions(),
+      );
+      this.programRestrictions.set(rows ?? []);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  requestDeleteProgramRestriction(item: ProgramRestrictionItem): void {
+    this.deleteContext.set('programRestrictions');
+    this.associationToDelete.set(null);
+    this.selectedProgramRestriction.set(item);
+    this.idsToDelete.set([item.id]);
+    this.showDeleteModal.set(true);
+  }
+
+  requestBulkDeleteProgramRestrictions(ids: number[]): void {
+    if (!ids.length) {
+      return;
+    }
+
+    this.deleteContext.set('programRestrictions');
+    this.associationToDelete.set(null);
+    this.selectedProgramRestriction.set(null);
     this.idsToDelete.set(ids);
     this.showDeleteModal.set(true);
   }

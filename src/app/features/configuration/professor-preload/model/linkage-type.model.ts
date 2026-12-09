@@ -31,6 +31,19 @@ export interface LinkageTypeWithProfessorsListResponse {
   tipoVinculaciones: LinkageTypeWithProfessorsItem[];
 }
 
+/** Mínimo positivo de horas del tipo de vinculación. Nulo si no viene, es 0 o no es numérico. */
+export function linkageHoursMin(
+  item: LinkageTypeItem | null | undefined,
+): number | null {
+  const raw = item?.minimo?.trim() ?? '';
+  if (!raw) {
+    return null;
+  }
+
+  const value = Number(raw.replace(',', '.'));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
 /** Máximo de horas del tipo de vinculación. Vacío si no viene o no es numérico. */
 export function linkageHoursLimit(
   item: LinkageTypeItem | null | undefined,

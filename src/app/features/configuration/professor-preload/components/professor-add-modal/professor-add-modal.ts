@@ -48,7 +48,10 @@ import {
   ProfessorLoadDetailItem,
   sumAssignedHours,
 } from '../../model/professor-load-detail.model';
-import { ProfessorLoadItem } from '../../model/professor-load.model';
+import {
+  ExistingConvocatoriaAssignment,
+  ProfessorLoadItem,
+} from '../../model/professor-load.model';
 import {
   ContractValue,
   AddProfessorFormSnapshot,
@@ -90,6 +93,9 @@ export class ProfessorAddModal {
   readonly anio = input<number | null>(null);
   readonly idCoordinacion = input<number | null>(null);
   readonly linkageType = input<LinkageTypeItem | null>(null);
+  readonly existingConvocatoriaAssignments = input<
+    Record<number, ExistingConvocatoriaAssignment>
+  >({});
   readonly readOnly = input(false);
   readonly detail = input<ProfessorLoadItem | null>(null);
   readonly isShared = input(false);
@@ -242,12 +248,106 @@ export class ProfessorAddModal {
   readonly isPlantLinkage = computed(() =>
     plantLinkage(this.linkageType()?.esPlanta),
   );
-  readonly fields = computed(() =>
-    assignmentFieldsForPayment(
+  readonly activeCategorySnapshot = computed(() => {
+    if (this.readOnly()) {
+      const loaded = this.detail();
+      if (!loaded) {
+        return null;
+      }
+      return {
+        hasCatedratico: Boolean(
+          loaded.idCategoriaCatedratico != null || loaded.categoriaCatedratico?.trim(),
+        ),
+        hasEscalafon: Boolean(
+          loaded.idCategoriaEscalafon != null || loaded.categoriaEscalafon?.trim(),
+        ),
+        catedraticoLabel: loaded.categoriaCatedratico?.trim() ?? '',
+        escalafonLabel: loaded.categoriaEscalafon?.trim() ?? '',
+      };
+    }
+
+    const prof = this.selectedProfessor();
+    if (!prof) {
+      return null;
+    }
+
+    return {
+      hasCatedratico: Boolean(
+        prof.categoriaCatedratico?.id != null ||
+          prof.escalafon?.idCategoriaCatedratico != null ||
+          prof.categoriaCatedratico?.descripcion?.trim(),
+      ),
+      hasEscalafon: Boolean(
+        prof.categoriaEscalafon?.id != null ||
+          prof.escalafon?.idCategoriaEscalafon != null ||
+          prof.categoriaEscalafon?.descripcion?.trim(),
+      ),
+      catedraticoLabel: prof.categoriaCatedratico?.descripcion?.trim() ?? '',
+      escalafonLabel: prof.categoriaEscalafon?.descripcion?.trim() ?? '',
+    };
+  });
+
+  readonly fields = computed(() => {
+    const baseFields = assignmentFieldsForPayment(
       this.linkageType()?.formaPago,
       this.linkageType()?.esPlanta,
-    ),
-  );
+    );
+    const snapshot = this.activeCategorySnapshot();
+    if (!snapshot || (!snapshot.hasCatedratico && !snapshot.hasEscalafon)) {
+      return baseFields;
+    }
+
+    return baseFields.filter((field) => {
+      if (field.key === 'categoriaCatedratico') {
+        return snapshot.hasCatedratico;
+      }
+      if (field.key === 'categoriaEscalafon') {
+        return snapshot.hasEscalafon;
+      }
+      return true;
+    });
+  });
+
+  readonly selectedProfessorConflict = computed<string | null>(() => {
+    if (this.isShared() || this.readOnly()) {
+      return null;
+    }
+
+    const professor = this.selectedProfessor();
+    if (professor == null) {
+      return null;
+    }
+
+    const existing = this.existingConvocatoriaAssignments()[professor.id];
+    if (!existing) {
+      return null;
+    }
+
+    const currentTivc = this.linkageType()?.idTipoVinculacionConvocatoria ?? null;
+    const currentCoord = this.idCoordinacion();
+    const sameLinkage =
+      existing.idTipoVinculacionConvocatoria != null &&
+      currentTivc != null &&
+      existing.idTipoVinculacionConvocatoria === currentTivc;
+    const sameCoordination =
+      existing.idCoordinacion != null &&
+      currentCoord != null &&
+      existing.idCoordinacion === currentCoord;
+
+    if (sameLinkage && sameCoordination) {
+      return 'Este docente ya se encuentra registrado en esta vinculación y coordinación.';
+    }
+
+    const coordLabel = existing.coordinationName || 'otra coordinación';
+    if (sameLinkage) {
+      return `Este docente ya está registrado en esta vinculación en ${coordLabel}. Para asignarle horas, utilice la opción Vincular docente compartido.`;
+    }
+
+    const coordSuffix = existing.coordinationName
+      ? ` (${existing.coordinationName})`
+      : '';
+    return `Este docente ya tiene una carga activa en esta convocatoria en ${existing.linkageLabel}${coordSuffix}. No se permite registrarlo en múltiples vinculaciones simultáneamente.`;
+  });
 
   readonly professorOptionAdapter = (item: unknown): TypeaheadOption => {
     if (this.isShared()) {
@@ -260,11 +360,19 @@ export class ProfessorAddModal {
       };
     }
     const person = item as ProfessorSearchResult;
+    const existing = this.existingConvocatoriaAssignments()[person.id];
+    const secondaryLabel = existing
+      ? existing.coordinationName
+        ? `${existing.linkageLabel} · ${existing.coordinationName}`
+        : existing.linkageLabel
+      : undefined;
     return {
       value: String(person.id),
       label: person.documentoIdentidad
         ? `${person.documentoIdentidad} - ${person.nombreCompleto}`
         : person.nombreCompleto,
+      secondaryLabel,
+      badge: existing ? 'Ya vinculado' : undefined,
       data: person,
     };
   };
@@ -416,9 +524,19 @@ export class ProfessorAddModal {
       return;
     }
 
+    const conflictMessage = this.selectedProfessorConflict();
+    if (conflictMessage) {
+      this.toastService.show(conflictMessage, 'error', 'Vinculación duplicada');
+      return;
+    }
+
     const idCategoriaCatedratico =
       professor.categoriaCatedratico?.id ??
       professor.escalafon?.idCategoriaCatedratico ??
+      null;
+    const idCategoriaEscalafon =
+      professor.categoriaEscalafon?.id ??
+      professor.escalafon?.idCategoriaEscalafon ??
       null;
     const idTipoVinculacionConvocatoria =
       this.linkageType()?.idTipoVinculacionConvocatoria ?? null;
@@ -453,6 +571,7 @@ export class ProfessorAddModal {
         professor.id,
         idTipoVinculacionConvocatoria,
         idCategoriaCatedratico,
+        idCategoriaEscalafon,
         idCoordinacion,
       ),
     );
@@ -538,6 +657,9 @@ export class ProfessorAddModal {
       categoriaCatedratico:
         professor?.categoriaCatedratico?.descripcion?.trim() ?? '',
 
+      categoriaEscalafon:
+        professor?.categoriaEscalafon?.descripcion?.trim() ?? '',
+
       numeroPuntos:
         professor?.escalafon?.puntos?.trim() ?? '',
 
@@ -613,6 +735,8 @@ export class ProfessorAddModal {
 
     this.professorForm.patchValue(
       {
+        categoriaCatedratico: detail.categoriaCatedratico?.trim() ?? '',
+        categoriaEscalafon: detail.categoriaEscalafon?.trim() ?? '',
         numeroPuntos: detail.puntos ?? '',
         valorPunto: formatCurrencyCOP(detail.valorPunto),
         asignacionSalarial: formatCurrencyCOP(detail.asignacionSalarial),
@@ -719,6 +843,7 @@ export class ProfessorAddModal {
     idPersonaGeneral: number,
     idTipoVinculacionConvocatoria: number,
     idCategoriaCatedratico: number,
+    idCategoriaEscalafon: number | null,
     idCoordinacion: number,
   ): AddProfessorFormSnapshot {
     return {
@@ -727,6 +852,7 @@ export class ProfessorAddModal {
       idPersonaGeneral,
       idTipoVinculacionConvocatoria,
       idCategoriaCatedratico,
+      idCategoriaEscalafon,
       idCoordinacion,
       fechaInicio: this.readControl(raw, 'fechaInicio'),
       fechaFin: this.readControl(raw, 'fechaFin'),

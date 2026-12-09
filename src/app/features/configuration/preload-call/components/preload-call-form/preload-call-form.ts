@@ -78,9 +78,11 @@ export class PreloadCallForm implements OnInit {
 
   readonly vinculaciones = signal<TipoVinculacionConvocatoriaItem[]>([]);
   readonly selectedTipoVinculacionId = signal('');
+  readonly vinculacionSelectorKey = signal(0);
 
   readonly periodosExtension = signal<PeriodoExtensionDTO[]>([]);
   readonly selectedPeriodoExtensionId = signal('');
+  readonly periodoExtensionSelectorKey = signal(0);
 
   readonly clasificacionesDocente = signal<ClasificacionDocenteItem[]>([]);
   readonly dedicacionesDocente = signal<DedicacionDocenteItem[]>([]);
@@ -169,7 +171,10 @@ export class PreloadCallForm implements OnInit {
     } else if (tivi.tipoContrato) {
       base = formatSentenceValue(tivi.tipoContrato);
     }
-    return tivi.esPlanta === 1 ? `${base} (Planta)` : base;
+    if (tivi.esPlanta === 1 && !base.toLocaleLowerCase('es-CO').includes('planta')) {
+      return `${base} (Planta)`;
+    }
+    return base;
   }
 
   getEsPlanta(idTipoVinculacion: number): boolean {
@@ -246,11 +251,11 @@ export class PreloadCallForm implements OnInit {
     const selectedId = Number(value);
     if (!selectedId) return;
 
-    const catalogItem = this.tiposVinculacionCatalog().find((t) => t.id === selectedId);
+    const catalogItem = this.tiposVinculacionCatalog().find((t) => Number(t.id) === selectedId);
     if (!catalogItem) return;
 
     const current = this.vinculaciones();
-    if (!current.some((v) => v.idTipoVinculacion === selectedId)) {
+    if (!current.some((v) => Number(v.idTipoVinculacion) === selectedId)) {
       this.vinculaciones.set([
         ...current,
         {
@@ -262,12 +267,16 @@ export class PreloadCallForm implements OnInit {
       ]);
     }
     this.selectedTipoVinculacionId.set('');
+    this.vinculacionSelectorKey.update((k) => k + 1);
   }
 
   removeVinculacion(idTipoVinculacion: number): void {
+    const targetId = Number(idTipoVinculacion);
     this.vinculaciones.update((items) =>
-      items.filter((item) => item.idTipoVinculacion !== idTipoVinculacion),
+      items.filter((item) => Number(item.idTipoVinculacion) !== targetId),
     );
+    this.selectedTipoVinculacionId.set('');
+    this.vinculacionSelectorKey.update((k) => k + 1);
   }
 
   onSelectPeriodoExtension(value: string): void {
@@ -275,13 +284,13 @@ export class PreloadCallForm implements OnInit {
     const selectedId = Number(value);
     if (!selectedId) return;
 
-    const periodItem = this.universityPeriods().find((p) => p.id === selectedId);
+    const periodItem = this.universityPeriods().find((p) => Number(p.id) === selectedId);
     if (!periodItem) return;
 
     const anio = periodItem.anio ?? periodItem.ano ?? '';
     const codigo = periodItem.codigoPeriodo ? ` (${periodItem.codigoPeriodo})` : '';
     const current = this.periodosExtension();
-    if (!current.some((p) => p.idPeriodoUniversidad === selectedId)) {
+    if (!current.some((p) => Number(p.idPeriodoUniversidad) === selectedId)) {
       this.periodosExtension.set([
         ...current,
         {
@@ -292,12 +301,16 @@ export class PreloadCallForm implements OnInit {
       ]);
     }
     this.selectedPeriodoExtensionId.set('');
+    this.periodoExtensionSelectorKey.update((k) => k + 1);
   }
 
   removePeriodoExtension(idPeriodoUniversidad: number): void {
+    const targetId = Number(idPeriodoUniversidad);
     this.periodosExtension.update((items) =>
-      items.filter((item) => item.idPeriodoUniversidad !== idPeriodoUniversidad),
+      items.filter((item) => Number(item.idPeriodoUniversidad) !== targetId),
     );
+    this.selectedPeriodoExtensionId.set('');
+    this.periodoExtensionSelectorKey.update((k) => k + 1);
   }
 
   getPeriodoExtensionNombre(idPeriodoUniversidad: number): string {
@@ -313,14 +326,34 @@ export class PreloadCallForm implements OnInit {
   getHorasRange(idTipoVinculacion: number): string {
     const item = this.tiposVinculacionCatalog().find((t) => t.id === idTipoVinculacion);
     if (!item) return '-';
-    const min = item.minimo != null ? `${item.minimo}` : '0';
-    const max = item.maximo != null ? `${item.maximo}` : 'N/A';
+    const min = this.parsePositiveHours(item.minimo);
+    const max = this.parsePositiveHours(item.maximo);
+    if (min == null && max == null) {
+      return '-';
+    }
+
+    const range =
+      min != null && max != null && min < max
+        ? `${min} - ${max} h`
+        : `${max ?? min} h`;
     const tipoDesc = item.tipoHoras
       ? (this.tiposHoras().find((th) => th.valor === item.tipoHoras)?.descripcion ??
           formatSentenceValue(item.tipoHoras))
       : '';
     const tipo = tipoDesc ? ` (${tipoDesc})` : '';
-    return `${min} - ${max} hrs${tipo}`;
+    return `${range}${tipo}`;
+  }
+
+  private parsePositiveHours(value: number | string | null | undefined): number | null {
+    if (value == null) {
+      return null;
+    }
+    const text = String(value).trim();
+    if (!text) {
+      return null;
+    }
+    const numeric = Number(text.replace(',', '.'));
+    return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
   }
 
   getFormaPago(idTipoVinculacion: number): string {

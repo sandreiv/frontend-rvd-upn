@@ -4,6 +4,7 @@ export type CoordinationAdministrationTabId =
   | 'associationCoordinations'
   | 'costCenters'
   | 'people'
+  | 'programRestrictions';
 
 export interface CatalogOptionItem {
   id: number;
@@ -120,5 +121,30 @@ export interface CoordinationManagementFormData {
 }
 
 export interface DeleteBulkCoordinationsRequest {
+  ids: number[];
+}
+
+export interface ProgramRestrictionItem {
+  id: number;
+  idCoordinacion: number;
+  coordinacion: string;
+  idProgramaCoordinacion: number;
+  idPrograma: number | null;
+  programa: string;
+  idPersonaCoordinacion: number;
+  idPersonaGeneral: number;
+  persona: string;
+  documentoIdentidad: string | null;
+  estado: '1' | '0' | 'ACTIVO' | 'INACTIVO' | string;
+}
+
+export interface ProgramRestrictionFormData {
+  idProgramaCoordinacion: number;
+  idPersonaCoordinacion?: number | null;
+  idsPersonasCoordinacion?: number[];
+  estado: '1' | '0';
+}
+
+export interface DeleteBulkProgramRestrictionRequest {
   ids: number[];
 }

@@ -1,0 +1,14 @@
+<app-data-table
+  [columns]="columns"
+  [rows]="restrictions()"
+  [rowIdentity]="rowIdentity"
+  [rowActions]="rowActions"
+  [enableSelection]="true"
+  [selectedRowKeys]="selectedRestrictionIds()"
+  [emptyMessage]="emptyMessage()"
+  [searchPlaceholder]="searchPlaceholder()"
+  [canAdd]="canAdd()"
+  (toolbarAction)="onToolbarAction($event)"
+  (rowAction)="onRowAction($event)"
+  (selectedRowKeysChange)="onSelectedIdsChange($event)"
+/>

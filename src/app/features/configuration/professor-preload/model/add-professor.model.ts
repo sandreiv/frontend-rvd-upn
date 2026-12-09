@@ -8,6 +8,7 @@ export interface AddProfessorPayload {
   idPersonaGeneral: number;
   idTipoVinculacionConvocatoria: number;
   idCategoriaCatedratico: number;
+  idCategoriaEscalafon?: number | null;
   idCoordinacion: number;
   fechaInicio?: string;
   fechaFin?: string;
