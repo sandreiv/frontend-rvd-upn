@@ -106,6 +106,22 @@ export function isOnceMesesProfessor(
   return String(onceMeses ?? '').trim() === '1';
 }
 
+/**
+ * La cátedra heredada de once meses, en el segundo periodo, puede salir
+ * de Registrado sin horas de actividad ni valor de contrato.
+ */
+export function canLeaveRegisteredWithoutActivityHours(
+  onceMeses: string | null | undefined,
+  formaPago: string | null | undefined,
+  periodoUniversidad: string | null | undefined,
+): boolean {
+  return (
+    isOnceMesesProfessor(onceMeses) &&
+    resolvePaymentForm(formaPago) === 'CATEDRA' &&
+    isSecondUniversityPeriod(periodoUniversidad)
+  );
+}
+
 export function parseMaxWeeklyHours(rangoHoras: string | null | undefined): number | null {
   if (!rangoHoras?.trim()) {
     return null;

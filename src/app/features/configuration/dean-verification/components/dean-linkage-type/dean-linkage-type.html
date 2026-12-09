@@ -63,6 +63,13 @@
                       {{ activitiesBadge.label }}
                     </span>
                   }
+                  @let onceMeses = onceMesesBadge(professor);
+                  @if (onceMeses) {
+                    <span [class]="onceMeses.badgeClass">
+                      <span [class]="onceMeses.dotClass" aria-hidden="true"></span>
+                      {{ onceMeses.label }}
+                    </span>
+                  }
                 </div>
               </div>
 

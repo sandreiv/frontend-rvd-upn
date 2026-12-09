@@ -45,6 +45,7 @@ import {
   ProfessorProjectItem,
   projectActivityIds,
 } from '../../model/professor-project.model';
+import { canLeaveRegisteredWithoutActivityHours } from '../../model/professor-form.config';
 import { ActivityTree } from './components/activity-tree/activity-tree';
 import { ToastService } from '../../../../../core/service/toastService';
 import { findHoursMinimumViolation, hoursMinimumLimitMessage } from '../../model/hours-limit.model';
@@ -323,9 +324,25 @@ export class ProfessorActivitiesModal {
     return true;
   });
 
+  readonly canChangeStateWithoutHours = computed(() =>
+    canLeaveRegisteredWithoutActivityHours(
+      this.professor()?.onceMeses,
+      this.linkageType()?.formaPago,
+      this.periodLabel(),
+    ),
+  );
+
+  readonly canOfferNextStates = computed(
+    () => this.canChangeStateWithoutHours() || this.hoursAreComplete(),
+  );
+
   readonly nextStatesResource = rxResource({
     params: () => {
-      if (!this.isOpen() || !this.isPrimaryCoordination() || !this.hoursAreComplete()) {
+      if (
+        !this.isOpen() ||
+        !this.isPrimaryCoordination() ||
+        !this.canOfferNextStates()
+      ) {
         return undefined;
       }
 
@@ -343,7 +360,7 @@ export class ProfessorActivitiesModal {
   readonly nextStates = computed(() => {
     if (
       !this.isPrimaryCoordination() ||
-      !this.hoursAreComplete() ||
+      !this.canOfferNextStates() ||
       this.nextStatesResource.isLoading()
     ) {
       return [] as ProfessorLoadState[];
