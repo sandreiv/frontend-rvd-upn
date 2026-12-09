@@ -133,6 +133,17 @@
     >
       <div class="flex flex-col gap-1">
         <p class="text-sm text-gray-500 dark:text-gray-400">
+          Mínimo de horas por tipo de vinculación:
+          <span class="font-semibold text-gray-900 dark:text-white">
+            @if (hoursMinimum() != null) {
+              {{ hoursMinimum() }} h
+            } @else {
+              No definido
+            }
+          </span>
+        </p>
+
+        <p class="text-sm text-gray-500 dark:text-gray-400">
           Total de horas asignadas:
           <span
             class="font-semibold"

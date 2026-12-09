@@ -44,6 +44,19 @@ export function linkageHoursLimit(
   return Number.isFinite(value) ? value : null;
 }
 
+/** Mínimo de horas del tipo de vinculación. Vacío si no viene o no es numérico. */
+export function linkageHoursMinimum(
+  item: LinkageTypeItem | null | undefined,
+): number | null {
+  const raw = item?.minimo?.trim() ?? '';
+  if (!raw) {
+    return null;
+  }
+
+  const value = Number(raw.replace(',', '.'));
+  return Number.isFinite(value) ? value : null;
+}
+
 /** Texto del periodo de las horas: semanales, mensuales o semestrales. */
 export function linkageHoursPeriod(
   item: LinkageTypeItem | null | undefined,

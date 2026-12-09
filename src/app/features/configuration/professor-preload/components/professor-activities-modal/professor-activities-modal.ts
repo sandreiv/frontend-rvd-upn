@@ -20,6 +20,7 @@ import { CoordinationService } from '../../data/coordination.service';
 import {
   LinkageTypeItem,
   linkageHoursLimit,
+  linkageHoursMinimum,
   linkageHoursPeriod,
 } from '../../model/linkage-type.model';
 import {
@@ -45,6 +46,8 @@ import {
   projectActivityIds,
 } from '../../model/professor-project.model';
 import { ActivityTree } from './components/activity-tree/activity-tree';
+import { ToastService } from '../../../../../core/service/toastService';
+import { findHoursMinimumViolation, hoursMinimumLimitMessage } from '../../model/hours-limit.model';
 
 interface ActivityCatalog {
   activities: ActivityTypeNode[];
@@ -67,6 +70,7 @@ const EMPTY_PROJECTS: ProfessorProjectItem[] = [];
 })
 export class ProfessorActivitiesModal {
   private readonly coordinationService = inject(CoordinationService);
+  private readonly toastService = inject(ToastService);
 
   readonly isOpen = input(false);
   readonly professor = input<ProfessorLoadItem | null>(null);
@@ -238,6 +242,7 @@ export class ProfessorActivitiesModal {
   );
 
   readonly hoursLimit = computed(() => linkageHoursLimit(this.linkageType()));
+  readonly hoursMinimum = computed(() => linkageHoursMinimum(this.linkageType()));
 
   readonly hoursPeriodLabel = computed(() => linkageHoursPeriod(this.linkageType()));
 
@@ -293,13 +298,29 @@ export class ProfessorActivitiesModal {
   });
 
   readonly hoursAreComplete = computed(() => {
-    const limit = this.hoursLimit();
-    if (limit == null || this.isLoadingAssignedHours()) {
+    if (this.isLoadingAssignedHours()) {
       return false;
     }
 
+    const total = this.totalAssignedHours();
+    const maximum = this.hoursLimit();
+    const minimum = this.hoursMinimum();
+
     const period = this.linkageType()?.tipoHoras?.trim().toUpperCase() ?? '';
-    return period === 'SEMANAL' && this.totalAssignedHours() === limit;
+    if (period !== 'SEMANAL') {
+      return false;
+    }
+
+    // No permitir superar el máximo.
+    if (maximum != null && total > maximum) {
+      return false;
+    }
+    // No permitir menos del mínimo.
+    if (minimum != null && total < minimum) {
+      return false;
+    }
+
+    return true;
   });
 
   readonly nextStatesResource = rxResource({
@@ -400,6 +421,10 @@ export class ProfessorActivitiesModal {
       return;
     }
 
+    if (this.blockedByMinimumHours() || this.exceedsHoursLimit()) {
+      return;
+    }
+
     this.approvingStateId.set(idEstadoDestino);
     firstValueFrom(
       this.coordinationService.changeProfessorLoadState({
@@ -474,5 +499,20 @@ export class ProfessorActivitiesModal {
     });
 
     return ids;
+  }
+
+  private blockedByMinimumHours(): boolean {
+    const violation = findHoursMinimumViolation({
+      tree: this.visibleActivities(),
+      linkageMinimum: this.hoursMinimum(),
+      saved: this.savedDetails(),
+    });
+
+    if (!violation) {
+      return false;
+    }
+
+    this.toastService.show(hoursMinimumLimitMessage(violation), 'error', 'Mínimo de horas');
+    return true;
   }
 }
