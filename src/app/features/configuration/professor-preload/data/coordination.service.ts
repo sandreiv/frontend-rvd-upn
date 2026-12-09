@@ -243,22 +243,26 @@ export class CoordinationService implements CoordinationViewApi {
 
   /**
    * Lista los programas de la coordinación en una unidad regional y un periodo.
-   * Solo incluye los que la persona del JWT puede ver.
+   * La persona sale de la carga docente, no del usuario de la sesión.
+   * Si no hay programas, la lista llega vacía.
    *
    * @param idCoordinacion Identificador de la coordinación.
    * @param idUnidadRegional Identificador de la unidad regional.
    * @param idPeriodoUniversidad Identificador del periodo universitario.
+   * @param idCargaDocente Identificador de la carga docente cuya persona filtra los programas.
    * @returns Observable con los programas. Vacío si no hay ninguno.
    */
   listPrograms(
     idCoordinacion: number,
     idUnidadRegional: number,
     idPeriodoUniversidad: number,
+    idCargaDocente: number,
   ): Observable<ProgramItem[]> {
     return this.webRequestService.get<ProgramItem[]>(`${this.endpoint}/list-program`, {
       idCoordinacion,
       idUnidadRegional,
       idPeriodoUniversidad,
+      idCargaDocente,
     });
   }
 

@@ -126,21 +126,29 @@ export class Subject {
       const idCoordinacion = this.idCoordinacion();
       const idUnidadRegional = this.idUnidadRegional();
       const idPeriodoUniversidad = this.idPeriodoUniversidad();
+      const idCargaDocente = this.idCargaDocente();
       if (
         idCoordinacion == null ||
         idUnidadRegional == null ||
-        idPeriodoUniversidad == null
+        idPeriodoUniversidad == null ||
+        idCargaDocente == null
       ) {
         return undefined;
       }
 
-      return { idCoordinacion, idUnidadRegional, idPeriodoUniversidad };
+      return {
+        idCoordinacion,
+        idUnidadRegional,
+        idPeriodoUniversidad,
+        idCargaDocente,
+      };
     },
     stream: ({ params }) =>
       this.coordinationService.listPrograms(
         params.idCoordinacion,
         params.idUnidadRegional,
         params.idPeriodoUniversidad,
+        params.idCargaDocente,
       ),
     defaultValue: [] as ProgramItem[],
   });
@@ -405,7 +413,8 @@ export class Subject {
     return (
       this.idCoordinacion() == null ||
       this.idUnidadRegional() == null ||
-      this.idPeriodoUniversidad() == null
+      this.idPeriodoUniversidad() == null ||
+      this.idCargaDocente() == null
     );
   }
 
