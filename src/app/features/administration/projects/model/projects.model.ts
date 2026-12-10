@@ -168,7 +168,7 @@ export interface ProjectFormData {
   idTipoActividad: number;
   idCoordinacion: number;
   idProyectoPadre?: number | null;
-  idMateriaTdg?: number | null;
+  idMateriaParticular?: number | null;
   idProyectoGrupo?: number | null;
   estado?: string;
   monto?: string;

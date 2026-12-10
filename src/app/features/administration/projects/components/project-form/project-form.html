@@ -64,22 +64,70 @@
   </div>
 
   <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <div>
-      <app-label>Número de acta de consejo</app-label>
-      <app-input-field
-        formControlName="numeroActa"
-        placeholder="Ej: Acta 018-2026 Consejo de Facultad"
-      />
+
+  <!-- Primera columna: Materia particular -->
+
+  <div class="min-w-0">
+    <app-label>Materia particular</app-label>
+
+    <app-select
+      formControlName="idMateriaParticular"
+      [options]="particularSubjectOptions()"
+      [enableSearch]="true"
+      [disabled]="
+        readOnly() ||
+        isSaving() ||
+        isLoadingParticularSubjects() ||
+        particularSubjectsError()
+      "
+      labelFormat="none"
+      [placeholder]="
+        isLoadingParticularSubjects()
+          ? 'Cargando materias particulares...'
+          : 'Seleccione una materia particular'
+      "
+      searchPlaceholder="Buscar materia particular..."
+      emptyText="No se encontraron materias particulares"
+    />
+
+    @if (particularSubjectsError()) {
+      <p class="mt-1 text-xs text-red-600 dark:text-red-400">
+        No fue posible consultar las materias particulares.
+      </p>
+    }
+  </div>
+
+
+  <!-- Segunda columna: Número y fecha de acta -->
+
+  <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+
+      <!-- Número de acta de consejo -->
+
+      <div class="min-w-0">
+        <app-label>Número de acta de consejo</app-label>
+
+        <app-input-field
+          formControlName="numeroActa"
+          placeholder="Ej: Acta 018-2026"
+        />
+      </div>
+
+
+      <!-- Fecha de acta -->
+
+      <div class="min-w-0">
+        <app-label>Fecha de acta</app-label>
+
+        <app-date-picker
+          id="project-fecha-acta"
+          formControlName="fechaActa"
+          placeholder="Seleccione la fecha"
+        />
+      </div>
+
     </div>
 
-    <div>
-      <app-label>Fecha de acta</app-label>
-      <app-date-picker
-        id="project-fecha-acta"
-        formControlName="fechaActa"
-        placeholder="Seleccione la fecha"
-      />
-    </div>
   </div>
 
   <div class="mt-4 flex items-center">
@@ -105,7 +153,7 @@
         type="submit"
         variant="primary"
         size="sm"
-        [disabled]="isSaving()"
+        [disabled]="isSaving() || isLoadingParticularSubjects()"
       >
         {{ isSaving() ? 'Guardando...' : 'Guardar' }}
       </app-button>
