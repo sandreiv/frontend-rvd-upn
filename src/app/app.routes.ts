@@ -21,7 +21,7 @@ export const routes: Routes = [
     component: SessionRequired,
     title: 'Sesión requerida',
   },
-  {
+  /*{
     path: 'acceso-docente',
     component: TeacherAccess,
     title: 'Acceso docente - RVD',
@@ -33,7 +33,7 @@ export const routes: Routes = [
     canActivate: [publicSessionGuard],
     canActivateChild: [publicSessionGuard],
     children: publicViewRoutes,
-  },
+  },*/
   {
     path: '',
     redirectTo: '/rvd',
