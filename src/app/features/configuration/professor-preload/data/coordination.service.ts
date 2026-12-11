@@ -28,6 +28,7 @@ import {
   SubjectGroupItem,
   SubjectItem,
   GroupScheduleItem,
+  ScheduleValidationResult,
 } from '../model/subject-catalog.model';
 import {
   DeleteBulkProfessorLoadDetailRequest,
@@ -334,6 +335,22 @@ export class CoordinationService implements CoordinationViewApi {
     return this.webRequestService.get<GroupScheduleItem[]>(
       `${this.endpoint}/list-group-schedule`,
       { idGrupo },
+    );
+  }
+
+  checkScheduleConflict(idCargaDocente: number, idGrupo: number, idsClaseSemanal?: number[]): Observable<ScheduleValidationResult> {
+    const params: Record<string, string | number> = {
+      idCargaDocente,
+      idGrupo
+    };
+
+    if (idsClaseSemanal && idsClaseSemanal.length > 0) {
+      params['idsClaseSemanal'] = idsClaseSemanal.join(',');
+    }
+
+    return this.webRequestService.get<ScheduleValidationResult>(
+      `${this.endpoint}/check-schedule-conflict`,
+      params,
     );
   }
 

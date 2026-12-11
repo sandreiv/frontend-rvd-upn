@@ -74,6 +74,24 @@ export interface GroupScheduleItem {
   bloqueFinal: HourBlockItem | null;
 }
 
+export interface ScheduleConflictItem {
+  dia: string;
+  horarioNuevo: string;
+  materiaNueva: string;
+  grupoNuevo: string;
+  horarioExistente: string;
+  materiaExistente: string;
+  grupoExistente: string;
+  mensaje: string;
+}
+
+export interface ScheduleValidationResult {
+  valido: boolean;
+  sinHorario: boolean;
+  mensaje: string | null;
+  cruces: ScheduleConflictItem[];
+}
+
 /** Materia de GET /configuration/load/list-professor-subjects. */
 export interface LoadSubjectRef {
   codigoMateria: string | null;

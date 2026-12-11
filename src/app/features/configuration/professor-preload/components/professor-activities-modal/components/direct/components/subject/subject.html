@@ -96,6 +96,33 @@
         </div>
       </div>
 
+      @if (isCheckingSchedule()) {
+        <div class="mt-4 flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
+          <app-icon name="clock" size="xs" classes="shrink-0 text-gray-500 dark:text-gray-400" />
+          <span>Verificando horarios del grupo...</span>
+        </div>
+      } @else if (scheduleAlert(); as alert) {
+        <div
+          role="alert"
+          class="mt-4 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs"
+          [class]="alert.containerClass"
+        >
+          <app-icon name="infoCircle" size="sm" [classes]="alert.iconClass" />
+          <div class="min-w-0 flex-1 space-y-1">
+            <p class="font-semibold">{{ alert.title }}</p>
+            @if (alert.messages.length > 1) {
+              <ul class="list-disc space-y-0.5 pl-4">
+                @for (message of alert.messages; track $index) {
+                  <li class="leading-relaxed">{{ message }}</li>
+                }
+              </ul>
+            } @else if (alert.messages.length === 1) {
+              <p class="leading-relaxed">{{ alert.messages[0] }}</p>
+            }
+          </div>
+        </div>
+      }
+
       <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <app-checkbox
           label="Horas extras"
@@ -106,7 +133,12 @@
           <app-button type="button" variant="outline" size="sm" (btnClick)="cancelAddForm()">
             Cancelar
           </app-button>
-          <app-button type="button" size="sm" [disabled]="isSaving()" (btnClick)="onAddActivity()">
+          <app-button
+            type="button"
+            size="sm"
+            [disabled]="isSaving() || isCheckingSchedule() || hasScheduleProblem()"
+            (btnClick)="onAddActivity()"
+          >
             Agregar
           </app-button>
         </div>
