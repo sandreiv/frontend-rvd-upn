@@ -7,8 +7,8 @@ export interface ConvocatoriaDates {
 export interface AddProfessorPayload {
   idPersonaGeneral: number;
   idTipoVinculacionConvocatoria: number;
-  idCategoriaCatedratico: number;
-  idCategoriaEscalafon?: number | null;
+  idCategoriaCatedratico: number | null;
+  idCategoriaEscalafon: number | null;
   idCoordinacion: number;
   fechaInicio?: string;
   fechaFin?: string;

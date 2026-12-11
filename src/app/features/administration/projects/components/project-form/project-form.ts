@@ -31,6 +31,7 @@ import { Option, Select } from '../../../../../shared/components/form/select/sel
 import { TreeSelect } from '../../../../../shared/components/form/tree-select/tree-select';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { ProjectsService } from '../../data/projects.service';
+import { ParticularSubjectsService } from '../../../particular-subjects/data/particular-subjects.service';
 import {
   ProjectFormData,
   ProjectItem,
@@ -49,6 +50,7 @@ type ProjectFormGroup = FormGroup<{
   idTipoActividad: FormControl<string>;
   idCoordinacion: FormControl<string>;
   idProyectoGrupo: FormControl<string>;
+  idMateriaParticular: FormControl<string>;
   activo: FormControl<boolean>;
 }>;
 
@@ -60,6 +62,7 @@ type ProjectFormGroup = FormGroup<{
 })
 export class ProjectForm implements OnInit, OnChanges {
   private readonly projectsService = inject(ProjectsService);
+  private readonly particularSubjectsService = inject(ParticularSubjectsService);
 
   project = input<ProjectItem | null>(null);
   isSaving = input(false);
@@ -91,6 +94,12 @@ export class ProjectForm implements OnInit, OnChanges {
   readonly rawTipoActividades = signal<TipoActividadProyectoItem[]>([]);
   readonly projectGroupOptions = signal<Option[]>([]);
 
+  readonly particularSubjectOptions = signal<Option[]>([]);
+
+  readonly isLoadingParticularSubjects = signal(true);
+
+  readonly particularSubjectsError = signal(false);
+
   readonly form: ProjectFormGroup = new FormGroup({
     codigo: new FormControl('', {
       nonNullable: true,
@@ -118,13 +127,20 @@ export class ProjectForm implements OnInit, OnChanges {
     idProyectoGrupo: new FormControl('', {
       nonNullable: true,
     }),
+    idMateriaParticular: new FormControl('', {
+      nonNullable: true,
+    }),
     activo: new FormControl(true, {
       nonNullable: true,
     }),
   });
 
   async ngOnInit(): Promise<void> {
-    await this.loadSelectOptions();
+    await Promise.all([
+      this.loadSelectOptions(),
+      this.loadParticularSubjects(),
+    ]);
+
     this.patchForm();
   }
 
@@ -144,7 +160,12 @@ export class ProjectForm implements OnInit, OnChanges {
   onSubmit(): void {
     this.form.markAllAsTouched();
 
-    if (this.form.invalid || this.isSaving()) {
+    if (
+      this.form.invalid ||
+      this.isSaving() ||
+      this.readOnly() ||
+      this.isLoadingParticularSubjects()
+    ) {
       return;
     }
 
@@ -152,15 +173,31 @@ export class ProjectForm implements OnInit, OnChanges {
 
     this.saveProject.emit({
       codigo: raw.codigo.trim() || null,
+
       nombre: raw.nombre.trim(),
+
       actaConsejo: raw.numeroActa.trim() || null,
+
       numeroActa: raw.numeroActa.trim() || null,
+
       fechaActa: raw.fechaActa || null,
+
       activo: raw.activo ? '1' : '0',
+
       idTipoActividad: Number(raw.idTipoActividad),
+
       idCoordinacion: Number(raw.idCoordinacion),
+
       idProyectoPadre: this.parentProjectId(),
-      idProyectoGrupo: raw.idProyectoGrupo ? Number(raw.idProyectoGrupo) : null,
+
+      idProyectoGrupo: raw.idProyectoGrupo
+        ? Number(raw.idProyectoGrupo)
+        : null,
+
+      idMateriaParticular: raw.idMateriaParticular
+        ? Number(raw.idMateriaParticular)
+        : null,
+
       estado: raw.activo ? '1' : '0',
     });
   }
@@ -168,19 +205,68 @@ export class ProjectForm implements OnInit, OnChanges {
   private async loadSelectOptions(): Promise<void> {
     try {
       const [types, groups] = await Promise.all([
-        firstValueFrom(this.projectsService.listProjectActivityTypes()),
-        firstValueFrom(this.projectsService.listProjectGroups()).catch(() => []),
+        firstValueFrom(
+          this.projectsService.listProjectActivityTypes(),
+        ),
+
+        firstValueFrom(
+          this.projectsService.listProjectGroups(),
+        ).catch(() => []),
       ]);
+
       this.rawTipoActividades.set(types ?? []);
+
       this.projectGroupOptions.set(
         (groups ?? []).map((g) => ({
           value: String(g.id),
           label: g.nombre,
         })),
       );
+
     } catch (error) {
       console.error(error);
       this.rawTipoActividades.set([]);
+    }
+  }
+
+  private async loadParticularSubjects(): Promise<void> {
+    this.isLoadingParticularSubjects.set(true);
+    this.particularSubjectsError.set(false);
+
+    try {
+      const subjects = await firstValueFrom(
+        this.particularSubjectsService.listSubjects(),
+      );
+
+      const options: Option[] = (subjects ?? []).map((subject) => ({
+        value: String(subject.id),
+
+        label: [
+          subject.nombreMateria || String(subject.codigoMateria),
+          subject.nombrePrograma,
+          subject.descripcionTipoMateria || subject.tipoMateria,
+        ]
+          .filter(Boolean)
+          .join(' - '),
+      }));
+
+      this.particularSubjectOptions.set([
+        {
+          value: '',
+          label: 'Sin materia particular',
+        },
+        ...options,
+      ]);
+
+    } catch (error) {
+      console.error(error);
+
+      this.particularSubjectsError.set(true);
+
+      this.particularSubjectOptions.set([]);
+
+    } finally {
+      this.isLoadingParticularSubjects.set(false);
     }
   }
 
@@ -212,6 +298,7 @@ export class ProjectForm implements OnInit, OnChanges {
       idTipoActividad: tipoActividadId != null ? String(tipoActividadId) : '',
       idCoordinacion: coordinationId != null ? String(coordinationId) : '',
       idProyectoGrupo: item?.idProyectoGrupo != null ? String(item.idProyectoGrupo) : '',
+      idMateriaParticular: item?.idMateriaTdg != null? String(item.idMateriaTdg): '',
       activo: isActivo,
     });
 
