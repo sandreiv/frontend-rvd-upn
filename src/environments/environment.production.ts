@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
   api: {
-    baseUrl: 'http://localhost:8080/rvd',
+    baseUrl: '/rvd',
     securityAuthUrl: 'http://127.0.0.1:8171',
   },
   auth: {
