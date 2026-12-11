@@ -64,6 +64,7 @@ import {
   isLockedAssignmentField,
   isPlantLinkage as plantLinkage,
   professorFormFieldKeys,
+  resolveProfessorCategory,
 } from '../../model/professor-form.config';
 
 @Component({
@@ -254,16 +255,13 @@ export class ProfessorAddModal {
       if (!loaded) {
         return null;
       }
-      return {
-        hasCatedratico: Boolean(
-          loaded.idCategoriaCatedratico != null || loaded.categoriaCatedratico?.trim(),
-        ),
-        hasEscalafon: Boolean(
-          loaded.idCategoriaEscalafon != null || loaded.categoriaEscalafon?.trim(),
-        ),
-        catedraticoLabel: loaded.categoriaCatedratico?.trim() ?? '',
-        escalafonLabel: loaded.categoriaEscalafon?.trim() ?? '',
-      };
+
+      return resolveProfessorCategory(
+        loaded.idCategoriaCatedratico,
+        loaded.idCategoriaEscalafon,
+        loaded.categoriaCatedratico,
+        loaded.categoriaEscalafon,
+      );
     }
 
     const prof = this.selectedProfessor();
@@ -271,41 +269,21 @@ export class ProfessorAddModal {
       return null;
     }
 
-    return {
-      hasCatedratico: Boolean(
-        prof.categoriaCatedratico?.id != null ||
-          prof.escalafon?.idCategoriaCatedratico != null ||
-          prof.categoriaCatedratico?.descripcion?.trim(),
-      ),
-      hasEscalafon: Boolean(
-        prof.categoriaEscalafon?.id != null ||
-          prof.escalafon?.idCategoriaEscalafon != null ||
-          prof.categoriaEscalafon?.descripcion?.trim(),
-      ),
-      catedraticoLabel: prof.categoriaCatedratico?.descripcion?.trim() ?? '',
-      escalafonLabel: prof.categoriaEscalafon?.descripcion?.trim() ?? '',
-    };
+    const idCatedratico = prof.categoriaCatedratico?.id ?? prof.escalafon?.idCategoriaCatedratico;
+    const idEscalafon = prof.categoriaEscalafon?.id ?? prof.escalafon?.idCategoriaEscalafon;
+    return resolveProfessorCategory(
+      idCatedratico,
+      idEscalafon,
+      prof.categoriaCatedratico?.descripcion,
+      prof.categoriaEscalafon?.descripcion,
+    );
   });
 
   readonly fields = computed(() => {
-    const baseFields = assignmentFieldsForPayment(
+    return assignmentFieldsForPayment(
       this.linkageType()?.formaPago,
       this.linkageType()?.esPlanta,
     );
-    const snapshot = this.activeCategorySnapshot();
-    if (!snapshot || (!snapshot.hasCatedratico && !snapshot.hasEscalafon)) {
-      return baseFields;
-    }
-
-    return baseFields.filter((field) => {
-      if (field.key === 'categoriaCatedratico') {
-        return snapshot.hasCatedratico;
-      }
-      if (field.key === 'categoriaEscalafon') {
-        return snapshot.hasEscalafon;
-      }
-      return true;
-    });
   });
 
   readonly selectedProfessorConflict = computed<string | null>(() => {
@@ -530,26 +508,25 @@ export class ProfessorAddModal {
       return;
     }
 
-    const idCategoriaCatedratico =
-      professor.categoriaCatedratico?.id ??
-      professor.escalafon?.idCategoriaCatedratico ??
-      null;
-    const idCategoriaEscalafon =
-      professor.categoriaEscalafon?.id ??
-      professor.escalafon?.idCategoriaEscalafon ??
-      null;
-    const idTipoVinculacionConvocatoria =
-      this.linkageType()?.idTipoVinculacionConvocatoria ?? null;
-    const idCoordinacion = this.idCoordinacion();
+    const categoria = this.activeCategorySnapshot();
+    if (!categoria?.valid) {
+      const message = categoria?.reason === 'BOTH'
+        ? 'El docente tiene dos tipos de categorías.'
+        : 'El docente no tiene categoría registrada.';
 
-    if (idCategoriaCatedratico == null) {
       this.toastService.show(
-        'El docente no tiene categoría.',
+        message,
         'error',
         'Categoría',
       );
       return;
     }
+
+    const idCategoriaCatedratico = categoria?.type === 'CATEDRATICO' ? categoria.id : null;
+    const idCategoriaEscalafon = categoria?.type === 'ESCALAFON' ? categoria.id : null;
+
+    const idTipoVinculacionConvocatoria = this.linkageType()?.idTipoVinculacionConvocatoria ?? null;
+    const idCoordinacion = this.idCoordinacion();
 
     if (idTipoVinculacionConvocatoria == null || idCoordinacion == null) {
       this.toastService.show(
@@ -653,12 +630,17 @@ export class ProfessorAddModal {
   private applyLockedProfessorFields(
     professor: ProfessorSearchResult | null,
   ): void {
-    this.professorForm.patchValue({
-      categoriaCatedratico:
-        professor?.categoriaCatedratico?.descripcion?.trim() ?? '',
+    const category = professor
+      ? resolveProfessorCategory(
+          professor.categoriaCatedratico?.id ?? professor.escalafon?.idCategoriaCatedratico,
+          professor.categoriaEscalafon?.id ?? professor.escalafon?.idCategoriaEscalafon,
+          professor.categoriaCatedratico?.descripcion,
+          professor.categoriaEscalafon?.descripcion,
+        )
+      : null;
 
-      categoriaEscalafon:
-        professor?.categoriaEscalafon?.descripcion?.trim() ?? '',
+    this.professorForm.patchValue({
+      categoria: category?.valid ? category.value : '',
 
       numeroPuntos:
         professor?.escalafon?.puntos?.trim() ?? '',
@@ -733,10 +715,16 @@ export class ProfessorAddModal {
       return;
     }
 
+    const category = resolveProfessorCategory(
+      detail.idCategoriaCatedratico,
+      detail.idCategoriaEscalafon,
+      detail.categoriaCatedratico,
+      detail.categoriaEscalafon,
+    );
+
     this.professorForm.patchValue(
       {
-        categoriaCatedratico: detail.categoriaCatedratico?.trim() ?? '',
-        categoriaEscalafon: detail.categoriaEscalafon?.trim() ?? '',
+        categoria: category.valid ? category.value : '',
         numeroPuntos: detail.puntos ?? '',
         valorPunto: formatCurrencyCOP(detail.valorPunto),
         asignacionSalarial: formatCurrencyCOP(detail.asignacionSalarial),
@@ -842,7 +830,7 @@ export class ProfessorAddModal {
     raw: Record<string, unknown>,
     idPersonaGeneral: number,
     idTipoVinculacionConvocatoria: number,
-    idCategoriaCatedratico: number,
+    idCategoriaCatedratico: number | null,
     idCategoriaEscalafon: number | null,
     idCoordinacion: number,
   ): AddProfessorFormSnapshot {

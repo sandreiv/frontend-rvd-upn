@@ -35,7 +35,7 @@ function resolveAssignmentField(
   hasIdentifiedProfessor: boolean,
   lockFechaLabor: boolean,
 ): ProfessorFieldConfig {
-  if (field.key === 'categoriaCatedratico') {
+  if (field.key === 'categoria') {
     return resolveCategoriaField(field, kind, hasIdentifiedProfessor);
   }
 
@@ -269,6 +269,24 @@ export function formatCurrencyCOP(value: number | string | null): string {
 
 export type PaymentForm = 'SALARIO' | 'CATEDRA';
 
+export type ProfessorCategory =
+  {
+    valid: true;
+    type: 'CATEDRATICO';
+    id: number;
+    value: string;
+  }
+  | {
+    valid: true;
+    type: 'ESCALAFON';
+    id: number;
+    value: string;
+  }
+  | {
+    valid: false;
+    reason: 'NONE' | 'BOTH';
+  };
+
 export interface ContractValueQuery {
   idTipoVinculacion: number;
   fechaInicio: string;
@@ -308,8 +326,7 @@ const SALARIO_ASSIGNMENT_FIELDS: ProfessorFieldConfig[] = [
   { key: 'numeroPuntos', label: 'Número de puntos', control: 'number', readonly: true },
   { key: 'valorPunto', label: 'Valor punto', control: 'text', readonly: true },
   { key: 'asignacionSalarial', label: 'Asignación salarial', control: 'text', readonly: true },
-  { key: 'categoriaCatedratico', label: 'Categoría catedrático', control: 'text', readonly: true },
-  { key: 'categoriaEscalafon', label: 'Categoría escalafón', control: 'text', readonly: true },
+  { key: 'categoria', label: 'Categoría', control: 'text', readonly: true },
 
   { key: 'valorContrato', label: 'Valor del contrato', control: 'text', readonly: true },
   { key: 'valorPrestaciones', label: 'Valor prestaciones', control: 'text', readonly: true },
@@ -318,8 +335,7 @@ const SALARIO_ASSIGNMENT_FIELDS: ProfessorFieldConfig[] = [
 ];
 
 const CATEDRA_ASSIGNMENT_FIELDS: ProfessorFieldConfig[] = [
-  { key: 'categoriaCatedratico', label: 'Categoría catedrático', control: 'text', readonly: true },
-  { key: 'categoriaEscalafon', label: 'Categoría escalafón', control: 'text', readonly: true },
+  { key: 'categoria', label: 'Categoría', control: 'text', readonly: true },
   { key: 'fechaLabor', label: 'Fecha labor', control: 'select' },
   { key: 'semanas', label: 'Número de semanas', control: 'number', readonly: false },
 ];
@@ -393,6 +409,40 @@ export function isLockedAssignmentField(key: string): boolean {
   );
 
   return field?.readonly === true;
+}
+
+export function resolveProfessorCategory(
+  idCategoriaCatedratico: number | null | undefined,
+  idCategoriaEscalafon: number | null | undefined,
+  categoriaCatedratico: string | null | undefined,
+  categoriaEscalafon: string | null | undefined,
+): ProfessorCategory {
+  const hasCatedratico = idCategoriaCatedratico != null;
+  const hasEscalafon = idCategoriaEscalafon != null;
+
+  if (hasCatedratico && hasEscalafon) {
+    return { valid: false, reason: 'BOTH' };
+  }
+
+  if (!hasCatedratico && !hasEscalafon) {
+    return { valid: false, reason: 'NONE' };
+  }
+
+  if (hasCatedratico) {
+    return {
+      valid: true,
+      type: 'CATEDRATICO',
+      id: idCategoriaCatedratico,
+      value: categoriaCatedratico?.trim() ?? '',
+    };
+  }
+
+  return {
+    valid: true,
+    type: 'ESCALAFON',
+    id: idCategoriaEscalafon!,
+    value: categoriaEscalafon?.trim() ?? '',
+  };
 }
 
 export function parseCurrencyCOP(value: string | number | null | undefined): number | null {
@@ -513,8 +563,8 @@ export interface AddProfessorFormSnapshot {
   formaPago: string | null;
   idPersonaGeneral: number;
   idTipoVinculacionConvocatoria: number;
-  idCategoriaCatedratico: number;
-  idCategoriaEscalafon?: number | null;
+  idCategoriaCatedratico: number | null;
+  idCategoriaEscalafon: number | null;
   idCoordinacion: number;
   fechaInicio: string;
   fechaFin: string;
@@ -536,12 +586,9 @@ export function buildAddProfessorPayload(
     idPersonaGeneral: snapshot.idPersonaGeneral,
     idTipoVinculacionConvocatoria: snapshot.idTipoVinculacionConvocatoria,
     idCategoriaCatedratico: snapshot.idCategoriaCatedratico,
+    idCategoriaEscalafon: snapshot.idCategoriaEscalafon,
     idCoordinacion: snapshot.idCoordinacion,
   };
-
-  if (snapshot.idCategoriaEscalafon != null) {
-    payload.idCategoriaEscalafon = snapshot.idCategoriaEscalafon;
-  }
 
   if (snapshot.plant) {
     return payload;
