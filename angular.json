@@ -21,6 +21,10 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "outputPath": {
+              "base": "dist/rvd-ng",
+              "browser": ""
+            },
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "polyfills": [
@@ -40,6 +44,7 @@
           },
           "configurations": {
             "production": {
+              "baseHref": "/rvd-ng/",
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",

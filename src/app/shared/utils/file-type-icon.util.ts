@@ -42,5 +42,5 @@ export function getFileTypeIconPath(fileName: string): string {
       ? normalizedExtension
       : 'txt';
 
-  return `/images/file-types/${icon}.svg`;
+  return `images/file-types/${icon}.svg`;
 }

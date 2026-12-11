@@ -20,7 +20,7 @@ export class ImageFallback {
    * En general, este código proporciona una imagen de respaldo en caso de que la imagen original no se cargue correctamente.
    */
   @HostListener('error') onError() {
-      const fallbackUrl = this.appImageFallback || '/images/fallback/image-fallback.png';
+      const fallbackUrl = this.appImageFallback || 'images/fallback/image-fallback.png';
     this.renderer.setAttribute(this.el.nativeElement, 'src', fallbackUrl);
   }
 }
