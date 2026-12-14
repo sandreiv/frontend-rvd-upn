@@ -124,6 +124,15 @@ export const administrationRoutes: Routes = [
             (m) => m.LinkageTypes,
           ),
       },
+      {
+        path: 'puntos-vigencia',
+        loadComponent: () =>
+          import(
+            './points-validity/pages/points-validity/points-validity'
+          ).then(
+            (m) => m.PointsValidity,
+          ),
+      },
     ],
   },
 ];
