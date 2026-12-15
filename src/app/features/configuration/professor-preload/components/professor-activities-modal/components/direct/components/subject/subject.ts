@@ -258,10 +258,21 @@ export class Subject {
       .join(','),
   );
 
+  // Práctica educativa compartida sin clases en Académico no exige bloque ni aviso.
+  private readonly practiceWithoutSchedule = computed(
+    () =>
+      this.isEducationalPractice() &&
+      this.selectedSubject()?.esCompartida === true &&
+      this.selectedGroupId() != null &&
+      !this.scheduleResource.isLoading() &&
+      this.scheduleResource.value().length === 0,
+  );
+
   // Si la materia es compartida y listGroupSchedule ya vino vacío, evitamos otra petición HTTP.
   private readonly sharedGroupWithoutSchedule = computed(
     () =>
       this.addFormOpen() &&
+      !this.isEducationalPractice() &&
       this.showSchedule() &&
       !this.scheduleResource.isLoading() &&
       this.scheduleResource.value().length === 0,
@@ -270,7 +281,11 @@ export class Subject {
   // Valida cruces al elegir grupo (materias normales) o bloques horarios (compartidas).
   private readonly scheduleValidationResource = rxResource({
     params: () => {
-      if (!this.addFormOpen() || this.sharedGroupWithoutSchedule()) {
+      if (
+        !this.addFormOpen() ||
+        this.sharedGroupWithoutSchedule() ||
+        this.practiceWithoutSchedule()
+      ) {
         return undefined;
       }
 
@@ -319,7 +334,12 @@ export class Subject {
       };
     }
 
-    return this.scheduleValidationResource.value();
+    const validation = this.scheduleValidationResource.value();
+    if (this.isEducationalPractice() && validation?.sinHorario) {
+      return null;
+    }
+
+    return validation;
   });
 
   readonly hasScheduleProblem = computed(() => {
@@ -395,7 +415,10 @@ export class Subject {
   readonly showComponents = computed(() => this.selectedSubject()?.esElectiva === true);
 
   readonly showSchedule = computed(
-    () => this.selectedSubject()?.esCompartida === true && this.selectedGroupId() != null,
+    () =>
+      this.selectedSubject()?.esCompartida === true &&
+      this.selectedGroupId() != null &&
+      !this.practiceWithoutSchedule(),
   );
 
   readonly scheduleOptions = computed<Option[]>(() => {
@@ -798,7 +821,7 @@ export class Subject {
     const materia = subject.esElectiva === true ? component : subject;
     const idCentroCosto = this.selectedProgram()?.centroCosto?.id ?? null;
     const data = this.scheduleData(subject);
-    if (subject.esCompartida === true && data == null) {
+    if (subject.esCompartida === true && data == null && !this.practiceWithoutSchedule()) {
       return null;
     }
 
