@@ -106,6 +106,11 @@ export class AdministrationView {
           icon: 'academicCap',
           path: 'tipos-vinculacion',
         },
+        {
+          label: 'Puntos por vigencia',
+          icon: 'calendar',
+          path: 'puntos-vigencia',
+        },
       ],
     },
   ];
