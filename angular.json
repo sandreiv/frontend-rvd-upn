@@ -80,6 +80,11 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "local": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "production"
@@ -95,6 +100,9 @@
             },
             "development": {
               "buildTarget": "rvd:build:development"
+            },
+            "local": {
+              "buildTarget": "rvd:build:local"
             }
           },
           "defaultConfiguration": "development"
