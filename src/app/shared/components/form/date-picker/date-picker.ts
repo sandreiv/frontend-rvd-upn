@@ -1,7 +1,6 @@
 import { Component, ElementRef, EventEmitter, forwardRef, Input, Output, ViewChild } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import flatpickr from 'flatpickr';
-import 'flatpickr/dist/flatpickr.css';
 import { Label } from '../label/label';
 
 @Component({

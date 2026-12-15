@@ -7,6 +7,7 @@ layer(base);
 
 @import "@angular/cdk/overlay-prebuilt.css";
 @import "timepicker-ui/main.css";
+@import 'flatpickr/dist/flatpickr.css';
 
 .cdk-overlay-container:has(.app-tooltip-panel) {
   z-index: 100000;
