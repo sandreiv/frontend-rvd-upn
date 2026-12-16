@@ -15,6 +15,7 @@ import {
 } from '../../../../../shared/components/form/select/select';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
 import { UniversityPeriodItem } from '../../../preload-call/model/preload-call.model';
+import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 import { CoordinationDetail } from '../../components/coordination-detail/coordination-detail';
 import { CoordinationTable } from '../../components/coordination-table/coordination-table';
 import { CoordinationService } from '../../data/coordination.service';
@@ -92,11 +93,16 @@ export class ProfessorPreload implements OnInit {
     defaultValue: [] as CoordinationItem[],
   });
 
-  readonly periodOptions = computed<SelectOption[]>(() =>
-    this.universityPeriods().map((item) => ({
-      value: String(item.id),
-      label: `${item.anio} - ${item.periodo}`,
-    })),
+  readonly periodOptions = computed((): SelectOption[] =>
+    this.universityPeriods().map((period) => {
+      const anio = period.anio ?? period.ano ?? '';
+      const codigo = period.codigoPeriodo ? ` (${period.codigoPeriodo})` : '';
+      return {
+        value: String(period.id),
+        label: `${anio} - ${period.periodo}${codigo}`,
+        badge: formatSentenceValue(period.tipoPeriodo?.trim()) || undefined,
+      };
+    }),
   );
 
   readonly preloadCallOptions = computed<SelectOption[]>(() =>
