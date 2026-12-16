@@ -10,7 +10,7 @@ export const administrationRoutes: Routes = [
     children: [
       {
         path: '',
-        redirectTo: 'tipo-actividades',
+        redirectTo: 'coordinaciones',
         pathMatch: 'full',
       },
       {

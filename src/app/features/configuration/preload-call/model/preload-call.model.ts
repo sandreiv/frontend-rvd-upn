@@ -1,4 +1,7 @@
-﻿export interface ClasificacionDocenteItem {
+﻿import { formatSentenceValue } from '../../../../shared/utils/normalized-text.util';
+import type { Option as SelectOption } from '../../../../shared/components/form/select/select';
+
+export interface ClasificacionDocenteItem {
   id: number;
   descripcion: string;
 }
@@ -121,6 +124,16 @@ export function formatUniversityPeriodLabel(period: UniversityPeriodItem): strin
   }
   const codigo = period.codigoPeriodo ? ` (${period.codigoPeriodo})` : '';
   return `${anio} - ${period.periodo}${codigo}${tipo}`;
+}
+
+export function toUniversityPeriodSelectOption(period: UniversityPeriodItem): SelectOption {
+  const anio = period.anio ?? period.ano ?? '';
+  const codigo = period.codigoPeriodo?.trim() ? ` (${period.codigoPeriodo.trim()})` : '';
+  return {
+    value: String(period.id),
+    label: `${anio} - ${period.periodo}${codigo}`,
+    badge: formatSentenceValue(period.tipoPeriodo?.trim()) || undefined,
+  };
 }
 
 export interface PersonaAutorizaConvocatoriaItem {

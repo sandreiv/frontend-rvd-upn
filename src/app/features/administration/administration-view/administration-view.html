@@ -1,63 +1,75 @@
 <app-breadcrumb />
 
 <div class="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
-  <div class="flex h-fit flex-col gap-6 xl:sticky xl:top-24">
-    @for (section of menuSections; track section.title) {
-      <aside
-        class="h-fit rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3"
+  <div class="h-fit xl:sticky xl:top-24">
+    <aside
+      class="h-fit rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3"
+    >
+      <div
+        class="mb-4 flex items-start gap-3 border-b border-gray-200 pb-4 dark:border-gray-800"
       >
-        <div
-          class="mb-3 flex items-start gap-3 border-b border-gray-200 pb-4 dark:border-gray-800"
+        <span
+          class="inline-flex rounded-lg bg-gray-100 p-2 text-gray-700 dark:bg-gray-800 dark:text-gray-200"
         >
-          <span
-            class="inline-flex rounded-lg bg-gray-100 p-2 text-gray-700 dark:bg-gray-800 dark:text-gray-200"
-          >
-            <app-icon [name]="section.icon" size="sm" />
-          </span>
+          <app-icon [name]="cardHeader.icon" size="sm" />
+        </span>
 
-          <div>
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
-              {{ section.title }}
-            </h3>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              {{ section.description }}
-            </p>
-          </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
+            {{ cardHeader.title }}
+          </h3>
+          <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            {{ cardHeader.description }}
+          </p>
         </div>
+      </div>
 
-        <nav
-          class="space-y-1.5"
-          [attr.aria-label]="'Menu de ' + section.title"
-        >
-          @for (item of section.items; track item.label) {
-            @if (item.path) {
-              <a
-                [routerLink]="item.path"
-                routerLinkActive="bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"
-                class="group flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-              >
-                <app-icon [name]="item.icon" size="xs" [classes]="'shrink-0'" />
-                <span>{{ item.label }}</span>
-              </a>
-            } @else {
-              <button
-                type="button"
-                class="group flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-gray-400 dark:text-gray-500"
-                [disabled]="item.disabled"
-              >
-                <app-icon [name]="item.icon" size="xs" [classes]="'shrink-0'" />
-                <span>{{ item.label }}</span>
-                <span
-                  class="ml-auto rounded-full border border-gray-200 px-2 py-0.5 text-[10px] uppercase tracking-wide dark:border-gray-700"
-                >
-                  Pronto
-                </span>
-              </button>
-            }
-          }
-        </nav>
-      </aside>
-    }
+      <nav class="space-y-4" aria-label="Menú de administración">
+        @for (group of menuGroups; track group.title; let first = $first) {
+          <div
+            [class.border-t]="!first"
+            [class.border-gray-100]="!first"
+            [class.pt-3.5]="!first"
+            [class.dark:border-gray-800]="!first"
+          >
+            <p
+              class="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500"
+            >
+              {{ group.title }}
+            </p>
+
+            <div class="space-y-1">
+              @for (item of group.items; track item.label) {
+                @if (item.path) {
+                  <a
+                    [routerLink]="item.path"
+                    routerLinkActive="bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"
+                    class="group flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+                  >
+                    <app-icon [name]="item.icon" size="xs" [classes]="'shrink-0'" />
+                    <span>{{ item.label }}</span>
+                  </a>
+                } @else {
+                  <button
+                    type="button"
+                    class="group flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-gray-400 dark:text-gray-500"
+                    [disabled]="item.disabled"
+                  >
+                    <app-icon [name]="item.icon" size="xs" [classes]="'shrink-0'" />
+                    <span>{{ item.label }}</span>
+                    <span
+                      class="ml-auto rounded-full border border-gray-200 px-2 py-0.5 text-[10px] uppercase tracking-wide dark:border-gray-700"
+                    >
+                      Pronto
+                    </span>
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        }
+      </nav>
+    </aside>
   </div>
 
   <section class="min-w-0">

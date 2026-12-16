@@ -14,7 +14,10 @@ import {
   type Option as SelectOption,
 } from '../../../../../shared/components/form/select/select';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
-import { UniversityPeriodItem } from '../../../preload-call/model/preload-call.model';
+import {
+  UniversityPeriodItem,
+  toUniversityPeriodSelectOption,
+} from '../../../preload-call/model/preload-call.model';
 import { DeanCoordinationTable } from '../../components/dean-coordination-table/dean-coordination-table';
 import { DeanDetail } from '../../components/dean-detail/dean-detail';
 import { DeanVerificationService } from '../../data/dean-verification.service';
@@ -84,10 +87,7 @@ export class DeanVerification implements OnInit {
   });
 
   readonly periodOptions = computed<SelectOption[]>(() =>
-    this.universityPeriods().map((item) => ({
-      value: String(item.id),
-      label: `${item.anio} - ${item.periodo}`,
-    })),
+    this.universityPeriods().map(toUniversityPeriodSelectOption),
   );
 
   readonly preloadCallOptions = computed<SelectOption[]>(() =>
