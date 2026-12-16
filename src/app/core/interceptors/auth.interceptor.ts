@@ -44,20 +44,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 };
 
 function isSecuredApi(url: string): boolean {
-  if (url.includes('/funcionalidad/arbol-roles')) {
-    return true;
-  }
-
-  if (url.includes('/security-auth')) {
-    return true;
-  }
-
   const rvd = environment.api.baseUrl;
-  const securityAuth = environment.api.securityAuthUrl.trim();
-
-  if (rvd && url.startsWith(rvd)) {
-    return true;
-  }
-
-  return Boolean(securityAuth && url.startsWith(securityAuth));
+  return Boolean(rvd && url.startsWith(rvd));
 }

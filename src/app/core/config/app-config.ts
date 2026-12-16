@@ -47,7 +47,6 @@ export interface AppConfig {
   production: boolean;
   api: {
     baseUrl: string;
-    securityAuthUrl: string;
     endpoints?: ApiEndpoints;
   };
   auth: AuthConfig;
