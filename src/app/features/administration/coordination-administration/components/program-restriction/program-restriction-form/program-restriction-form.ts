@@ -281,7 +281,9 @@ export class ProgramRestrictionForm implements OnChanges {
   }
 
   private formatProgramOptionLabel(item: CoordinationAssociationItem): string {
-    const base = formatSentenceValue(item.programa) || `Programa ${item.idPrograma}`;
+    const name = formatSentenceValue(item.programa) || `Programa ${item.idPrograma}`;
+    const code = item.codigoPrograma?.trim();
+    const base = code ? `${code} - ${name}` : name;
     return this.isActive(item.estado) ? base : `${base} (Inactivo)`;
   }
 

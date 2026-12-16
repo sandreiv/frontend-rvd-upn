@@ -24,6 +24,7 @@ export interface CoordinationAssociationItem {
   idCoordinacion: number;
   coordinacion: string;
   idPrograma?: number | null;
+  codigoPrograma?: string | null;
   programa?: string | null;
   idCentroCosto: number | null;
   centroCosto: string | null;
@@ -130,6 +131,7 @@ export interface ProgramRestrictionItem {
   coordinacion: string;
   idProgramaCoordinacion: number;
   idPrograma: number | null;
+  codigoPrograma?: string | null;
   programa: string;
   idPersonaCoordinacion: number;
   idPersonaGeneral: number;

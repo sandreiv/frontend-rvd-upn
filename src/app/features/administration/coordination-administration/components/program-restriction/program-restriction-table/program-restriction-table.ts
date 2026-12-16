@@ -31,6 +31,11 @@ export class ProgramRestrictionTable {
 
   readonly columns: DataTableColumn<ProgramRestrictionItem>[] = [
     {
+      id: 'codigoPrograma',
+      header: 'Código',
+      cell: (row) => row.codigoPrograma || '-',
+    },
+    {
       id: 'programa',
       header: 'Programa',
       cell: (row) => row.programa || '-',

@@ -4,6 +4,7 @@ import { forNext } from '../../../../core/utils/for-next.function';
 /** Programa de GET /configuration/load/list-program. */
 export interface ProgramItem {
   id: number;
+  codigo?: string | null;
   nombre: string | null;
   centroCosto: CoordinationCentroCosto | null;
 }
