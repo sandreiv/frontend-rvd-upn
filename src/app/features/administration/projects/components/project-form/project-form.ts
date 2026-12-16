@@ -41,6 +41,7 @@ import {
 const CODIGO_MAX_LENGTH = 50;
 const NOMBRE_MAX_LENGTH = 255;
 const ACTA_MAX_LENGTH = 100;
+const TIPO_MATERIA_PARTICULAR_VALIDA = "TRABAJOGRADO";  // Mismo enum que el del backend
 
 type ProjectFormGroup = FormGroup<{
   codigo: FormControl<string>;
@@ -238,7 +239,9 @@ export class ProjectForm implements OnInit, OnChanges {
         this.particularSubjectsService.listSubjects(),
       );
 
-      const options: Option[] = (subjects ?? []).map((subject) => ({
+      const options: Option[] = (subjects ?? [])
+      .filter((subject) => subject.tipoMateria === TIPO_MATERIA_PARTICULAR_VALIDA)
+      .map((subject) => ({
         value: String(subject.id),
 
         label: [

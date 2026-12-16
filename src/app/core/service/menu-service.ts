@@ -1,7 +1,5 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { catchError, map, Observable, of, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import {
   FUNC_ROUTE_MAP,
   FuncRouteItem,
@@ -11,6 +9,7 @@ import { FuncionalidadNodo } from '../model/funcionalidad.model';
 import { AppIconName } from '../../shared/ui/icon/icons';
 import { forNext } from '../utils/for-next.function';
 import { AuthService } from './auth-service';
+import { WebRequestService } from './web-request-service';
 
 export type MenuNavItem = {
   name: string;
@@ -24,7 +23,7 @@ export type MenuNavItem = {
   providedIn: 'root',
 })
 export class MenuService {
-  private readonly http = inject(HttpClient);
+  private readonly webRequestService = inject(WebRequestService);
   private readonly authService = inject(AuthService);
 
   readonly tree = signal<FuncionalidadNodo[]>([]);
@@ -47,19 +46,7 @@ export class MenuService {
       return of(undefined);
     }
 
-    const params = this.buildArbolParams(
-      this.authService.getRoles(),
-      environment.auth.applicationId,
-    );
-
-    const arbolUrl = this.resolveArbolUrl();
-
-    if (!arbolUrl) {
-      this.markLoaded([]);
-      return of(undefined);
-    }
-
-    return this.http.get<unknown>(arbolUrl, { params }).pipe(
+    return this.webRequestService.get<unknown>('/api/auth/arbol-roles').pipe(
       map((payload) => nestByCodigo(normalizeArbol(payload))),
       tap((nodos) => this.markLoaded(nodos)),
       map(() => undefined),
@@ -109,25 +96,6 @@ export class MenuService {
 
   private buildNavItems(nodos: FuncionalidadNodo[]): MenuNavItem[] {
     return toNavItems(nodos);
-  }
-
-  private resolveArbolUrl(): string | null {
-    const configured = environment.api.securityAuthUrl.trim();
-    const issuer = this.authService.getIssuer();
-    const base = configured || issuer;
-
-    if (!base) {
-      return null;
-    }
-
-    return `${base}/funcionalidad/arbol-roles`;
-  }
-
-  private buildArbolParams(roles: string[], appId: number): HttpParams {
-    return roles.reduce(
-      (params, role) => params.append('roles', role),
-      new HttpParams().set('idAplicacion', String(appId)),
-    );
   }
 }
 

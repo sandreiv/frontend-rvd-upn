@@ -2,7 +2,6 @@ export const environment = {
   production: false,
   api: {
     baseUrl: '/rvd',
-    securityAuthUrl: '/security-auth',
   },
   auth: {
     applicationId: 55200,
