@@ -52,7 +52,7 @@ export class InputField implements ControlValueAccessor {
   @Input() value: string | number = '';
   @Input() min?: string | number;
   @Input() max?: string | number;
-  @Input() step?: number;
+  @Input() step?: number | string;
   @Input() disabled: boolean = false;
   @Input() success: boolean = false;
   @Input() error: boolean = false;
@@ -99,11 +99,15 @@ export class InputField implements ControlValueAccessor {
 
   onInput(event: Event) {
     const input = event.target as HTMLInputElement;
-    let value: any = input.value;
-    if (this.type === 'number') {
-      value = input.value.trim() === '' ? null : Number(input.value);
+    if (this.type === 'number' && input.validity?.badInput) {
+      return;
     }
-    this.value = value !== null && value !== undefined ? value : '';
+    const rawValue = input.value;
+    let value: any = rawValue;
+    if (this.type === 'number') {
+      value = rawValue.trim() === '' ? null : Number(rawValue);
+    }
+    this.value = rawValue;
     this.onChange(value);
     this.valueChange.emit(value);
   }

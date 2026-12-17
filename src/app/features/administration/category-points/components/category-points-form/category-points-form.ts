@@ -45,7 +45,7 @@ export class CategoryPointsForm implements OnChanges {
     }),
     puntos: new FormControl(0, {
       nonNullable: true,
-      validators: [Validators.min(0)]
+      validators: [Validators.required, Validators.min(0)]
     }),
     valorPunto: new FormControl(0, {
       nonNullable: true,
@@ -93,8 +93,8 @@ export class CategoryPointsForm implements OnChanges {
     this.form.reset({
       idNivelEducativo: item?.idNivelEducativo != null ? String(item.idNivelEducativo) : '',
       idCategoriaCatedratico: item?.idCategoriaCatedratico != null ? String(item.idCategoriaCatedratico) : '',
-      puntos: item?.puntos ? Number(item.puntos) : 0,
-      valorPunto: item?.valorPunto ? Number(item.valorPunto) : 0,
+      puntos: item?.puntos != null && item.puntos !== '' ? Number(String(item.puntos).replace(',', '.')) : 0,
+      valorPunto: item?.valorPunto != null && item.valorPunto !== '' ? Number(String(item.valorPunto).replace(',', '.')) : 0,
       estado: this.isChecked(item?.estado)
     });
   }

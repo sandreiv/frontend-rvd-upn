@@ -61,7 +61,7 @@
         formControlName="puntos"
         placeholder="Ingrese la cantidad de puntos"
         min="0"
-        [step]="0.1"
+        step="any"
       />
 
       @if (form.controls.puntos.touched && form.controls.puntos.invalid) {
@@ -78,7 +78,7 @@
         formControlName="valorPunto"
         placeholder="Ingrese el valor del punto"
         min="0"
-        [step]="1"
+        step="any"
       />
 
       @if (form.controls.valorPunto.touched && form.controls.valorPunto.invalid) {
