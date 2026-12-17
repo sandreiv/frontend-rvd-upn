@@ -29,6 +29,10 @@ import { Icon } from '../../../../../../../../../shared/ui/icon/icon';
 import { TooltipComponent } from '../../../../../../../../../shared/ui/tooltip';
 import { Checkbox } from '../../../../../../../../../shared/components/form/input/checkbox';
 import { formatSentenceValue } from '../../../../../../../../../shared/utils/normalized-text.util';
+import {
+  SUBJECT_CODE_MAX_LENGTH,
+  subjectCodeText,
+} from '../../../../../../../../../shared/utils/subject-code.util';
 import { ToastService } from '../../../../../../../../../core/service/toastService';
 import { CoordinationService } from '../../../../../../data/coordination.service';
 import { forNext } from '../../../../../../../../../core/utils/for-next.function';
@@ -118,9 +122,12 @@ export class Subject {
     }),
     codigoMateria: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required],
+      validators: [Validators.required, Validators.maxLength(SUBJECT_CODE_MAX_LENGTH)],
     }),
-    codigoComponente: new FormControl('', { nonNullable: true }),
+    codigoComponente: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(SUBJECT_CODE_MAX_LENGTH)],
+    }),
     idGrupo: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required],
@@ -210,11 +217,12 @@ export class Subject {
   private readonly componentsResource = rxResource({
     params: () => {
       const subject = this.selectedSubject();
-      if (subject?.esElectiva !== true || !subject.codigoMateria) {
+      const codigoMateria = subjectCodeText(subject?.codigoMateria);
+      if (subject?.esElectiva !== true || !codigoMateria) {
         return undefined;
       }
 
-      return { codigoMateria: subject.codigoMateria };
+      return { codigoMateria };
     },
     stream: ({ params }) => this.coordinationService.listSubjectComponents(params.codigoMateria),
     defaultValue: [] as SubjectComponentItem[],
@@ -394,9 +402,14 @@ export class Subject {
     }
 
     return this.toOptions(
-      this.componentsResource.value().filter((item) => item.materia?.codigoMateria),
-      (item) => item.materia?.codigoMateria ?? '',
-      (item) => item.materia?.nombre?.trim() || item.materia?.codigoMateria || 'Componente',
+      this.componentsResource.value().filter(
+        (item) => subjectCodeText(item.materia?.codigoMateria) != null,
+      ),
+      (item) => subjectCodeText(item.materia?.codigoMateria) ?? '',
+      (item) =>
+        item.materia?.nombre?.trim() ||
+        subjectCodeText(item.materia?.codigoMateria) ||
+        'Componente',
     );
   });
 
@@ -457,7 +470,9 @@ export class Subject {
         return;
       }
 
-      const subject = subjects.find((item) => item.codigoMateria === code);
+      const subject = subjects.find(
+        (item) => subjectCodeText(item.codigoMateria) === code,
+      );
       if (subject && !this.canSelectSubject(subject)) {
         untracked(() => this.clearSubjectSelection());
       }
@@ -818,10 +833,21 @@ export class Subject {
       return null;
     }
 
-    const materia = subject.esElectiva === true ? component : subject;
     const idCentroCosto = this.selectedProgram()?.centroCosto?.id ?? null;
+    const materia = this.toMateriaRequest(
+      subject.esElectiva === true ? component : subject,
+      idCentroCosto,
+    );
+    const materiaBanco =
+      subject.esElectiva === true
+        ? this.toMateriaRequest(subject, idCentroCosto)
+        : null;
     const data = this.scheduleData(subject);
-    if (subject.esCompartida === true && data == null && !this.practiceWithoutSchedule()) {
+    if (
+      !materia ||
+      (subject.esElectiva === true && !materiaBanco) ||
+      (subject.esCompartida === true && data == null && !this.practiceWithoutSchedule())
+    ) {
       return null;
     }
 
@@ -835,11 +861,8 @@ export class Subject {
           idUnidadRegional,
           idPrograma,
           idGrupo,
-          materia: this.toMateriaRequest(materia, idCentroCosto),
-          materiaBanco:
-            subject.esElectiva === true
-              ? this.toMateriaRequest(subject, idCentroCosto)
-              : null,
+          materia,
+          materiaBanco,
           extras: value.horasExtras ? '1' : '0',
           data,
         },
@@ -854,8 +877,9 @@ export class Subject {
     }
 
     return (
-      this.componentsResource.value().find((item) => item.materia?.codigoMateria === code)
-        ?.materia ?? null
+      this.componentsResource
+        .value()
+        .find((item) => subjectCodeText(item.materia?.codigoMateria) === code)?.materia ?? null
     );
   }
 
@@ -863,12 +887,13 @@ export class Subject {
     subject: SubjectItem | null,
     idCentroCosto: number | null,
   ): DetalleMateriaRequest | null {
-    if (!subject?.codigoMateria) {
+    const codigoMateria = subjectCodeText(subject?.codigoMateria);
+    if (!codigoMateria) {
       return null;
     }
 
     return {
-      codigoMateria: subject.codigoMateria,
+      codigoMateria,
       idCentroCosto,
     };
   }
@@ -915,7 +940,10 @@ export class Subject {
       return null;
     }
 
-    return this.subjectsResource.value().find((item) => item.codigoMateria === code) ?? null;
+    return (
+      this.subjectsResource.value().find((item) => subjectCodeText(item.codigoMateria) === code) ??
+      null
+    );
   }
 
   private groupSubjectCode(): string | null {
@@ -929,9 +957,12 @@ export class Subject {
   private syncComponentValidator(): void {
     const control = this.form.controls.codigoComponente;
     if (this.selectedSubject()?.esElectiva === true) {
-      control.setValidators([Validators.required]);
+      control.setValidators([
+        Validators.required,
+        Validators.maxLength(SUBJECT_CODE_MAX_LENGTH),
+      ]);
     } else {
-      control.clearValidators();
+      control.setValidators([Validators.maxLength(SUBJECT_CODE_MAX_LENGTH)]);
     }
 
     control.updateValueAndValidity({ emitEvent: false });
@@ -1008,19 +1039,22 @@ export class Subject {
   }
 
   private buildSubjectOptions(): Option[] {
-    const subjects = [...this.subjectsResource.value()].sort((left, right) => {
-      const leftPeriod = left.periodo ?? 0;
-      const rightPeriod = right.periodo ?? 0;
-      if (leftPeriod !== rightPeriod) {
-        return leftPeriod - rightPeriod;
-      }
+    const subjects = this.subjectsResource
+      .value()
+      .filter((item) => subjectCodeText(item.codigoMateria) != null)
+      .sort((left, right) => {
+        const leftPeriod = left.periodo ?? 0;
+        const rightPeriod = right.periodo ?? 0;
+        if (leftPeriod !== rightPeriod) {
+          return leftPeriod - rightPeriod;
+        }
 
-      return (left.nombre ?? '').localeCompare(right.nombre ?? '', 'es-CO');
-    });
+        return (left.nombre ?? '').localeCompare(right.nombre ?? '', 'es-CO');
+      });
 
     return subjects.map((item) => ({
-      value: item.codigoMateria,
-      label: item.nombre?.trim() || item.codigoMateria,
+      value: subjectCodeText(item.codigoMateria) ?? '',
+      label: item.nombre?.trim() || subjectCodeText(item.codigoMateria) || '',
       group: item.periodo != null ? `Semestre ${item.periodo}` : undefined,
       disabled: !this.canSelectSubject(item),
     }));

@@ -1,5 +1,6 @@
 import { CoordinationCentroCosto } from './coordination.model';
 import { forNext } from '../../../../core/utils/for-next.function';
+import { subjectCodeText } from '../../../../shared/utils/subject-code.util';
 
 /** Programa de GET /configuration/load/list-program. */
 export interface ProgramItem {
@@ -17,7 +18,7 @@ export interface PensumItem {
   numPeriodos: number | null;
 }
 
-/** Materia de GET /configuration/load/list-subject. */
+/** Materia de GET /configuration/load/list-subject. codigoMateria es texto, máximo 30. */
 export interface SubjectItem {
   codigoMateria: string;
   nombre: string | null;
@@ -92,7 +93,7 @@ export interface ScheduleValidationResult {
   cruces: ScheduleConflictItem[];
 }
 
-/** Materia de GET /configuration/load/list-professor-subjects. */
+/** Materia de GET /configuration/load/list-professor-subjects. El código llega como texto. */
 export interface LoadSubjectRef {
   codigoMateria: string | null;
   nombre: string | null;
@@ -125,7 +126,7 @@ export interface SupportProgramRow {
 
 /** Clave de una materia dentro de un programa. */
 export function professorSubjectKey(item: ProfessorSubjectLoadItem): string | null {
-  const code = item.materia?.codigoMateria?.trim() ?? '';
+  const code = subjectCodeText(item.materia?.codigoMateria) ?? '';
   const programId = item.programa?.id;
   if (!code || programId == null) {
     return null;
@@ -149,7 +150,8 @@ export function supportProgramRows(
       return;
     }
 
-    const name = item.materia?.nombre?.trim() || item.materia?.codigoMateria?.trim() || '';
+    const name =
+      item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '';
     if (!name) {
       return;
     }

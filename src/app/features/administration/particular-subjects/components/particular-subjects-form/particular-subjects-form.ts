@@ -49,6 +49,8 @@ import {
   TypeaheadOption,
 } from '../../../../../shared/components/form/typeahead-select/typeahead-select';
 
+import { subjectCodeText } from '../../../../../shared/utils/subject-code.util';
+
 import { ParticularSubjectsService } from '../../data/particular-subjects.service';
 
 import {
@@ -158,7 +160,10 @@ export class ParticularSubjectsForm
 
     codigoMateria: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required],
+      validators: [
+        Validators.required,
+        Validators.maxLength(30),
+      ],
     }),
 
     tipoMateria: new FormControl('', {
@@ -223,24 +228,18 @@ export class ParticularSubjectsForm
   readonly subjectOptions = computed(() => {
 
     const options =
-      new Map<number, AcademicSubjectItem>();
+      new Map<string, AcademicSubjectItem>();
 
     const selected = this.selectedSubject();
 
     if (selected) {
 
-      options.set(
-        selected.codigoMateria,
-        selected,
-      );
+      this.rememberSubject(options, selected);
     }
 
     for (const subject of this.subjectResults()) {
 
-      options.set(
-        subject.codigoMateria,
-        subject,
-      );
+      this.rememberSubject(options, subject);
     }
 
     return Array.from(options.values());
@@ -281,16 +280,20 @@ export class ParticularSubjectsForm
     const subject =
       item as AcademicSubjectItem;
 
+    const code =
+      subjectCodeText(subject.codigoMateria) ?? '';
+
     return {
 
-      value: String(subject.codigoMateria),
+      value: code,
 
       label: subject.nombre,
 
-      secondaryLabel:
-        String(subject.codigoMateria),
+      secondaryLabel: code || undefined,
 
-      data: subject,
+      data: code
+        ? { ...subject, codigoMateria: code }
+        : subject,
 
     };
   };
@@ -597,15 +600,17 @@ export class ParticularSubjectsForm
 
     const subject = item as AcademicSubjectItem;
 
-    if (
-      !subject ||
-      !this.isValidId(subject.codigoMateria)
-    ) {
+    const code = subjectCodeText(subject?.codigoMateria);
+
+    if (!subject || !code) {
 
       return;
     }
 
-    this.selectedSubject.set(subject);
+    this.selectedSubject.set({
+      ...subject,
+      codigoMateria: code,
+    });
 
     this.subjectSearchTerms.next({
 
@@ -615,9 +620,7 @@ export class ParticularSubjectsForm
 
     });
 
-    this.form.controls.codigoMateria.setValue(
-      String(subject.codigoMateria),
-    );
+    this.form.controls.codigoMateria.setValue(code);
   }
 
   // Precargar o reiniciar formulario.
@@ -668,15 +671,15 @@ export class ParticularSubjectsForm
 
       );
 
+      const code = subjectCodeText(subject.codigoMateria);
+
       this.selectedSubject.set(
 
-        this.isValidId(subject.codigoMateria)
+        code
 
           ? {
-              codigoMateria: subject.codigoMateria,
-              nombre:
-                subject.nombreMateria ||
-                String(subject.codigoMateria),
+              codigoMateria: code,
+              nombre: subject.nombreMateria || code,
             }
 
           : null,
@@ -691,9 +694,7 @@ export class ParticularSubjectsForm
             : '',
 
         codigoMateria:
-          this.selectedSubject()
-            ? String(subject.codigoMateria)
-            : '',
+          this.selectedSubject()?.codigoMateria ?? '',
 
         tipoMateria:
           subject.tipoMateria ?? '',
@@ -775,6 +776,27 @@ export class ParticularSubjectsForm
   }
 
 
+  // Conserva el código como texto para poder mostrarlo al editar.
+
+  private rememberSubject(
+    options: Map<string, AcademicSubjectItem>,
+    subject: AcademicSubjectItem,
+  ): void {
+
+    const code = subjectCodeText(subject.codigoMateria);
+
+    if (!code) {
+
+      return;
+    }
+
+    options.set(code, {
+      ...subject,
+      codigoMateria: code,
+    });
+  }
+
+
   // Validar identificadores académicos.
 
   private isValidId(value: unknown): boolean {
@@ -816,9 +838,12 @@ export class ParticularSubjectsForm
 
     const subject = this.selectedSubject();
 
+    const code = subjectCodeText(subject?.codigoMateria);
+
     if (
       this.form.invalid ||
-      !subject
+      !subject ||
+      !code
     ) {
 
       return;
@@ -844,7 +869,7 @@ export class ParticularSubjectsForm
 
       idPrograma: program?.id ?? null,
 
-      codigoMateria: subject.codigoMateria,
+      codigoMateria: code,
 
       tipoMateria: values.tipoMateria,
 

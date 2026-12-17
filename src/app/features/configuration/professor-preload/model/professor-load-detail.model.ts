@@ -35,7 +35,7 @@ export interface ProfessorLoadPensum {
   numPeriodos: number | null;
 }
 
-/** Materia que trae el detalle de carga. */
+/** Materia que trae el detalle de carga. codigoMateria llega como texto y no se convierte a número. */
 export interface ProfessorLoadSubject {
   codigoMateria: string | null;
   nombre: string | null;

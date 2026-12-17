@@ -19,6 +19,7 @@ import { Option, Select } from '../../../../../../../../../shared/components/for
 import { Button } from '../../../../../../../../../shared/ui/button/button';
 import { Icon } from '../../../../../../../../../shared/ui/icon/icon';
 import { formatSentenceValue } from '../../../../../../../../../shared/utils/normalized-text.util';
+import { subjectCodeText } from '../../../../../../../../../shared/utils/subject-code.util';
 import { ToastService } from '../../../../../../../../../core/service/toastService';
 import { CoordinationService } from '../../../../../../data/coordination.service';
 import { forNext } from '../../../../../../../../../core/utils/for-next.function';
@@ -102,7 +103,8 @@ export class Support {
       seen.add(key);
       chips.push({
         key,
-        nombre: item.materia?.nombre?.trim() || item.materia?.codigoMateria?.trim() || '',
+        nombre:
+          item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '',
         horas: hours[key] ?? null,
       });
     });
@@ -292,7 +294,7 @@ export class Support {
 
     const detalles: DetalleCargaDocenteRequest[] = [];
     forNext(items, (item) => {
-      const codigoMateria = item.materia?.codigoMateria?.trim() ?? '';
+      const codigoMateria = subjectCodeText(item.materia?.codigoMateria) ?? '';
       const idPrograma = item.programa?.id;
       const key = professorSubjectKey(item);
       const horas = key ? hours[key] : null;
@@ -357,13 +359,18 @@ export class Support {
           return;
         }
 
-        const name = item.materia?.nombre?.trim() || item.materia?.codigoMateria?.trim() || '';
+        const name =
+          item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '';
         if (!name) {
           return;
         }
 
         const horas = this.toHours(item.horas);
-        const grupos = this.groupNames(catalog, item.materia?.codigoMateria, program.id);
+        const grupos = this.groupNames(
+          catalog,
+          subjectCodeText(item.materia?.codigoMateria),
+          program.id,
+        );
         const labels = grupos.length > 0 ? grupos : [item.grupo?.nombre?.trim() ?? ''];
         forNext(labels, (grupo) => {
           this.pushSubject(
@@ -388,14 +395,14 @@ export class Support {
     codigo: string | null | undefined,
     idPrograma: number,
   ): string[] {
-    const code = codigo?.trim() ?? '';
+    const code = subjectCodeText(codigo) ?? '';
     const grupos: string[] = [];
     if (!code) {
       return grupos;
     }
 
     forNext(catalog, (item) => {
-      const sameSubject = item.materia?.codigoMateria?.trim() === code;
+      const sameSubject = subjectCodeText(item.materia?.codigoMateria) === code;
       const sameProgram = item.programa?.id === idPrograma;
       const grupo = item.grupo?.nombre?.trim() ?? '';
       if (!sameSubject || !sameProgram || !grupo || grupos.includes(grupo)) {
@@ -535,7 +542,8 @@ export class Support {
 
       seen.add(value);
 
-      const subject = item.materia?.nombre?.trim() || item.materia?.codigoMateria?.trim() || '';
+      const subject =
+        item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '';
       const program = item.programa?.nombre?.trim() ?? '';
       options.push({
         value,

@@ -245,7 +245,7 @@ export class ProjectForm implements OnInit, OnChanges {
         value: String(subject.id),
 
         label: [
-          subject.nombreMateria || String(subject.codigoMateria),
+          subject.nombreMateria || subject.codigoMateria,
           subject.nombrePrograma,
           subject.descripcionTipoMateria || subject.tipoMateria,
         ]

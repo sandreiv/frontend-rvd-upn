@@ -1,4 +1,4 @@
-/** Materia enviada en el detalle de la precarga docente. */
+/** Materia enviada en el detalle de la precarga docente. codigoMateria es texto, máximo 30. */
 export interface DetalleMateriaRequest {
   codigoMateria: string;
   idCentroCosto: number | null;

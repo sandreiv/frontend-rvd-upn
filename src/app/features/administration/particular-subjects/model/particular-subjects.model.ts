@@ -3,7 +3,7 @@
  */
 export interface ParticularSubjectItem {
   id: number;
-  codigoMateria: number;
+  codigoMateria: string;
   nombreMateria: string | null;
   idPrograma: number | null;
   nombrePrograma: string | null;
@@ -17,7 +17,7 @@ export interface ParticularSubjectItem {
  * una materia particular.
  */
 export interface ParticularSubjectFormData {
-  codigoMateria: number;
+  codigoMateria: string;
   idPrograma: number | null;
   tipoMateria: string;
   docentesXgrupo: number | null;
@@ -44,7 +44,8 @@ export interface ParticularSubjectProgramItem {
 /**
  * Materia académica disponible.
  */
+/** Materia de GET /subjects. El código es texto y puede incluir caracteres que no son dígitos. */
 export interface AcademicSubjectItem {
-  codigoMateria: number;
+  codigoMateria: string;
   nombre: string;
 }
