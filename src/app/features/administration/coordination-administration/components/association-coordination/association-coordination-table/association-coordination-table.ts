@@ -37,6 +37,11 @@ export class AssociationCoordinationTable {
       formatAsSentence: true,
     },
     {
+      id: 'codigoPrograma',
+      header: 'Código',
+      cell: (row) => row.codigoPrograma || '-',
+    },
+    {
       id: 'programa',
       header: 'Programa',
       cell: (row) => row.programa || '-',

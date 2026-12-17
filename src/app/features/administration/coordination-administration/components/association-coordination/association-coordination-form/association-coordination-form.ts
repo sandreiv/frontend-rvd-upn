@@ -50,7 +50,7 @@ export class AssociationCoordinationForm implements OnChanges {
   });
 
   get programOptions(): Option[] {
-    return this.toOptions(this.programs());
+    return this.toOptions(this.programs(), true);
   }
 
   get costCenterOptions(): Option[] {

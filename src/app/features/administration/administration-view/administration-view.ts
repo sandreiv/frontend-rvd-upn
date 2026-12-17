@@ -19,10 +19,8 @@ type AdministrationMenuItem = {
   disabled?: boolean;
 };
 
-type AdministrationMenuSection = {
+type AdministrationMenuGroup = {
   title: string;
-  description: string;
-  icon: AppIconName;
   items: AdministrationMenuItem[];
 };
 
@@ -33,33 +31,20 @@ type AdministrationMenuSection = {
   templateUrl: './administration-view.html',
 })
 export class AdministrationView {
-  readonly menuSections: AdministrationMenuSection[] = [
+  readonly cardHeader = {
+    title: 'Administración',
+    description: 'Administra los parámetros base del sistema',
+    icon: 'adjustmentsHorizontal' as AppIconName,
+  };
+
+  readonly menuGroups: AdministrationMenuGroup[] = [
     {
-      title: 'Administración',
-      description: 'Administra los parámetros base del sistema',
-      icon: 'adjustmentsHorizontal',
+      title: 'Estructura y flujo',
       items: [
         {
-          label: 'Tipo actividades',
-          icon: 'bookOpen',
-          path: 'tipo-actividades',
-        },
-        {
-          label: 'Grupos de Convocatoria',
-          icon: 'calendar',
-          path: 'grupos-convocatoria',
-        },
-      ],
-    },
-    {
-      title: 'Tablas básicas',
-      description: 'Administra las tablas básicas',
-      icon: 'newspaper',
-      items: [
-        {
-          label: 'Novedades',
-          icon: 'newspaper',
-          path: 'tablas-basicas/novedades',
+          label: 'Coordinaciones',
+          icon: 'home',
+          path: 'coordinaciones',
         },
         {
           label: 'Estados',
@@ -71,10 +56,20 @@ export class AdministrationView {
           icon: 'userCircle',
           path: 'perfiles',
         },
+      ],
+    },
+    {
+      title: 'Vinculación y actividades',
+      items: [
         {
-          label: 'Coordinaciones',
-          icon: 'home',
-          path: 'coordinaciones',
+          label: 'Tipos de vinculación',
+          icon: 'academicCap',
+          path: 'tipos-vinculacion',
+        },
+        {
+          label: 'Tipo actividades',
+          icon: 'bookOpen',
+          path: 'tipo-actividades',
         },
         {
           label: 'Vinculación actividades',
@@ -87,29 +82,44 @@ export class AdministrationView {
           path: 'restricciones-actividades',
         },
         {
-          label: 'Tipos de documentos',
-          icon: 'file',
-          path: 'tipos-documentos',
-        },
-        {
           label: 'Materias particulares',
           icon: 'bookOpen',
           path: 'materias-particulares',
+        },
+      ],
+    },
+    {
+      title: 'Liquidación y puntos',
+      items: [
+        {
+          label: 'Puntos por vigencia',
+          icon: 'calendar',
+          path: 'puntos-vigencia',
         },
         {
           label: 'Puntos por categoría',
           icon: 'award',
           path: 'puntos-categoria',
         },
+      ],
+    },
+    {
+      title: 'Complementarios',
+      items: [
         {
-          label: 'Tipos de vinculación',
-          icon: 'academicCap',
-          path: 'tipos-vinculacion',
+          label: 'Novedades',
+          icon: 'newspaper',
+          path: 'tablas-basicas/novedades',
         },
         {
-          label: 'Puntos por vigencia',
+          label: 'Tipos de documentos',
+          icon: 'file',
+          path: 'tipos-documentos',
+        },
+        {
+          label: 'Grupos de Convocatoria',
           icon: 'calendar',
-          path: 'puntos-vigencia',
+          path: 'grupos-convocatoria',
         },
       ],
     },

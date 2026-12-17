@@ -24,6 +24,7 @@ import {
   UniversityPeriodItem,
   formatUniversityPeriodLabel,
   resolvePreloadCallYear,
+  toUniversityPeriodSelectOption,
 } from '../../model/preload-call.model';
 import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 
@@ -53,15 +54,7 @@ export class PreloadCall implements OnInit, OnDestroy {
   readonly universityPeriods = computed(() => this.universityPeriodsResource.value());
 
   readonly universityPeriodOptions = computed((): SelectOption[] =>
-    this.universityPeriods().map((period) => {
-      const anio = period.anio ?? period.ano ?? '';
-      const codigo = period.codigoPeriodo ? ` (${period.codigoPeriodo})` : '';
-      return {
-        value: String(period.id),
-        label: `${anio} - ${period.periodo}${codigo}`,
-        badge: formatSentenceValue(period.tipoPeriodo?.trim()) || undefined,
-      };
-    }),
+    this.universityPeriods().map(toUniversityPeriodSelectOption),
   );
 
   readonly selectedUniversityPeriodId = signal<string>('');

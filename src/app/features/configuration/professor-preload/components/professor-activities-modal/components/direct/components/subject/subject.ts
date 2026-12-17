@@ -382,7 +382,11 @@ export class Subject {
     this.toOptions(
       this.programsResource.value(),
       (item) => String(item.id),
-      (item) => item.nombre?.trim() || 'Programa',
+      (item) => {
+        const name = item.nombre?.trim() || 'Programa';
+        const code = item.codigo?.trim();
+        return code ? `${code} - ${name}` : name;
+      },
     ),
   );
 
