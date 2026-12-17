@@ -19,10 +19,12 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Icon } from '../../../ui/icon/icon';
 import { formatSentenceValue } from '../../../utils/normalized-text.util';
+import { TooltipComponent } from '../../../ui/tooltip';
 
 export interface Option {
   value: string;
   label: string;
+  description?: string;
   group?: string;
   badge?: string;
   disabled?: boolean;
@@ -42,7 +44,7 @@ type SelectPanelItem =
 @Component({
   selector: 'app-select',
   standalone: true,
-  imports: [CommonModule, NgTemplateOutlet, Icon],
+  imports: [CommonModule, NgTemplateOutlet, Icon, TooltipComponent],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -74,6 +76,7 @@ export class Select implements ControlValueAccessor {
   searchPlaceholder = input('Buscar...');
   emptyText = input('Sin resultados');
   multiple = input(false);
+  showOptionTooltip = input(false);
 
   // CVA value
   value = model<string>('');
@@ -290,6 +293,14 @@ export class Select implements ControlValueAccessor {
     }
 
     return this.value() === optionValue;
+  }
+
+  optionTooltipText(option: Option): string {
+    return [
+      option.value,
+      option.label,
+      option.description,
+    ].filter(Boolean).join(' - ');
   }
 
   onQueryInput(event: Event) {
