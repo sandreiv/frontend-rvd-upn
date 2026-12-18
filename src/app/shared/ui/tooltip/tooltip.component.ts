@@ -31,7 +31,7 @@ import { AppIconName } from '../icon/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
-      class="inline-flex"
+      class="inline-flex w-full"
       [appTooltip]="template() || text()"
       [tooltipPlacement]="placement()"
       [tooltipTheme]="theme()"

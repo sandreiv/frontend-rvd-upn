@@ -5,6 +5,7 @@ import { formatSentenceValue } from '../../../../shared/utils/normalized-text.ut
 export interface CostCenterSelectOption {
   value: string;
   label: string;
+  badge?: string;
   group?: string;
 }
 
@@ -12,6 +13,7 @@ export interface CostCenterSelectOption {
 export interface CoordinationCostCenter {
   id: number;
   descripcion: string | null;
+  codigo: string | null;
 }
 
 /** Programa de la coordinación con sus centros de costo. */
@@ -106,6 +108,7 @@ function pushCostCenter(
   options.push({
     value,
     label: formatSentenceValue(center.descripcion),
+    badge: center.codigo ?? undefined,
     group: formatSentenceValue(group),
   });
 }
