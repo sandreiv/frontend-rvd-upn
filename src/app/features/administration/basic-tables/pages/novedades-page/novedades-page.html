@@ -16,6 +16,12 @@
       <app-novedad-table
         [items]="items()"
         [selectedIds]="selectedIds()"
+        [currentPage]="currentPage()"
+        [pageSize]="pageSize()"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
         (selectedIdsChange)="onSelectedIdsChange($event)"
         (refreshItems)="refresh()"
         (addItem)="openCreateForm()"

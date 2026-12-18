@@ -2,6 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { WebRequestService } from "../../../../core/service/web-request-service";
 import { Observable } from "rxjs";
 import { CategoryPointsCatalogs, CategoryPointsFormData, CategoryPointsItem, DeleteBulkCategoryPointsRequest } from "../model/category-points.model";
+import { PageResponse } from "../../../../shared/model/page-response.model";
 
 @Injectable({
   providedIn: 'root',
@@ -30,6 +31,19 @@ export class CategoryPointsService {
   list(): Observable<CategoryPointsItem[]> {
     return this.webRequestService.get<CategoryPointsItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista los puntos por categoría configurados en el sistema mediante paginación.
+   * 
+   * @param page Número de página
+   * @param size Cantidad de registros por página
+   * @returns Observable con los puntos por categoría registrados.
+   */
+  listPaginated(page: number, size: number): Observable<PageResponse<CategoryPointsItem>> {
+    return this.webRequestService.get<PageResponse<CategoryPointsItem>>(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

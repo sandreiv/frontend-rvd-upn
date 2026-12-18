@@ -6,6 +6,7 @@ import {
   ProjectCallFormData,
   ProjectCallItem,
 } from '../model/project-calls.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -20,6 +21,15 @@ export class ProjectCallsService {
   listProjectCalls(): Observable<ProjectCallItem[]> {
     return this.webRequestService.get<ProjectCallItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista los grupos de proyectos y convocatorias registradas mediante paginación.
+   */
+  listProjectCallsPaginated(page: number, size: number): Observable<PageResponse<ProjectCallItem>> {
+    return this.webRequestService.get<PageResponse<ProjectCallItem>>(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

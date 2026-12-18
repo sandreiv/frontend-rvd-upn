@@ -14,6 +14,7 @@ import {
   ParticularSubjectProgramItem,
   AcademicSubjectItem,
 } from '../model/particular-subjects.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -35,6 +36,18 @@ export class ParticularSubjectsService {
       ParticularSubjectItem[]
     >(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista las materias particulares registradas mediante paginación.
+   */
+  listSubjectsPaginated(page: number, size: number): Observable<PageResponse<ParticularSubjectItem>> {
+
+    return this.webRequestService.get<
+      PageResponse<ParticularSubjectItem>
+    >(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

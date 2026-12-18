@@ -49,6 +49,11 @@ export class NovedadesPage
   readonly selectedItem =
     signal<NovedadItem | null>(null);
 
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly totalPages = signal(0);
+
   readonly showForm =
     signal(false);
 
@@ -264,27 +269,59 @@ export class NovedadesPage
     this.selectedIds.set(ids);
   }
 
-  async refresh():
+  async refresh(page = this.currentPage()):
     Promise<void> {
 
     this.isLoading.set(true);
+    const size = this.pageSize();
 
     try {
       const rows =
         await firstValueFrom(
-          this.novedadesService.list(),
+          this.novedadesService.listPaginated(page, size),
         );
+      
+      // Si la ultima página termina sin registros, recarga la anterior
+      if ((page > 0) && (rows.content.length === 0)) {
+        await this.refresh(page - 1);
+        return;
+      }
 
       this.items.set(
-        rows ?? [],
+        rows.content ?? [],
       );
-
+      this.currentPage.set(rows.page);
+      this.totalElements.set(rows.totalElements);
+      this.totalPages.set(rows.totalPages);
     } catch (error) {
       console.error(error);
 
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  async onPageChange(page: number): Promise<void> {
+    if (
+      page < 0 ||
+      page >= this.totalPages() ||
+      page === this.currentPage()
+    ) {
+      return;
+    }
+
+    await this.refresh(page);
+  }
+
+  async onPageSizeChange(size: number): Promise<void> {
+    if (size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+
+    await this.refresh(0);
   }
 
   private resetDeleteState():

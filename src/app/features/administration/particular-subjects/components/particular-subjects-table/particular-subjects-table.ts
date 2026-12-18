@@ -19,11 +19,12 @@ import {
 import {
   ParticularSubjectItem,
 } from '../../model/particular-subjects.model';
+import { Pagination } from '../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-particular-subjects-table',
   standalone: true,
-  imports: [DataTable],
+  imports: [DataTable, Pagination],
   templateUrl: './particular-subjects-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,8 +34,19 @@ export class ParticularSubjectsTable {
 
   selectedIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   @Output()
   refreshItems = new EventEmitter<void>();
+
+  @Output()
+  pageChange = new EventEmitter<number>();
+  
+  @Output()
+  pageSizeChange = new EventEmitter<number>();
 
   @Output()
   addItem = new EventEmitter<void>();

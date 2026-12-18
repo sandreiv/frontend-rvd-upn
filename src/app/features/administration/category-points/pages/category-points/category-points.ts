@@ -24,6 +24,11 @@ export class CategoryPoints implements OnInit, OnDestroy {
   readonly selectedIds = signal<string[]>([]);
   readonly selectedItem = signal<CategoryPointsItem|null>(null);
 
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly totalPages = signal(0);
+
   readonly niveles = signal<CatalogOptionItem[]>([]);
   readonly categorias = signal<CatalogOptionItem[]>([]);
 
@@ -55,7 +60,10 @@ export class CategoryPoints implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     this.breadcrumbTitle.setPageTitle('Puntos por categoría');
 
-    await this.refresh();
+    await Promise.all([
+      this.loadCatalogs(),
+      this.refresh()
+    ]);
   }
 
   ngOnDestroy(): void {
@@ -160,26 +168,65 @@ export class CategoryPoints implements OnInit, OnDestroy {
     this.selectedIds.set(ids);
   }
 
-  async refresh(): Promise<void> {
+  async refresh(page = this.currentPage()): Promise<void> {
     this.isLoading.set(true);
-    try {
-      const [
-        catalogs,
-        rows
-      ] = await Promise.all([
-        firstValueFrom(this.service.getCatalogs()),
-        firstValueFrom(this.service.list())
-      ]);
+    const size = this.pageSize();
 
-      this.niveles.set(catalogs.niveles ?? []);
-      this.categorias.set(catalogs.categorias ?? []);
-      this.items.set(rows ?? []);
-      
+    try {
+      const rows =
+        await firstValueFrom(
+          this.service.listPaginated(page, size)
+        );
+
+      // Si la ultima página termina sin registros, recarga la anterior
+      if ((page > 0) && (rows.content.length === 0)) {
+        await this.refresh(page - 1);
+        return;
+      }
+
+      this.items.set(rows.content ?? []);
+      this.currentPage.set(rows.page);
+      this.totalElements.set(rows.totalElements);
+      this.totalPages.set(rows.totalPages);
     } catch (error) {
       console.error(error);
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  private async loadCatalogs(): Promise<void> {
+    try {
+      const catalogs = await firstValueFrom(this.service.getCatalogs());
+
+      this.niveles.set(catalogs.niveles ?? []);
+      this.categorias.set(catalogs.categorias ?? []);
+    } catch (error) {
+      console.error(error);
+    }
+  } 
+
+  async onPageChange(page: number): Promise<void> {
+    if (
+      page < 0 ||
+      page >= this.totalPages() ||
+      page === this.currentPage()
+    ) {
+      return;
+    }
+
+    await this.refresh(page);
+  }
+
+  async onPageSizeChange(size: number): Promise<void> {
+    if (size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+
+    await this.refresh(0);
   }
 
 
