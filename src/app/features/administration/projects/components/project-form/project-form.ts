@@ -38,9 +38,9 @@ import {
   TipoActividadProyectoItem,
 } from '../../model/projects.model';
 
-const CODIGO_MAX_LENGTH = 50;
-const NOMBRE_MAX_LENGTH = 255;
-const ACTA_MAX_LENGTH = 100;
+const CODIGO_MAX_LENGTH = 30;
+const NOMBRE_MAX_LENGTH = 1000;
+const ACTA_MAX_LENGTH = 150;
 const TIPO_MATERIA_PARTICULAR_VALIDA = "TRABAJOGRADO";  // Mismo enum que el del backend
 
 type ProjectFormGroup = FormGroup<{
