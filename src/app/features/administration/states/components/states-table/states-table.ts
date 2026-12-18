@@ -21,10 +21,11 @@ import {
 } from '../../../../../shared/ui/data-table/table.types';
 
 import { StateItem } from '../../model/states.model';
+import { Pagination } from '../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-states-table',
-  imports: [DataTable, TooltipDirective,],
+  imports: [DataTable, TooltipDirective, Pagination],
   templateUrl: './states-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,7 +39,16 @@ export class StatesTable implements OnInit {
 
   selectedStateIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   @Output() refreshStates = new EventEmitter<void>();
+
+  @Output() pageChange = new EventEmitter<number>();
+  
+  @Output() pageSizeChange = new EventEmitter<number>();
 
   @Output() addState = new EventEmitter<void>();
 

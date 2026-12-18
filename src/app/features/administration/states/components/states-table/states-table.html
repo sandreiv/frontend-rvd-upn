@@ -13,6 +13,15 @@
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
 />
 
+<app-pagination
+  [currentPage]="currentPage()"
+  [pageSize]="pageSize()"
+  [totalElements]="totalElements()"
+  [totalPages]="totalPages()"
+  (pageChange)="pageChange.emit($event)"
+  (pageSizeChange)="pageSizeChange.emit($event)"
+/>
+
 <!-- Columna Estado siguiente -->
 
 <ng-template #nextStatesTpl let-row>

@@ -19,10 +19,11 @@ import {
 import { Badge } from '../../../../../shared/ui/badge/badge';
 import { TooltipDirective } from '../../../../../shared/ui/tooltip/tooltip.directive';
 import { ProjectCallItem } from '../../model/project-calls.model';
+import { Pagination } from '../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-project-calls-table',
-  imports: [DataTable, Badge, TooltipDirective],
+  imports: [DataTable, Badge, TooltipDirective, Pagination],
   templateUrl: './project-calls-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -36,7 +37,14 @@ export class ProjectCallsTable implements OnInit {
   projectCalls = input<ProjectCallItem[]>([]);
   selectedProjectCallIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   @Output() refreshProjectCalls = new EventEmitter<void>();
+  @Output() pageChange = new EventEmitter<number>();
+  @Output() pageSizeChange = new EventEmitter<number>();
   @Output() addProjectCall = new EventEmitter<void>();
   @Output() editProjectCall = new EventEmitter<ProjectCallItem>();
   @Output() deleteProjectCall = new EventEmitter<ProjectCallItem>();

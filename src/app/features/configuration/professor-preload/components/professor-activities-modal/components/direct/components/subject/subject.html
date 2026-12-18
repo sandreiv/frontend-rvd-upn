@@ -29,6 +29,7 @@
             [options]="programOptions()"
             placeholder="Seleccione el programa"
             [disabled]="isProgramDisabled()"
+            [showOptionTooltip]="true"
           />
         </div>
         <div>
@@ -57,6 +58,7 @@
               formControlName="codigoComponente"
               [options]="componentOptions()"
               placeholder="Seleccione el componente"
+              [showOptionTooltip]="true"
             />
           </div>
         }
@@ -68,6 +70,7 @@
             placeholder="Seleccione el grupo"
             labelFormat="none"
             [disabled]="isGroupDisabled()"
+            [showOptionTooltip]="true"
           />
         </div>
         @if (showSchedule()) {

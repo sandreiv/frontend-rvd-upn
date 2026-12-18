@@ -14,10 +14,11 @@ import {
   DataTableToolbarActionEvent,
 } from '../../../../../shared/ui/data-table/table.types';
 import { NovedadItem } from '../../model/novedades.model';
+import { Pagination } from '../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-novedad-table',
-  imports: [DataTable],
+  imports: [DataTable, Pagination],
   templateUrl: './novedad-table.html',
   changeDetection:
     ChangeDetectionStrategy.OnPush,
@@ -26,9 +27,19 @@ export class NovedadTable {
   items = input<NovedadItem[]>([]);
   selectedIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   @Output()
   refreshItems =
     new EventEmitter<void>();
+  
+  @Output()
+  pageChange = new EventEmitter<number>();
+  @Output()
+  pageSizeChange = new EventEmitter<number>();
 
   @Output()
   addItem =

@@ -62,6 +62,7 @@
         formControlName="idCentroCosto"
         [options]="costCenterOptions()"
         placeholder="Seleccione el centro de costo"
+        [showOptionTooltip]="true"
         (searchChange)="onSearchCostCenter($event)"
       >
         <ng-template #groupTemplate let-group let-count="count">

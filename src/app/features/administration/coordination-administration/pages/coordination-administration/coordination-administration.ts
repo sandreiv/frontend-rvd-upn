@@ -259,6 +259,11 @@ export class CoordinationAdministration implements OnInit {
   readonly selectedParentCoordination = signal<CoordinationManagementItem | null>(null);
   readonly selectedInternalCoordination = signal<CoordinationManagementItem | null>(null);
 
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly totalPages = signal(0);
+
   readonly showCoordinationForm = signal(false);
   readonly showCoordinationDeleteModal = signal(false);
   readonly coordinationIdsToDelete = signal<number[]>([]);
@@ -361,10 +366,12 @@ export class CoordinationAdministration implements OnInit {
     this.showCoordinationForm.set(false);
     this.coordinationViewMode.set('children');
 
+    this.currentPage.set(0);
+
     await this.refreshChildCoordinations();
   }
 
-  backToParentCoordinations(): void {
+  async backToParentCoordinations(): Promise<void> {
     this.coordinationViewMode.set('parents');
     this.selectedParentCoordination.set(null);
     this.selectedInternalCoordination.set(null);
@@ -375,6 +382,8 @@ export class CoordinationAdministration implements OnInit {
 
     this.appliedCoordinationFilterId.set(null);
     this.closeForm();
+
+    await this.refreshParentCoordinations(0);
   }
 
   openInternalConfiguration(coordination: CoordinationManagementItem): void {
@@ -444,15 +453,25 @@ export class CoordinationAdministration implements OnInit {
     }
   }
 
-  async refreshParentCoordinations(): Promise<void> {
+  async refreshParentCoordinations(page = this.currentPage()): Promise<void> {
     this.isLoading.set(true);
+    const size = this.pageSize();
 
     try {
       const rows = await firstValueFrom(
-        this.administrationService.listParentCoordinations(),
+        this.administrationService.listParentCoordinationsPaginated(page, size),
       );
 
-      this.managedCoordinations.set(rows ?? []);
+      // Si la ultima página termina sin registros, recarga la anterior
+      if ((page > 0) && (rows.content.length === 0)) {
+        await this.refreshParentCoordinations(page - 1);
+        return;
+      }
+
+      this.managedCoordinations.set(rows.content ?? []);
+      this.currentPage.set(rows.page);
+      this.totalElements.set(rows.totalElements);
+      this.totalPages.set(rows.totalPages);
     } catch (error) {
       console.error(error);
     } finally {
@@ -460,7 +479,7 @@ export class CoordinationAdministration implements OnInit {
     }
   }
 
-  async refreshChildCoordinations(): Promise<void> {
+  async refreshChildCoordinations(page = this.currentPage()): Promise<void> {
     const parent = this.selectedParentCoordination();
 
     if (!parent?.id) {
@@ -468,13 +487,23 @@ export class CoordinationAdministration implements OnInit {
     }
 
     this.isLoading.set(true);
+    const size = this.pageSize();
 
     try {
       const rows = await firstValueFrom(
-        this.administrationService.listChildCoordinations(parent.id),
+        this.administrationService.listChildCoordinationsPaginated(parent.id, page, size),
       );
 
-      this.childCoordinations.set(rows ?? []);
+      // Si la última página queda vacía, regresar a la anterior.
+      if (page > 0 && rows.content.length === 0) {
+        await this.refreshChildCoordinations(page - 1);
+        return;
+      }
+
+      this.childCoordinations.set(rows.content ?? []);
+      this.currentPage.set(rows.page);
+      this.totalElements.set(rows.totalElements);
+      this.totalPages.set(rows.totalPages);
     } catch (error) {
       console.error(error);
     } finally {
@@ -489,6 +518,39 @@ export class CoordinationAdministration implements OnInit {
     }
 
     await this.refreshParentCoordinations();
+  }
+
+  async onPageChange(page: number): Promise<void> {
+    if (
+      page < 0 ||
+      page >= this.totalPages() ||
+      page === this.currentPage()
+    ) {
+      return;
+    }
+
+    if (this.isChildrenView()) {
+      await this.refreshChildCoordinations(page);
+      return;
+    }
+
+    await this.refreshParentCoordinations(page);
+  }
+
+  async onPageSizeChange(size: number): Promise<void> {
+    if (size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+
+    if (this.isChildrenView()) {
+      await this.refreshChildCoordinations(0);
+      return;
+    }
+
+    await this.refreshParentCoordinations(0);
   }
 
   onSelectedCoordinationIdsChange(ids: string[]): void {
@@ -575,14 +637,16 @@ export class CoordinationAdministration implements OnInit {
         peopleCoordinations,
         costCenterAssignments,
         programRestrictions,
-        parentCoordinations,
+        parentCoordinationsPage,
       ] = await Promise.all([
         firstValueFrom(this.administrationService.getCatalogs()),
         firstValueFrom(this.administrationService.listAssociations()),
         firstValueFrom(this.administrationService.listPeopleCoordinations()),
         firstValueFrom(this.administrationService.listCostCenterAssignments()),
         firstValueFrom(this.administrationService.listProgramRestrictions()),
-        firstValueFrom(this.administrationService.listParentCoordinations()),
+        firstValueFrom(this.administrationService.listParentCoordinationsPaginated(
+          this.currentPage(), this.pageSize()
+        )),
       ]);
 
       this.coordinations.set(catalogs.coordinaciones ?? []);
@@ -593,7 +657,11 @@ export class CoordinationAdministration implements OnInit {
       this.peopleCoordinations.set(peopleCoordinations ?? []);
       this.costCenterAssignments.set(costCenterAssignments ?? []);
       this.programRestrictions.set(programRestrictions ?? []);
-      this.managedCoordinations.set(parentCoordinations ?? []);
+
+      this.managedCoordinations.set(parentCoordinationsPage.content ?? []);
+      this.currentPage.set(parentCoordinationsPage.page);
+      this.totalElements.set(parentCoordinationsPage.totalElements);
+      this.totalPages.set(parentCoordinationsPage.totalPages);
     } catch (error) {
       console.error(error);
     } finally {

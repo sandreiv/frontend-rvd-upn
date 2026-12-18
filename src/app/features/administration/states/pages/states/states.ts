@@ -56,6 +56,11 @@ export class States implements OnInit, OnDestroy {
 
   readonly selectedState = signal<StateItem | null>(null);
 
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly totalPages = signal(0);
+
   readonly showForm = signal(false);
 
   readonly nextStatesOrigin = signal<StateItem | null>(null);
@@ -388,22 +393,31 @@ export class States implements OnInit, OnDestroy {
     this.selectedStateIds.set(ids);
   }
 
-  async refreshStates(): Promise<void> {
+  async refreshStates(page = this.currentPage()): Promise<void> {
 
     if (this.isLoading()) {
       return;
     }
 
     this.isLoading.set(true);
+    const size = this.pageSize();
 
     try {
 
       const rows = await firstValueFrom(
-        this.statesService.listStates(),
+        this.statesService.listStatesPagination(page, size),
       );
 
-      this.states.set(rows ?? []);
+      // Si la ultima página termina sin registros, recarga la anterior
+      if ((page > 0) && (rows.content.length === 0)) {
+        await this.refreshStates(page - 1);
+        return;
+      }
 
+      this.states.set(rows.content ?? []);
+      this.currentPage.set(rows.page);
+      this.totalElements.set(rows.totalElements);
+      this.totalPages.set(rows.totalPages);
       this.selectedStateIds.set([]);
 
     } catch (error) {
@@ -414,6 +428,29 @@ export class States implements OnInit, OnDestroy {
 
       this.isLoading.set(false);
     }
+  }
+
+  async onPageChange(page: number): Promise<void> {
+    if (
+      page < 0 ||
+      page >= this.totalPages() ||
+      page === this.currentPage()
+    ) {
+      return;
+    }
+
+    await this.refreshStates(page);
+  }
+
+  async onPageSizeChange(size: number): Promise<void> {
+    if (size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+
+    await this.refreshStates(0);
   }
 
   private resetDeleteModalState(): void {

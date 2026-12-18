@@ -16,6 +16,12 @@
       <app-project-calls-table
         [projectCalls]="projectCalls()"
         [selectedProjectCallIds]="selectedProjectCallIds()"
+        [currentPage]="currentPage()"
+        [pageSize]="pageSize()"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
         (selectedProjectCallIdsChange)="onSelectedIdsChange($event)"
         (refreshProjectCalls)="refreshProjectCalls()"
         (addProjectCall)="openCreateForm()"

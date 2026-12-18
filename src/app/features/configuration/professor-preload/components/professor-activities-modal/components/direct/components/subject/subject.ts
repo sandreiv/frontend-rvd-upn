@@ -370,11 +370,8 @@ export class Subject {
     this.toOptions(
       this.programsResource.value(),
       (item) => String(item.id),
-      (item) => {
-        const name = item.nombre?.trim() || 'Programa';
-        const code = item.codigo?.trim();
-        return code ? `${code} - ${name}` : name;
-      },
+      (item) => item.nombre?.trim() || 'Programa',
+      (item) => item.codigo?.trim() || '',
     ),
   );
 
@@ -402,6 +399,7 @@ export class Subject {
         item.materia?.nombre?.trim() ||
         subjectCodeText(item.materia?.codigoMateria) ||
         'Componente',
+      (item) => subjectCodeText(item.materia?.codigoMateria) ?? '',
     );
   });
 
@@ -414,10 +412,8 @@ export class Subject {
       this.groupsResource.value(),
       (item) => String(item.id),
       (item) => this.groupLabel(item),
-    ).map((option) => ({
-      ...option,
-      badge: option.value,
-    }));
+      (item) => String(item.id),
+    );
   });
 
   readonly showComponents = computed(() => this.selectedSubject()?.esElectiva === true);
@@ -1078,12 +1074,14 @@ export class Subject {
     items: T[],
     resolveValue: (item: T) => string,
     resolveLabel: (item: T) => string,
+    resolveBadge?: (item: T) => string | undefined,
   ): Option[] {
     return [...items]
       .sort((left, right) => resolveLabel(left).localeCompare(resolveLabel(right), 'es-CO'))
       .map((item) => ({
         value: resolveValue(item),
         label: resolveLabel(item),
+        badge: resolveBadge?.(item),
       }));
   }
 

@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, EventEmitter, input, model, Output 
 import { CategoryPointsItem } from "../../model/category-points.model";
 import { DataTableActionEvent, DataTableColumn, DataTableRowAction, DataTableToolbarActionEvent } from "../../../../../shared/ui/data-table/table.types";
 import { DataTable } from "../../../../../shared/ui/data-table/data-table";
+import { Pagination } from "../../../../../shared/ui/pagination/pagination";
 
 @Component({
   selector: 'app-category-points-table',
-  imports: [DataTable],
+  imports: [DataTable, Pagination],
   templateUrl: './category-points-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -14,8 +15,17 @@ export class CategoryPointsTable {
   items = input<CategoryPointsItem[]>([]);
   selectedIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   @Output()
   refreshItems = new EventEmitter<void>();
+  @Output()
+  pageChange = new EventEmitter<number>();
+  @Output()
+  pageSizeChange = new EventEmitter<number>();
   @Output()
   addItem = new EventEmitter<void>();
   @Output()

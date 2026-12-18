@@ -13,6 +13,7 @@ import {
 } from '../model/profiles.model';
 
 import { StateItem } from '../../states/model/states.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -32,6 +33,16 @@ export class ProfilesService {
 
     return this.webRequestService.get<ProfileItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista los perfiles registrados mediante paginación.
+   */
+  listProfilesPaginated(page: number, size: number): Observable<PageResponse<ProfileItem>> {
+
+    return this.webRequestService.get<PageResponse<ProfileItem>>(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

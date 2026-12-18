@@ -17,11 +17,12 @@ import {
 } from '../../../../../shared/ui/data-table/table.types';
 
 import { ProfileItem } from '../../model/profiles.model';
+import { Pagination } from '../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-profiles-table',
   standalone: true,
-  imports: [DataTable],
+  imports: [DataTable, Pagination],
   templateUrl: './profiles-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,7 +32,16 @@ export class ProfilesTable {
 
   selectedProfileIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   @Output() refreshProfiles = new EventEmitter<void>();
+
+  @Output() pageChange = new EventEmitter<number>();
+
+  @Output() pageSizeChange = new EventEmitter<number>();
 
   @Output() addProfile = new EventEmitter<void>();
 

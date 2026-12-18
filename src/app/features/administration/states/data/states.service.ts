@@ -8,6 +8,7 @@ import {
   StateItem,
   NextStatesFormData,
 } from '../model/states.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -26,6 +27,15 @@ export class StatesService {
   listStates(): Observable<StateItem[]> {
     return this.webRequestService.get<StateItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista los estados registrados mediante paginación.
+   */
+  listStatesPagination(page: number, size: number): Observable<PageResponse<StateItem>> {
+    return this.webRequestService.get<PageResponse<StateItem>>(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

@@ -11,6 +11,7 @@ import {
   VinculacionActividadFormData,
   VinculacionActividadItem,
 } from '../model/vinculacion-actividades.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -31,6 +32,19 @@ export class VinculacionActividadesService {
     return this.webRequestService.get<
       VinculacionActividadItem[]
     >(`${this.endpoint}/list`);
+  }
+
+  /**
+   * Lista las vinculaciones de actividades registradas mediante paginación.
+   *
+   * @param page Número de página
+   * @param size Cantidad de registros por página
+   * @returns Observable con los registros de RVDIES.VINCULACIONACTIVIDADES.
+   */
+  listPaginated(page: number, size: number): Observable<PageResponse<VinculacionActividadItem>> {
+    return this.webRequestService.get<
+      PageResponse<VinculacionActividadItem>
+    >(`${this.endpoint}/list-paginated`, { page, size });
   }
 
   /**
