@@ -85,10 +85,11 @@ export class CostCenterAssignmentForm implements OnChanges {
     this.form.controls.idCoordinacion.disable({ emitEvent: false });
   }
 
-  private toOptions(items: CatalogOptionItem[], includeCode = false): Option[] {
+  private toOptions(items: CatalogOptionItem[]): Option[] {
     return items.map((item) => ({
       value: String(item.id),
-      label: includeCode && item.codigo ? `${item.codigo} - ${item.label}` : item.label,
+      label: item.label,
+      badge: item.codigo?.trim() || ''
     }));
   }
 
