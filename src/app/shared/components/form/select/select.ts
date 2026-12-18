@@ -125,9 +125,11 @@ export class Select implements ControlValueAccessor {
       const labelMatch = option.label
         .toLocaleLowerCase('es-CO')
         .includes(q);
+      const badgeMatch =
+        option.badge?.toLocaleLowerCase('es-CO').includes(q) ?? false;
       const groupMatch =
         option.group?.toLocaleLowerCase('es-CO').includes(q) ?? false;
-      return labelMatch || groupMatch;
+      return labelMatch || badgeMatch || groupMatch;
     });
   });
 

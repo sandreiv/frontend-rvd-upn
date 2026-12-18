@@ -476,6 +476,7 @@ export class DependentActivitySelect {
       options.push({
         value: String(center.id),
         label: formatSentenceValue(center.descripcion),
+        badge: formatSentenceValue(center.codigo),
         group: 'Otros centros de costo',
       });
     });

@@ -358,6 +358,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
           .map((c) => ({
             value: String(c.id),
             label: c.descripcion,
+            badge: c.codigo,
             group: 'Otros centros de costo',
           }));
 
@@ -735,6 +736,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
               options.push({
                 value: val,
                 label: c.descripcion,
+                badge: c.codigo,
                 group: coordGroup,
               });
             }
@@ -765,6 +767,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
                 options.push({
                   value: val,
                   label: c.descripcion,
+                  badge: c.codigo,
                   group: progGroup,
                 });
               }

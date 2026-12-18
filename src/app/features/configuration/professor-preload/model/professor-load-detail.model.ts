@@ -61,6 +61,7 @@ export interface ProfessorLoadGroup {
 export interface ProfessorLoadCostCenter {
   id: number;
   descripcion: string | null;
+  codigo: string | null;
 }
 
 /** Actividad guardada dentro de un detalle de carga. */
