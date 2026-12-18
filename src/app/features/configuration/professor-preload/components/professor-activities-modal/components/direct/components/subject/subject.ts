@@ -426,7 +426,10 @@ export class Subject {
       this.groupsResource.value(),
       (item) => String(item.id),
       (item) => this.groupLabel(item),
-    );
+    ).map((option) => ({
+      ...option,
+      badge: option.value,
+    }));
   });
 
   readonly showComponents = computed(() => this.selectedSubject()?.esElectiva === true);
@@ -1059,6 +1062,8 @@ export class Subject {
     return subjects.map((item) => ({
       value: subjectCodeText(item.codigoMateria) ?? '',
       label: item.nombre?.trim() || subjectCodeText(item.codigoMateria) || '',
+      description: item.unidadRegional?.trim().toLowerCase(),
+      badge: item.codigoMateria,
       group: item.periodo != null ? `Semestre ${item.periodo}` : undefined,
       disabled: !this.canSelectSubject(item),
     }));

@@ -30,6 +30,7 @@ export interface CostCenterOption {
 export interface CentroCostoItem {
   id: number;
   descripcion: string;
+  codigo: string;
 }
 
 export interface ProgramaCentrosCostoItem {

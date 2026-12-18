@@ -1,0 +1,75 @@
+@if (totalElements > 0) {
+  <div class="flex flex-col gap-4 px-4 pt-4 dark:border-white/5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col items-start gap-3">
+      <div class="flex items-center gap-2">
+        <app-label>Por página:</app-label>
+        <app-select
+          [options]="pageSizeOptions"
+          [value]="String(pageSize)"
+          (valueChange)="changePageSize($event)"
+          [enableSearch]="false"
+          placeholder="Seleccione el tamaño"
+          className="!h-9 !py-1 text-sm"
+        />
+      </div>
+
+      <span class="text-sm text-gray-500 dark:text-gray-400">
+        Mostrando
+        <strong class="text-gray-800 dark:text-white">
+          {{ startRecord }}-{{ endRecord }}
+        </strong>
+        de
+        <strong class="text-gray-800 dark:text-white">
+          {{ totalElements }}
+        </strong>
+        registros
+      </span>
+    </div>
+
+    <div class="flex items-center justify-end gap-1">
+      <button
+        type="button"
+        (click)="previousPage()"
+        [disabled]="currentPage === 0"
+        class="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+        aria-label="Página anterior"
+      >
+        <app-icon
+          name="chevronLeft"
+          size="sm"
+        />
+      </button>
+
+      @for (page of pages; track page) {
+        <button
+          type="button"
+          (click)="goToPage(page)"
+          class="min-w-9 rounded-lg border px-3 py-2 text-sm transition"
+          [class.border-brand-500]="currentPage === page"
+          [class.bg-brand-500]="currentPage === page"
+          [class.text-white]="currentPage === page"
+          [class.border-gray-300]="currentPage !== page"
+          [class.text-gray-600]="currentPage !== page"
+          [class.hover:bg-gray-100]="currentPage !== page"
+          [class.dark:border-gray-700]="currentPage !== page"
+          [class.dark:text-gray-300]="currentPage !== page"
+        >
+          {{ page + 1 }}
+        </button>
+      }
+
+      <button
+        type="button"
+        (click)="nextPage()"
+        [disabled]="currentPage >= totalPages - 1"
+        class="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+        aria-label="Página siguiente"
+      >
+        <app-icon
+          name="chevronRight"
+          size="sm"
+        />
+      </button>
+    </div>
+  </div>
+}

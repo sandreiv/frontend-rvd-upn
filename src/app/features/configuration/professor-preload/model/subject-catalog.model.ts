@@ -21,6 +21,7 @@ export interface PensumItem {
 
 /** Materia de GET /configuration/load/list-subject. codigoMateria es texto, máximo 30. */
 export interface SubjectItem {
+  unidadRegional: string | null;
   codigoMateria: string;
   nombre: string | null;
   horasPracticas: number | null;

@@ -2,6 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { WebRequestService } from "../../../../core/service/web-request-service";
 import { Observable } from "rxjs";
 import { DeleteBulkDocumentTypesRequest, DocumentTypesFormData, DocumentTypesItem } from "../model/document-types.model";
+import { PageResponse } from "../../../../shared/model/page-response.model";
 
 @Injectable({
   providedIn: 'root',
@@ -19,6 +20,19 @@ export class DocumentTypesService {
   list(): Observable<DocumentTypesItem[]> {
     return this.webRequestService.get<DocumentTypesItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista los tipos de documentos para la contratación configurados en el sistema mediante paginación.
+   * 
+   * @param page Número de página
+   * @param size Cantidad de registros por página
+   * @returns Observable con los tipos de documentos registrados.
+   */
+  listPaginated(page: number, size: number): Observable<PageResponse<DocumentTypesItem>> {
+    return this.webRequestService.get<PageResponse<DocumentTypesItem>>(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 
