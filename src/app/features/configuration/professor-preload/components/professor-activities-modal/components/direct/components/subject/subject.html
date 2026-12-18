@@ -120,6 +120,15 @@
             } @else if (alert.messages.length === 1) {
               <p class="leading-relaxed">{{ alert.messages[0] }}</p>
             }
+            @if (hasScheduleConflict()) {
+              <div class="pt-2">
+                <app-checkbox
+                  label="Autorizar cruce de horario (clases simultáneas o en el mismo espacio)"
+                  [checked]="allowScheduleConflict()"
+                  (checkedChange)="allowScheduleConflict.set($event)"
+                />
+              </div>
+            }
           </div>
         </div>
       }

@@ -509,10 +509,14 @@ export class ProfessorAddModal {
     }
 
     const categoria = this.activeCategorySnapshot();
-    if (!categoria?.valid) {
-      const message = categoria?.reason === 'BOTH'
-        ? 'El docente tiene dos tipos de categorías.'
-        : 'El docente no tiene categoría registrada.';
+    const allowMissingCategory =
+      this.isPlantLinkage() &&
+      (categoria == null || (!categoria.valid && categoria.reason === 'NONE'));
+    if (!categoria?.valid && !allowMissingCategory) {
+      const message =
+        categoria != null && !categoria.valid && categoria.reason === 'BOTH'
+          ? 'El docente tiene dos tipos de categorías.'
+          : 'El docente no tiene categoría registrada.';
 
       this.toastService.show(
         message,
@@ -522,8 +526,8 @@ export class ProfessorAddModal {
       return;
     }
 
-    const idCategoriaCatedratico = categoria?.type === 'CATEDRATICO' ? categoria.id : null;
-    const idCategoriaEscalafon = categoria?.type === 'ESCALAFON' ? categoria.id : null;
+    const idCategoriaCatedratico = categoria?.valid && categoria.type === 'CATEDRATICO' ? categoria.id : null;
+    const idCategoriaEscalafon = categoria?.valid && categoria.type === 'ESCALAFON' ? categoria.id : null;
 
     const idTipoVinculacionConvocatoria = this.linkageType()?.idTipoVinculacionConvocatoria ?? null;
     const idCoordinacion = this.idCoordinacion();

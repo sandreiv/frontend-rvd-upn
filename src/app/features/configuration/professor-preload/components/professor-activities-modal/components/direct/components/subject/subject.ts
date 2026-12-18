@@ -65,7 +65,7 @@ import {
 } from '../../../../../../model/subject-catalog.model';
 
 const NO_SCHEDULE_MESSAGE =
-  'El grupo seleccionado no tiene horarios registrados en Académico. No es posible asignarlo hasta que tenga horario configurado.';
+  'El grupo seleccionado no tiene horarios registrados en Académico. Puedes asignarlo, pero no se validará cruce de horario.';
 
 const ALERT_TONE_CLASSES = {
   warning: {
@@ -142,6 +142,7 @@ export class Subject {
   readonly addFormOpen = signal(false);
   readonly isSaving = signal(false);
   readonly isDeleting = signal(false);
+  readonly allowScheduleConflict = signal(false);
   readonly activities = signal<SubjectActivityRow[]>([]);
 
   private readonly hiddenDetailIds = signal<number[]>([]);
@@ -266,22 +267,11 @@ export class Subject {
       .join(','),
   );
 
-  // Práctica educativa compartida sin clases en Académico no exige bloque ni aviso.
-  private readonly practiceWithoutSchedule = computed(
-    () =>
-      this.isEducationalPractice() &&
-      this.selectedSubject()?.esCompartida === true &&
-      this.selectedGroupId() != null &&
-      !this.scheduleResource.isLoading() &&
-      this.scheduleResource.value().length === 0,
-  );
-
   // Si la materia es compartida y listGroupSchedule ya vino vacío, evitamos otra petición HTTP.
   private readonly sharedGroupWithoutSchedule = computed(
     () =>
-      this.addFormOpen() &&
-      !this.isEducationalPractice() &&
-      this.showSchedule() &&
+      this.selectedSubject()?.esCompartida === true &&
+      this.selectedGroupId() != null &&
       !this.scheduleResource.isLoading() &&
       this.scheduleResource.value().length === 0,
   );
@@ -291,8 +281,7 @@ export class Subject {
     params: () => {
       if (
         !this.addFormOpen() ||
-        this.sharedGroupWithoutSchedule() ||
-        this.practiceWithoutSchedule()
+        this.sharedGroupWithoutSchedule()
       ) {
         return undefined;
       }
@@ -333,31 +322,30 @@ export class Subject {
   );
 
   readonly scheduleValidation = computed<ScheduleValidationResult | null>(() => {
-    if (this.sharedGroupWithoutSchedule()) {
+    if (this.addFormOpen() && this.sharedGroupWithoutSchedule()) {
       return {
-        valido: false,
+        valido: true,
         sinHorario: true,
         mensaje: NO_SCHEDULE_MESSAGE,
         cruces: [],
       };
     }
 
-    const validation = this.scheduleValidationResource.value();
-    if (this.isEducationalPractice() && validation?.sinHorario) {
-      return null;
-    }
-
-    return validation;
+    return this.scheduleValidationResource.value();
   });
 
-  readonly hasScheduleProblem = computed(() => {
+  readonly hasScheduleConflict = computed(() => {
     const validation = this.scheduleValidation();
-    return validation != null && !validation.valido;
+    return validation != null && !validation.valido && !validation.sinHorario;
   });
+
+  readonly hasScheduleProblem = computed(
+    () => this.hasScheduleConflict() && !this.allowScheduleConflict(),
+  );
 
   readonly scheduleAlert = computed<ScheduleAlertView | null>(() => {
     const validation = this.scheduleValidation();
-    if (validation == null || validation.valido) {
+    if (validation == null || (validation.valido && !validation.sinHorario)) {
       return null;
     }
 
@@ -438,7 +426,7 @@ export class Subject {
     () =>
       this.selectedSubject()?.esCompartida === true &&
       this.selectedGroupId() != null &&
-      !this.practiceWithoutSchedule(),
+      !this.sharedGroupWithoutSchedule(),
   );
 
   readonly scheduleOptions = computed<Option[]>(() => {
@@ -483,6 +471,10 @@ export class Subject {
       if (subject && !this.canSelectSubject(subject)) {
         untracked(() => this.clearSubjectSelection());
       }
+    });
+    effect(() => {
+      this.showSchedule();
+      untracked(() => this.syncScheduleValidator());
     });
   }
 
@@ -532,12 +524,12 @@ export class Subject {
       return;
     }
 
-    const validation = this.scheduleValidation();
-    if (validation != null && !validation.valido) {
+    if (this.hasScheduleProblem()) {
+      const validation = this.scheduleValidation();
       this.toastService.show(
-        validation.mensaje || 'No es posible agregar esta materia por un problema en el horario.',
+        validation?.mensaje || 'No es posible agregar esta materia por un cruce en el horario.',
         'error',
-        validation.sinHorario ? 'Grupo sin horario' : 'Cruce de horario',
+        'Cruce de horario',
       );
       return;
     }
@@ -655,6 +647,7 @@ export class Subject {
       .subscribe((value) => {
         this.selectedGroupId.set(this.toId(value));
         this.selectedScheduleIds.set([]);
+        this.allowScheduleConflict.set(false);
         this.form.controls.idClaseSemanal.setValue([], { emitEvent: false });
         this.applyGroupCapacity(value);
         this.syncScheduleValidator();
@@ -671,6 +664,7 @@ export class Subject {
           }
         });
         this.selectedScheduleIds.set(ids);
+        this.allowScheduleConflict.set(false);
       });
   }
 
@@ -794,6 +788,7 @@ export class Subject {
     this.selectedComponentCode.set(null);
     this.selectedGroupId.set(null);
     this.selectedScheduleIds.set([]);
+    this.allowScheduleConflict.set(false);
     this.syncComponentValidator();
     this.syncScheduleValidator();
   }
@@ -849,11 +844,12 @@ export class Subject {
       subject.esElectiva === true
         ? this.toMateriaRequest(subject, idCentroCosto)
         : null;
-    const data = this.scheduleData(subject);
+    const idsClaseSemanal = this.extractSelectedScheduleIds(subject);
+    const data = this.buildScheduleData(idsClaseSemanal);
     if (
       !materia ||
       (subject.esElectiva === true && !materiaBanco) ||
-      (subject.esCompartida === true && data == null && !this.practiceWithoutSchedule())
+      (subject.esCompartida === true && idsClaseSemanal.length === 0 && !this.sharedGroupWithoutSchedule())
     ) {
       return null;
     }
@@ -989,6 +985,7 @@ export class Subject {
   private clearSelectedGroup(): void {
     this.selectedGroupId.set(null);
     this.selectedScheduleIds.set([]);
+    this.allowScheduleConflict.set(false);
     this.syncScheduleValidator();
   }
 
@@ -1003,9 +1000,9 @@ export class Subject {
     return items;
   }
 
-  private scheduleData(subject: SubjectItem): string | null {
+  private extractSelectedScheduleIds(subject: SubjectItem): number[] {
     if (subject.esCompartida !== true) {
-      return null;
+      return [];
     }
 
     const idsClaseSemanal: number[] = [];
@@ -1017,11 +1014,19 @@ export class Subject {
 
       idsClaseSemanal.push(id);
     });
-    if (idsClaseSemanal.length === 0) {
-      return null;
+    return idsClaseSemanal;
+  }
+
+  private buildScheduleData(idsClaseSemanal: number[]): string | null {
+    const payload: Record<string, unknown> = {};
+    if (idsClaseSemanal.length > 0) {
+      payload['idsClaseSemanal'] = idsClaseSemanal;
+    }
+    if (this.hasScheduleConflict() && this.allowScheduleConflict()) {
+      payload['crucePermitido'] = true;
     }
 
-    return JSON.stringify({ idsClaseSemanal });
+    return Object.keys(payload).length > 0 ? JSON.stringify(payload) : null;
   }
 
   private scheduleLabel(item: GroupScheduleItem): string {
