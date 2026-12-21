@@ -152,6 +152,8 @@ export class LinkageType {
     return `¿Estás seguro de que deseas desvincular al docente "${this.professorDisplayName(prof)}"? Esta acción eliminará únicamente las actividades que tu coordinación le ha asignado.`;
   });
 
+  readonly professorSearchTerm = signal('');
+
   /**
    * En el segundo periodo la herencia debe terminar antes de listar docentes.
    * En el primer periodo no hay llamada.
@@ -308,6 +310,26 @@ export class LinkageType {
     plantLinkage(this.selectedLinkageType()?.esPlanta),
   );
 
+  readonly filteredProfessors = computed(() => {
+    const professors = this.currentProfessors();
+    const searchTerm = this.professorSearchTerm().trim().toLowerCase();
+
+    if (!searchTerm) {
+      return professors;
+    }
+
+    return professors.filter((professor) => {
+      const searchableValues = [
+        this.professorDisplayName(professor),
+        professor.documentoIdentidad,
+      ];
+
+      return searchableValues.some((value) =>
+        String(value ?? '').toLowerCase().includes(searchTerm),
+      );
+    });
+  });
+
   constructor() {
     effect(() => {
       const key = this.inheritanceKey();
@@ -367,8 +389,13 @@ export class LinkageType {
     });
   }
 
+  onProfessorSearchChange(value: string): void {
+    this.professorSearchTerm.set(value);
+  }
+
   onLinkageTypeChange(linkageTypeId: TabBarId | null): void {
     this.selectedLinkageTypeId.set(linkageTypeId);
+    this.professorSearchTerm.set('');
     this.closeProfessorMenu();
   }
 
