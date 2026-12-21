@@ -50,6 +50,7 @@ import {
   TypeaheadSelect,
 } from '../../../../../shared/components/form/typeahead-select/typeahead-select';
 import { TimePicker } from '../../../../../shared/components/form/time-picker/time-picker';
+import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 import { ProjectsService } from '../../data/projects.service';
 import { PersonaAutorizaConvocatoriaItem } from '../../../../configuration/preload-call/model/preload-call.model';
 import {
@@ -236,11 +237,9 @@ export class ProjectPersonForm implements OnInit, OnChanges {
     if (!this.showHorario()) {
       return true;
     }
-    const horasAsignadas = this.horas();
-    if (horasAsignadas == null || horasAsignadas <= 0) {
-      return false;
-    }
-    return Math.abs(this.totalHorasSemanales() - horasAsignadas) < 0.01;
+    return this.weeklySchedule()
+      .filter((d) => d.activo)
+      .every((d) => this.calculateSlotHours(d) > 0);
   });
 
   readonly horarioDiferencia = computed<number>(() => {
@@ -521,7 +520,10 @@ export class ProjectPersonForm implements OnInit, OnChanges {
 
     const activeSlots: ParticipantScheduleSlot[] = this.showHorario()
       ? this.weeklySchedule()
-          .filter((d: DayScheduleState) => d.activo && d.horaInicio && d.horaFin)
+          .filter(
+            (d: DayScheduleState) =>
+              d.activo && d.horaInicio && d.horaFin && this.calculateSlotHours(d) > 0,
+          )
           .map((d: DayScheduleState) => ({
             dia: d.dia,
             horaInicio: d.horaInicio,
@@ -744,11 +746,14 @@ export class ProjectPersonForm implements OnInit, OnChanges {
 
           (data?.programas ?? []).forEach((p: ProgramaCentrosCostoItem) => {
             const progId = String(p.id);
+            const progCode = p.codigo?.trim() || '';
+            const progDisplayName = p.nombre ? formatSentenceValue(p.nombre) : `Programa ${progId}`;
+            const progLabel = progCode ? `${progCode} - ${progDisplayName}` : progDisplayName;
             if (!seenPrograms.has(progId)) {
               seenPrograms.add(progId);
               progOptions.push({
                 value: progId,
-                label: p.nombre,
+                label: progLabel,
                 group: p.grupo || undefined,
               });
             }
@@ -758,7 +763,9 @@ export class ProjectPersonForm implements OnInit, OnChanges {
               this.programToCostCenterMap.set(progId, String(firstCostCenter.id));
             }
 
-            const progGroup = p.nombre ? `Programa: ${p.nombre}` : 'Programa';
+            const progGroup = p.nombre
+              ? `Programa: ${progCode ? `${progCode} - ${p.nombre}` : p.nombre}`
+              : 'Programa';
             (p.centrosCosto ?? []).forEach((c: CentroCostoItem) => {
               const val = String(c.id);
               this.costCenterToProgramMap.set(val, progId);
@@ -857,7 +864,11 @@ export class ProjectPersonForm implements OnInit, OnChanges {
       return;
     }
 
-    const label = item.programaNombre || `Programa ${id}`;
+    const progCode = item.programaCodigo?.trim() || '';
+    const progName = item.programaNombre ? formatSentenceValue(item.programaNombre) : '';
+    const label = progCode && progName
+      ? `${progCode} - ${progName}`
+      : progName || progCode || `Programa ${id}`;
     this.programOptions.set([{ value: id, label }, ...currentOptions]);
   }
 

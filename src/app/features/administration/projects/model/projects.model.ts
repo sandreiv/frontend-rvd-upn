@@ -35,6 +35,7 @@ export interface CentroCostoItem {
 
 export interface ProgramaCentrosCostoItem {
   id: number;
+  codigo?: string | null;
   nombre: string;
   grupo?: string | null;
   centrosCosto: CentroCostoItem[];
@@ -194,6 +195,7 @@ export interface ProjectPersonItem {
   centroCostoCodigo?: string | null;
   idPrograma?: number | null;
   programaNombre?: string | null;
+  programaCodigo?: string | null;
   funcion?: string | null;
   nivel?: string | null;
   horario?: ParticipantSchedule | ParticipantScheduleSlot[] | null;

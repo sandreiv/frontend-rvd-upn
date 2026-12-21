@@ -257,14 +257,19 @@ export class ProjectPersonTable {
         ? `${row.centroCostoCodigo} - ${row.centroCostoNombre}`
         : row.centroCostoNombre || row.centroCostoCodigo || '-';
 
-    if (!row.programaNombre) {
+    if (!row.programaNombre && !row.programaCodigo) {
       return cc;
     }
+
+    const progLabel =
+      row.programaCodigo && row.programaNombre
+        ? `${row.programaCodigo} - ${row.programaNombre}`
+        : row.programaNombre || row.programaCodigo || '';
 
     return `
       <div>
         <span>${cc}</span>
-        <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-normal">Prog: ${row.programaNombre}</span>
+        <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-normal">Prog: ${progLabel}</span>
       </div>
     `;
   }
