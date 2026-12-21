@@ -6,6 +6,9 @@
  * 13/11/2026 - Inclusión de CostCenterOption, funciones de participantes, centro de costo y programa
  */
 
+import { Option } from '../../../../shared/components/form/select/select';
+import { formatSentenceValue } from '../../../../shared/utils/normalized-text.util';
+
 export interface ProjectLookup {
   id: number;
   nombre: string;
@@ -85,9 +88,30 @@ export interface ParticipantSchedule {
   horaFin: string;
 }
 
+export interface ParticularSubjectGroupPeriod {
+  id: number;
+  anio: number | null;
+  periodo: string | null;
+  codigoPeriodo: string | null;
+}
+
+export interface ParticularSubjectGroupRegionalUnit {
+  id: number | null;
+  nombre: string | null;
+}
+
+export interface ParticularSubjectGroupOption {
+  id: number;
+  nombre: string;
+  capacidad?: number | null;
+  periodo?: ParticularSubjectGroupPeriod | null;
+  unidadRegional?: ParticularSubjectGroupRegionalUnit | null;
+}
+
 export interface ParticipantDataPayload {
   funcion?: string;
   nivel?: string;
+  idGrupo?: number | null;
   horario?: ParticipantScheduleSlot[] | ParticipantSchedule;
   [key: string]: unknown;
 }
@@ -130,6 +154,17 @@ export interface TipoActividadProyectoItem {
   maximoHoras?: number | null;
 }
 
+export interface ProjectParticularSubjectSummary {
+  id: number;
+  codigoMateria?: string | null;
+  nombreMateria?: string | null;
+  idPrograma?: number | null;
+  codigoPrograma?: string | null;
+  nombrePrograma?: string | null;
+  tipoMateria?: string | null;
+  tipoMateriaDescripcion?: string | null;
+}
+
 export interface ProjectItem {
   id: number;
   codigo?: string | null;
@@ -137,6 +172,7 @@ export interface ProjectItem {
   idCoordinacion: number;
   idProyectoPadre?: number | null;
   idMateriaTdg?: number | null;
+  materiaParticular?: ProjectParticularSubjectSummary | null;
   idProyectoGrupo?: number | null;
   proyectoGrupoNombre?: string | null;
   nombre: string;
@@ -196,6 +232,8 @@ export interface ProjectPersonItem {
   idPrograma?: number | null;
   programaNombre?: string | null;
   programaCodigo?: string | null;
+  idGrupo?: number | null;
+  nombreGrupo?: string | null;
   funcion?: string | null;
   nivel?: string | null;
   horario?: ParticipantSchedule | ParticipantScheduleSlot[] | null;
@@ -213,6 +251,7 @@ export interface ProjectPersonFormData {
   observacion?: string | null;
   idCentroCosto?: number | null;
   idPrograma?: number | null;
+  idGrupo?: number | null;
   funcion?: string | null;
   nivel?: string | null;
   horario?: ParticipantSchedule | ParticipantScheduleSlot[] | null;
@@ -252,6 +291,142 @@ export interface ProjectStudentFormData {
   idProyecto: number;
   idPersonaGeneral: number;
   idEstudiantePensum?: number | null;
+}
+
+const GROUP_LABEL_SEPARATOR = ' · ';
+const GROUP_PERIOD_SEPARATOR = '-';
+const CODE_NAME_SEPARATOR = ' - ';
+const NUMERIC_GROUP_NAME_PATTERN = /^\d+$/;
+const GROUP_NAME_PREFIX = 'Grupo ';
+const GROUP_ID_BADGE_PREFIX = 'ID ';
+const GROUP_CAPACITY_PREFIX = 'Cupo: ';
+const FALLBACK_REGIONAL_UNIT_GROUP = 'Sin unidad regional';
+const ES_CO_LOCALE = 'es-CO';
+
+export function formatCodeAndName(
+  code: string | null | undefined,
+  name: string | null | undefined,
+): string {
+  const cleanCode = code?.trim() ?? '';
+  const cleanName = name?.trim() ? formatSentenceValue(name) : '';
+  if (cleanCode && cleanName) {
+    return `${cleanCode}${CODE_NAME_SEPARATOR}${cleanName}`;
+  }
+  return cleanName || cleanCode;
+}
+
+export function formatParticularSubjectLabel(
+  subject: ProjectParticularSubjectSummary | null | undefined,
+): string {
+  if (!subject) {
+    return '';
+  }
+  return formatCodeAndName(subject.codigoMateria, subject.nombreMateria);
+}
+
+export function formatParticularSubjectProgramLabel(
+  subject: ProjectParticularSubjectSummary | null | undefined,
+): string {
+  if (!subject) {
+    return '';
+  }
+  return formatCodeAndName(subject.codigoPrograma, subject.nombrePrograma);
+}
+
+export function parsePositiveIntegerId(value: unknown): number | null {
+  if (value == null || value === '') {
+    return null;
+  }
+  const numeric = Number(value);
+  return Number.isInteger(numeric) && numeric > 0 ? numeric : null;
+}
+
+export function formatParticularSubjectGroupName(
+  nombre: string | null | undefined,
+  id: number,
+): string {
+  const cleanName = nombre?.trim() || String(id);
+  return NUMERIC_GROUP_NAME_PATTERN.test(cleanName)
+    ? `${GROUP_NAME_PREFIX}${cleanName}`
+    : cleanName;
+}
+
+export function formatParticularSubjectGroupPeriod(
+  periodo: ParticularSubjectGroupPeriod | null | undefined,
+): string {
+  if (periodo?.anio == null) {
+    return '';
+  }
+  const cleanPeriod = periodo.periodo?.trim() ?? '';
+  return cleanPeriod
+    ? `${periodo.anio}${GROUP_PERIOD_SEPARATOR}${cleanPeriod}`
+    : String(periodo.anio);
+}
+
+export function formatParticularSubjectRegionalUnit(
+  unidadRegional: ParticularSubjectGroupRegionalUnit | null | undefined,
+): string {
+  const rawName = unidadRegional?.nombre?.trim() ?? '';
+  return rawName ? formatSentenceValue(rawName) : '';
+}
+
+export function toParticularSubjectGroupSelectOption(
+  group: ParticularSubjectGroupOption,
+): Option {
+  const displayName = formatParticularSubjectGroupName(group.nombre, group.id);
+  const periodLabel = formatParticularSubjectGroupPeriod(group.periodo);
+  const regionalUnitLabel = formatParticularSubjectRegionalUnit(group.unidadRegional);
+  const label = [displayName, periodLabel, regionalUnitLabel]
+    .filter((part) => part.length > 0)
+    .join(GROUP_LABEL_SEPARATOR);
+
+  const capacityDescription =
+    group.capacidad != null ? `${GROUP_CAPACITY_PREFIX}${group.capacidad}` : undefined;
+
+  return {
+    value: String(group.id),
+    label,
+    description: capacityDescription,
+    badge: `${GROUP_ID_BADGE_PREFIX}${group.id}`,
+    group: regionalUnitLabel || FALLBACK_REGIONAL_UNIT_GROUP,
+  };
+}
+
+export function buildParticularSubjectGroupOptions(
+  groups: ParticularSubjectGroupOption[] | null | undefined,
+): Option[] {
+  if (!groups || groups.length === 0) {
+    return [];
+  }
+
+  return [...groups]
+    .sort((left, right) => {
+      const leftUnit = formatParticularSubjectRegionalUnit(left.unidadRegional);
+      const rightUnit = formatParticularSubjectRegionalUnit(right.unidadRegional);
+      const unitCompare = (leftUnit || FALLBACK_REGIONAL_UNIT_GROUP).localeCompare(
+        rightUnit || FALLBACK_REGIONAL_UNIT_GROUP,
+        ES_CO_LOCALE,
+      );
+      if (unitCompare !== 0) {
+        return unitCompare;
+      }
+
+      const yearDiff = (right.periodo?.anio ?? 0) - (left.periodo?.anio ?? 0);
+      if (yearDiff !== 0) {
+        return yearDiff;
+      }
+
+      const periodCompare = (right.periodo?.periodo ?? '').localeCompare(
+        left.periodo?.periodo ?? '',
+        ES_CO_LOCALE,
+      );
+      if (periodCompare !== 0) {
+        return periodCompare;
+      }
+
+      return (left.nombre ?? '').localeCompare(right.nombre ?? '', ES_CO_LOCALE);
+    })
+    .map(toParticularSubjectGroupSelectOption);
 }
 
 export function resolveProjectLookupName(

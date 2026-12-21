@@ -54,15 +54,20 @@ import { formatSentenceValue } from '../../../../../shared/utils/normalized-text
 import { ProjectsService } from '../../data/projects.service';
 import { PersonaAutorizaConvocatoriaItem } from '../../../../configuration/preload-call/model/preload-call.model';
 import {
+  buildParticularSubjectGroupOptions,
   CentroCostoItem,
   CoordinacionCentrosCostoResponse,
   CostCenterOption,
   DayOfWeekOption,
   DayScheduleState,
+  formatParticularSubjectLabel,
+  formatParticularSubjectProgramLabel,
+  parsePositiveIntegerId,
   ParticipantDataPayload,
   ParticipantFunctionOption,
   ParticipantLevelOption,
   ParticipantScheduleSlot,
+  ParticularSubjectGroupOption,
   ProgramaCentrosCostoItem,
   ProjectItem,
   ProjectPersonFormData,
@@ -85,6 +90,7 @@ type ProjectPersonFormGroup = FormGroup<{
   nivel: FormControl<string>;
   idCentroCosto: FormControl<string>;
   idPrograma: FormControl<string>;
+  idGrupo: FormControl<string>;
   horas: FormControl<number | null>;
   observacion: FormControl<string>;
   esActivo: FormControl<boolean>;
@@ -137,6 +143,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
 
   readonly participantFunctionOptions = signal<Option[]>([]);
   readonly participantLevelOptions = signal<Option[]>([]);
+  readonly groupOptions = signal<Option[]>([]);
   readonly availableDays = signal<DayOfWeekOption[]>([]);
   readonly weeklySchedule = signal<DayScheduleState[]>([]);
   readonly activityTypes = signal<TipoActividadProyectoItem[]>([]);
@@ -173,8 +180,24 @@ export class ProjectPersonForm implements OnInit, OnChanges {
     return this.activeActivityType()?.aplicaPrograma ?? false;
   });
 
+  readonly showGrupo = computed<boolean>(() => {
+    return this.project()?.idMateriaTdg != null;
+  });
+
+  readonly particularSubjectLabel = computed<string>(() => {
+    return formatParticularSubjectLabel(this.project()?.materiaParticular);
+  });
+
+  readonly particularSubjectProgramLabel = computed<string>(() => {
+    return formatParticularSubjectProgramLabel(this.project()?.materiaParticular);
+  });
+
+  readonly showCustomSelectTwoCols = computed<boolean>(() => {
+    return [this.showFuncion(), this.showNivel(), this.showGrupo()].filter(Boolean).length > 1;
+  });
+
   readonly showCustomDataCard = computed<boolean>(() => {
-    return this.showFuncion() || this.showNivel() || this.showHorario();
+    return this.showFuncion() || this.showNivel() || this.showGrupo() || this.showHorario();
   });
 
   readonly minHoras = computed<number>(() => {
@@ -266,6 +289,9 @@ export class ProjectPersonForm implements OnInit, OnChanges {
       nonNullable: true,
     }),
     idPrograma: new FormControl('', {
+      nonNullable: true,
+    }),
+    idGrupo: new FormControl('', {
       nonNullable: true,
     }),
     horas: new FormControl<number | null>(null, {
@@ -405,6 +431,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
     this.loadParticipantLevels();
     this.loadDaysOfWeek();
     this.loadCostCenters();
+    this.loadParticularSubjectGroups();
     this.ensureSelectedPerson();
     this.patchForm();
   }
@@ -412,14 +439,17 @@ export class ProjectPersonForm implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['projectId'] && !changes['projectId'].firstChange) {
       this.loadCostCenters();
+      this.loadParticularSubjectGroups();
     }
     if (changes['project'] && !changes['project'].firstChange) {
       this.loadCostCenters();
+      this.loadParticularSubjectGroups();
     }
     if (changes['person'] || changes['readOnly']) {
       this.ensureSelectedPerson();
       this.ensureSelectedCostCenter();
       this.ensureSelectedProgram();
+      this.ensureSelectedGroup();
       this.patchForm();
     }
   }
@@ -518,6 +548,16 @@ export class ProjectPersonForm implements OnInit, OnChanges {
       delete dataObj.nivel;
     }
 
+    const validIdGrupo = this.showGrupo()
+      ? parsePositiveIntegerId(raw.idGrupo)
+      : null;
+
+    if (validIdGrupo != null) {
+      dataObj.idGrupo = validIdGrupo;
+    } else {
+      delete dataObj.idGrupo;
+    }
+
     const activeSlots: ParticipantScheduleSlot[] = this.showHorario()
       ? this.weeklySchedule()
           .filter(
@@ -544,6 +584,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
       idPersonaGeneral: Number(raw.idPersonaGeneral),
       idCentroCosto: raw.idCentroCosto ? Number(raw.idCentroCosto) : null,
       idPrograma: this.showPrograma() && raw.idPrograma ? Number(raw.idPrograma) : null,
+      idGrupo: validIdGrupo,
       funcion: this.showFuncion() && raw.funcion ? raw.funcion : null,
       nivel: this.showNivel() && raw.nivel ? raw.nivel : null,
       horario: this.showHorario() && activeSlots.length > 0 ? activeSlots : null,
@@ -631,6 +672,25 @@ export class ProjectPersonForm implements OnInit, OnChanges {
         this.syncWeeklySchedule();
       },
       error: () => {},
+    });
+  }
+
+  private loadParticularSubjectGroups(): void {
+    const projId = this.projectId();
+    if (!this.showGrupo() || !(projId > 0)) {
+      this.groupOptions.set([]);
+      return;
+    }
+
+    this.projectsService.listParticularSubjectGroups(projId).subscribe({
+      next: (list: ParticularSubjectGroupOption[]) => {
+        this.groupOptions.set(buildParticularSubjectGroupOptions(list));
+        this.ensureSelectedGroup();
+      },
+      error: () => {
+        this.groupOptions.set([]);
+        this.ensureSelectedGroup();
+      },
     });
   }
 
@@ -872,13 +932,33 @@ export class ProjectPersonForm implements OnInit, OnChanges {
     this.programOptions.set([{ value: id, label }, ...currentOptions]);
   }
 
+  private ensureSelectedGroup(): void {
+    const item = this.person();
+    const parsedData = this.parseDataPayload(item?.data);
+    const groupId = parsePositiveIntegerId(item?.idGrupo ?? parsedData?.idGrupo);
+    if (groupId == null) {
+      return;
+    }
+
+    const id = String(groupId);
+    const currentOptions = this.groupOptions();
+    if (currentOptions.some((opt: Option) => opt.value === id)) {
+      return;
+    }
+
+    const label = item?.nombreGrupo?.trim() || `Grupo ${id}`;
+    this.groupOptions.set([{ value: id, label, badge: `ID ${id}` }, ...currentOptions]);
+  }
+
   private patchForm(): void {
     const item = this.person();
 
     let funcionValue = item?.funcion ?? '';
     let nivelValue = item?.nivel ?? '';
-
     const parsedData = this.parseDataPayload(item?.data);
+    const resolvedGroupId = parsePositiveIntegerId(item?.idGrupo ?? parsedData?.idGrupo);
+    const idGrupoValue = resolvedGroupId != null ? String(resolvedGroupId) : '';
+
     if (parsedData) {
       if (!funcionValue && parsedData.funcion) {
         funcionValue = String(parsedData.funcion);
@@ -898,6 +978,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
       nivel: nivelValue,
       idCentroCosto: item?.idCentroCosto != null ? String(item.idCentroCosto) : '',
       idPrograma: item?.idPrograma != null ? String(item.idPrograma) : '',
+      idGrupo: idGrupoValue,
       horas: item?.horas != null && item.horas !== '' ? Number(item.horas) : null,
       observacion: item?.observacion ?? '',
       esActivo: item ? this.isChecked(item.esActivo || item.estado) : true,

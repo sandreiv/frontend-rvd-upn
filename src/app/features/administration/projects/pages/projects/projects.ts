@@ -28,6 +28,8 @@ import {
 import {
   CoordinacionSupervisionItem,
   enrichProjectItem,
+  formatParticularSubjectLabel,
+  formatParticularSubjectProgramLabel,
   ProjectFormData,
   ProjectItem,
   ProjectPersonFormData,
@@ -115,6 +117,15 @@ export class Projects implements OnInit, OnDestroy {
 
   readonly isPersonsView = computed(() => this.activeView() === 'persons');
   readonly isSubprojectMode = computed(() => this.parentProject() != null);
+  readonly parentParticularSubjectLabel = computed(() =>
+    formatParticularSubjectLabel(this.parentProject()?.materiaParticular),
+  );
+  readonly parentParticularSubjectProgramLabel = computed(() =>
+    formatParticularSubjectProgramLabel(this.parentProject()?.materiaParticular),
+  );
+  readonly parentParticularSubjectTypeLabel = computed(
+    () => this.parentProject()?.materiaParticular?.tipoMateriaDescripcion?.trim() || '',
+  );
 
   readonly formTitle = computed(() =>
     this.isSubprojectMode() ? 'Nuevo subproyecto' : 'Nuevo proyecto',

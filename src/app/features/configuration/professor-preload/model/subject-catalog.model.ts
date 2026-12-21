@@ -51,12 +51,19 @@ export interface SubjectComponentItem {
   estado: string | null;
 }
 
+/** Unidad regional que trae el grupo. */
+export interface SubjectGroupRegionalUnit {
+  id: number | null;
+  nombre: string | null;
+}
+
 /** Grupo de GET /configuration/load/list-subject-group. */
 export interface SubjectGroupItem {
   id: number;
   nombre: string | null;
   capacidad: number | null;
   periodo: SubjectGroupPeriod | null;
+  unidadRegional?: SubjectGroupRegionalUnit | null;
 }
 
 /** Bloque de GET /configuration/load/list-group-schedule. */

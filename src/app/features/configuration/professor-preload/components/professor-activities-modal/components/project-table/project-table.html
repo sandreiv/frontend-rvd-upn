@@ -95,7 +95,14 @@
               </td>
               @if (showParticularSubject()) {
                 <td class="break-words px-1.5 py-2 text-gray-600 dark:text-gray-300">
-                  {{ sentence(subjectName(item)) }}
+                  <p>{{ sentence(subjectName(item)) }}</p>
+                  @if (item.nombreGrupo) {
+                    <span
+                      class="mt-1 inline-flex max-w-full items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium leading-4 text-emerald-700 ring-1 ring-inset ring-emerald-700/10 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/30"
+                    >
+                      Grupo: {{ item.nombreGrupo }}
+                    </span>
+                  }
                 </td>
                 <td class="break-words px-1.5 py-2 text-gray-600 dark:text-gray-300">
                   {{ sentence(programName(item)) }}

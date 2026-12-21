@@ -63,6 +63,8 @@ export interface ProfessorProjectItem {
   funcion: string | null;
   nivel: string | null;
   horario: ProfessorProjectSchedule[] | null;
+  idGrupo?: number | null;
+  nombreGrupo?: string | null;
 }
 
 /** Dato extra que pinta la tabla según el componente del tipo de actividad. */

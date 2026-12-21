@@ -635,6 +635,7 @@ export class Subject {
       .subscribe((value) => {
         this.selectedComponentCode.set(value || null);
         this.resetGroupSelection();
+        this.applySubjectTotals();
       });
 
     this.form.controls.idGrupo.valueChanges
@@ -711,10 +712,24 @@ export class Subject {
 
   private applySubjectTotals(): void {
     const subject = this.selectedSubject();
+    const component = subject?.esElectiva === true ? this.selectedComponentSubject() : null;
+
+    const componentCredits = component?.ponderacionAcademica;
+    const creditos =
+      componentCredits != null && componentCredits > 0
+        ? componentCredits
+        : (subject?.ponderacionAcademica ?? componentCredits ?? null);
+
+    const componentHours = component?.horasDirectas;
+    const horasTotales =
+      componentHours != null && componentHours > 0
+        ? componentHours
+        : (subject?.horasDirectas ?? componentHours ?? null);
+
     this.form.patchValue(
       {
-        creditos: subject?.ponderacionAcademica ?? null,
-        horasTotales: subject?.horasDirectas ?? null,
+        creditos,
+        horasTotales,
       },
       { emitEvent: false },
     );

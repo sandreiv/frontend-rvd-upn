@@ -1,6 +1,7 @@
 ﻿import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   HostListener,
@@ -56,7 +57,44 @@ type SelectPanelItem =
 })
 export class Select implements ControlValueAccessor {
   private readonly el = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
   triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
+  panelRef = viewChild<ElementRef<HTMLDivElement>>('panelRef');
+
+  private readonly onAnyScroll = (event: Event) => {
+    if (!this.isOpen()) {
+      return;
+    }
+    const panel = this.panelRef()?.nativeElement;
+    const target = event.target as Node | null;
+    if (panel && target && panel.contains(target)) {
+      return;
+    }
+    const trigger = this.triggerRef()?.nativeElement;
+    if (!trigger) {
+      return;
+    }
+    const rect = trigger.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
+      this.close();
+      return;
+    }
+    if (target instanceof Element && target !== document.documentElement && target !== document.body) {
+      const containerRect = target.getBoundingClientRect();
+      if (rect.bottom <= containerRect.top || rect.top >= containerRect.bottom) {
+        this.close();
+        return;
+      }
+    }
+    this.positionPanel();
+  };
+
+  constructor() {
+    window.addEventListener('scroll', this.onAnyScroll, true);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('scroll', this.onAnyScroll, true);
+    });
+  }
 
   contentGroupTemplate = contentChild<TemplateRef<{ $implicit: string; label: string; count: number }>>('groupTemplate');
   groupTemplate = input<TemplateRef<{ $implicit: string; label: string; count: number }> | null>(null);

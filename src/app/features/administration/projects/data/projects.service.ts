@@ -21,6 +21,7 @@ import {
   DeleteBulkProjectsRequest,
   ParticipantFunctionOption,
   ParticipantLevelOption,
+  ParticularSubjectGroupOption,
   ProjectFormData,
   ProjectGroupOption,
   ProjectItem,
@@ -331,6 +332,19 @@ export class ProjectsService {
         .pipe(shareReplay(1));
     }
     return this.daysOfWeek$;
+  }
+
+  /**
+   * Lista los grupos disponibles de la materia particular asociada al proyecto.
+   *
+   * @param idProyecto Identificador del proyecto.
+   * @returns Observable con los grupos de la materia particular.
+   */
+  listParticularSubjectGroups(idProyecto: number): Observable<ParticularSubjectGroupOption[]> {
+    return this.webRequestService.get<ParticularSubjectGroupOption[]>(
+      `${this.endpoint}/particular-subject-groups`,
+      { idProyecto },
+    );
   }
 
   /**

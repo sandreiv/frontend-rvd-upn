@@ -201,6 +201,13 @@ export class ProjectPersonTable {
       );
     }
 
+    const grupoLabel = this.resolveGrupoLabel(row);
+    if (grupoLabel) {
+      tags.push(
+        `<span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-700/10 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/30"><strong class="font-semibold text-emerald-800 dark:text-emerald-300">Grupo:</strong> ${grupoLabel}</span>`,
+      );
+    }
+
     const subline = tags.length > 0
       ? `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-normal">${tags.join(' • ')}</div>`
       : '';
@@ -249,6 +256,17 @@ export class ProjectPersonTable {
       return null;
     }
     return this.levelLabels()[code] || code;
+  }
+
+  private resolveGrupoLabel(row: ProjectPersonItem): string | null {
+    const nombreGrupo = row.nombreGrupo?.trim();
+    if (nombreGrupo) {
+      return nombreGrupo;
+    }
+    if (row.idGrupo != null && row.idGrupo > 0) {
+      return String(row.idGrupo);
+    }
+    return null;
   }
 
   private formatCentroCosto(row: ProjectPersonItem): string {
