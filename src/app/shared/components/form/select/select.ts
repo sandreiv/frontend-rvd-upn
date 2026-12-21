@@ -299,7 +299,7 @@ export class Select implements ControlValueAccessor {
 
   optionTooltipText(option: Option): string {
     return [
-      option.value,
+      option.badge,
       option.label,
       option.description,
     ].filter(Boolean).join(' - ');

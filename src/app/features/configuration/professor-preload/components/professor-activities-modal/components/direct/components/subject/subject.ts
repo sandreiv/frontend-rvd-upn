@@ -420,12 +420,11 @@ export class Subject {
       return [];
     }
 
-    return this.toOptions(
-      this.groupsResource.value(),
-      (item) => String(item.id),
-      (item) => this.groupLabel(item),
-      (item) => String(item.id),
-    );
+    return this.groupsResource.value().map((item) => ({
+      value: String(item.id),
+      label: item.nombre?.trim() || 'Grupo',
+      description: `Periodo ${this.groupBadge(item)}`,
+    }));
   });
 
   readonly showComponents = computed(() => this.selectedSubject()?.esElectiva === true);
@@ -1080,11 +1079,10 @@ export class Subject {
       }));
   }
 
-  private groupLabel(group: SubjectGroupItem): string {
-    const nombre = group.nombre?.trim() || 'Grupo';
+  private groupBadge(group: SubjectGroupItem): string {
     const anio = group.periodo?.anio ?? '';
     const periodo = group.periodo?.periodo?.trim() ?? '';
-    return `${nombre} - ${anio} - ${periodo}`;
+    return `${anio} - ${periodo}`;
   }
 
   private optionLabel(options: Option[], value: string): string {
