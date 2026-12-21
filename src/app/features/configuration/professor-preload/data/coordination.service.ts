@@ -158,16 +158,21 @@ export class CoordinationService implements CoordinationViewApi {
   }
 
   /**
-   * Lista tipos de vinculación de la convocatoria con sus docentes en una sola respuesta.
-   * Evita el N+1 de list-linkage-types + list-professors por tipo.
+   * Lista tipos de vinculación de la convocatoria con los docentes
+   * de la coordinación abierta, incluidos los compartidos con actividades allí.
+   *
+   * @param idConvocatoria Identificador de la convocatoria.
+   * @param idCoordinacion Identificador de la coordinación seleccionada.
+   * @returns Observable con los tipos y sus docentes.
    */
   listLinkageTypesWithProfessors(
     idConvocatoria: number,
+    idCoordinacion: number,
   ): Observable<LinkageTypeWithProfessorsItem[]> {
     return this.webRequestService
       .get<LinkageTypeWithProfessorsListResponse>(
         `${this.endpoint}/list-linkage-types-with-professors`,
-        { idConvocatoria },
+        { idConvocatoria, idCoordinacion },
       )
       .pipe(map((response) => response.tipoVinculaciones ?? []));
   }

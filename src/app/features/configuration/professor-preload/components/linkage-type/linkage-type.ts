@@ -185,16 +185,18 @@ export class LinkageType {
       }
 
       const idConvocatoria = this.coordination().idConvocatoria;
+      const idCoordinacion = this.coordination().id;
       const settledKey = this.inheritedForKey();
-      if (idConvocatoria == null) {
+      if (idConvocatoria == null || idCoordinacion == null) {
         return undefined;
       }
 
-      return { idConvocatoria, settledKey };
+      return { idConvocatoria, idCoordinacion, settledKey };
     },
     stream: ({ params }) =>
       this.coordinationService.listLinkageTypesWithProfessors(
         params.idConvocatoria,
+        params.idCoordinacion,
       ),
     defaultValue: [] as LinkageTypeWithProfessorsItem[],
   });
@@ -202,7 +204,7 @@ export class LinkageType {
   /** Mapa local idTipoVinculacion → docentes (permite patch por tipo). */
   readonly professorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
 
-  /** Mapa local idTipoVinculacion → todos los docentes de la convocatoria (sin filtrar por coordinación). */
+  /** Mapa local idTipoVinculacion → docentes del listado, para detectar asignaciones existentes. */
   readonly allProfessorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
 
   readonly linkageTypes = computed(() => {
