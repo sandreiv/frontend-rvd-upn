@@ -19,6 +19,7 @@ export interface CoordinationCostCenter {
 /** Programa de la coordinación con sus centros de costo. */
 export interface CoordinationProgramCostCenters {
   id: number;
+  codigo?: string | null;
   nombre: string | null;
   centrosCosto: CoordinationCostCenter[];
 }
@@ -47,14 +48,16 @@ export function coordinationCostCenterOptions(
 ): CostCenterSelectOption[] {
   const options: CostCenterSelectOption[] = [];
   const seen = new Set<string>();
-  const coordination = catalog?.nombre?.trim() || 'Coordinación';
+  const coordination = formatSentenceValue(catalog?.nombre?.trim() || 'Coordinación');
 
   forNext(catalog?.centrosCosto, (center) => {
     pushCostCenter(options, seen, center, coordination);
   });
 
   forNext(catalog?.programas, (program) => {
-    const group = program.nombre?.trim() || 'Programa';
+    const name = formatSentenceValue(program.nombre?.trim() || 'Programa');
+    const code = program.codigo?.trim();
+    const group = code ? `${code} - ${name}` : name;
     forNext(program.centrosCosto, (center) => {
       pushCostCenter(options, seen, center, group);
     });
@@ -108,7 +111,7 @@ function pushCostCenter(
   options.push({
     value,
     label: formatSentenceValue(center.descripcion),
-    badge: center.codigo ?? undefined,
-    group: formatSentenceValue(group),
+    badge: center.codigo?.trim() || undefined,
+    group,
   });
 }

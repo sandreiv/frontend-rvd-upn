@@ -251,6 +251,8 @@ export class ProjectForm implements OnInit, OnChanges {
         ]
           .filter(Boolean)
           .join(' - '),
+
+        badge: subject.codigoMateria?.trim() || undefined,
       }));
 
       this.particularSubjectOptions.set([

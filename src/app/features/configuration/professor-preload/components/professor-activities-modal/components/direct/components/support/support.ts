@@ -542,12 +542,13 @@ export class Support {
 
       seen.add(value);
 
-      const subject =
-        item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '';
+      const code = subjectCodeText(item.materia?.codigoMateria) ?? '';
+      const subject = item.materia?.nombre?.trim() || code;
       const program = item.programa?.nombre?.trim() ?? '';
       options.push({
         value,
         label: formatSentenceValue(subject),
+        badge: code || undefined,
         group: program ? formatSentenceValue(program) : undefined,
       });
     });
