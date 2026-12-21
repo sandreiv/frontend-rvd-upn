@@ -387,7 +387,7 @@
 
       <!-- Indicador de planta -->
 
-      <div class="lg:col-span-2">
+      <div>
 
         <div
           class="flex items-center justify-between gap-4
@@ -429,6 +429,79 @@
               type="checkbox"
 
               formControlName="esPlanta"
+
+              role="switch"
+
+              class="peer sr-only"
+
+            />
+
+            <div
+              class="relative h-6 w-11 rounded-full
+                     bg-gray-200 transition-colors
+                     peer-checked:bg-brand-500
+                     peer-focus-visible:ring-2
+                     peer-focus-visible:ring-brand-500/30
+                     peer-disabled:cursor-not-allowed
+                     peer-disabled:opacity-50
+                     after:absolute after:left-0.5
+                     after:top-0.5 after:h-5 after:w-5
+                     after:rounded-full after:bg-white
+                     after:transition-transform
+                     peer-checked:after:translate-x-full
+                     dark:bg-gray-700"
+            >
+
+            </div>
+
+          </label>
+
+        </div>
+
+      </div>
+
+      <div>
+
+        <div
+          class="flex items-center justify-between gap-4
+                 rounded-lg border border-gray-200 p-3
+                 dark:border-white/10"
+        >
+
+          <div class="flex flex-col gap-1">
+
+            <label
+              for="linkage-es-medio-tiempo"
+              class="text-sm font-medium text-gray-800
+                     dark:text-gray-200"
+            >
+
+              ¿Es medio tiempo?
+
+            </label>
+
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+
+              Calcula la asignación salarial sobre el 50%
+              para contratos por salario.
+
+            </p>
+
+          </div>
+
+
+          <label
+            class="relative inline-flex shrink-0
+                   cursor-pointer items-center"
+          >
+
+            <input
+
+              id="linkage-es-medio-tiempo"
+
+              type="checkbox"
+
+              formControlName="esMedioTiempo"
 
               role="switch"
 

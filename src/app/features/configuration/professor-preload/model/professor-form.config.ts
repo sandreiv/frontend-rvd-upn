@@ -303,6 +303,7 @@ export interface ContractValue {
   valorContrato: number | null;
   totalPrestaciones: number | null;
   totalContrato: number | null;
+  salario?: number | null;
 }
 
 export interface ContractFormSnapshot {

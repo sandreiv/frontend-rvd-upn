@@ -10,6 +10,7 @@ export interface LinkageTypeItem {
   formaPago: string;
   tipoContrato: string;
   esPlanta: number;
+  esMedioTiempo: number;
   tipoHoras: string;
 }
 
@@ -25,6 +26,7 @@ export interface LinkageTypeFormData {
   formaPago: string;
   tipoContrato: string;
   esPlanta: number;
+  esMedioTiempo: number;
   tipoHoras: string;
 }
 

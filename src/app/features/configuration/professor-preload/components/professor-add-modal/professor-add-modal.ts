@@ -249,6 +249,9 @@ export class ProfessorAddModal {
   readonly isPlantLinkage = computed(() =>
     plantLinkage(this.linkageType()?.esPlanta),
   );
+  readonly isHalfTimeLinkage = computed(
+    () => this.linkageType()?.esMedioTiempo === 1,
+  );
   readonly activeCategorySnapshot = computed(() => {
     if (this.readOnly()) {
       const loaded = this.detail();
@@ -643,6 +646,12 @@ export class ProfessorAddModal {
         )
       : null;
 
+    const rawSalary = professor?.asignacionSalarial ?? null;
+    const salaryAssignment =
+      rawSalary != null && this.isHalfTimeLinkage()
+        ? Math.round((rawSalary / 2) * 100) / 100
+        : rawSalary;
+
     this.professorForm.patchValue({
       categoria: category?.valid ? category.value : '',
 
@@ -654,7 +663,7 @@ export class ProfessorAddModal {
       ),
 
       asignacionSalarial: formatCurrencyCOP(
-        professor?.asignacionSalarial ?? null
+        salaryAssignment
       ),
     });
 

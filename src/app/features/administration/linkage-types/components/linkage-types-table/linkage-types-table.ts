@@ -195,6 +195,18 @@ export class LinkageTypesTable {
         row.esPlanta,
     },
 
+    {
+      id: 'esMedioTiempo',
+      header: 'Medio tiempo',
+      allowHtml: true,
+
+      cell: (row) =>
+        this.renderPlantBadge(row.esMedioTiempo ?? 0),
+
+      sortValue: (row) =>
+        row.esMedioTiempo ?? 0,
+    },
+
   ];
 
 
@@ -232,6 +244,8 @@ export class LinkageTypesTable {
       row.maximo,
 
       this.getPlantLabel(row.esPlanta),
+
+      this.getPlantLabel(row.esMedioTiempo ?? 0),
 
     ];
 
