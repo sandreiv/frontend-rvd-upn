@@ -841,7 +841,8 @@ export class Subject {
         ? this.toMateriaRequest(subject, idCentroCosto)
         : null;
     const idsClaseSemanal = this.extractSelectedScheduleIds(subject);
-    const data = this.buildScheduleData(idsClaseSemanal);
+    const idPensum = this.toId(value.idPensum);
+    const data = this.buildScheduleData(idsClaseSemanal, idPensum);
     if (
       !materia ||
       (subject.esElectiva === true && !materiaBanco) ||
@@ -1013,8 +1014,11 @@ export class Subject {
     return idsClaseSemanal;
   }
 
-  private buildScheduleData(idsClaseSemanal: number[]): string | null {
+  private buildScheduleData(idsClaseSemanal: number[], idPensum: number | null): string | null {
     const payload: Record<string, unknown> = {};
+    if (idPensum != null) {
+      payload['idPensum'] = idPensum;
+    }
     if (idsClaseSemanal.length > 0) {
       payload['idsClaseSemanal'] = idsClaseSemanal;
     }
