@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, firstValueFrom, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, map, of } from 'rxjs';
 import {
   FormControl,
   FormGroup,
@@ -85,6 +85,11 @@ interface ScheduleAlertView {
   containerClass: string;
   iconClass: string;
   messages: string[];
+}
+
+interface ElectiveComponents {
+  codigoMateriaPadre: string;
+  components: SubjectComponentItem[];
 }
 
 @Component({
@@ -217,16 +222,32 @@ export class Subject {
 
   private readonly componentsResource = rxResource({
     params: () => {
-      const subject = this.selectedSubject();
-      const codigoMateria = subjectCodeText(subject?.codigoMateria);
-      if (subject?.esElectiva !== true || !codigoMateria) {
+      if (this.subjectsResource.isLoading()) {
         return undefined;
       }
 
-      return { codigoMateria };
+      const codes = this.subjectsResource
+        .value()
+        .filter((item) => item.esElectiva === true)
+        .map((item) => subjectCodeText(item.codigoMateria))
+        .filter((code): code is string => code != null);
+
+      return codes.length ? { codes } : undefined;
     },
-    stream: ({ params }) => this.coordinationService.listSubjectComponents(params.codigoMateria),
-    defaultValue: [] as SubjectComponentItem[],
+    stream: ({ params }) =>
+      forkJoin(
+        params.codes.map((codigoMateria) =>
+          this.coordinationService
+            .listSubjectComponents(codigoMateria)
+            .pipe(
+              map((components) => ({
+                codigoMateriaPadre: codigoMateria,
+                components,
+              })),
+            ),
+        ),
+      ),
+    defaultValue: [] as ElectiveComponents[],
   });
 
   private readonly groupsResource = rxResource({
@@ -390,8 +411,17 @@ export class Subject {
       return [];
     }
 
+    const codigoMateria = this.selectedSubjectCode();
+    if (!codigoMateria) {
+      return [];
+    }
+
+    const elective = this.componentsResource
+      .value()
+      .find((item) => item.codigoMateriaPadre === codigoMateria);
+
     return this.toOptions(
-      this.componentsResource.value().filter(
+      (elective?.components ?? []).filter(
         (item) => subjectCodeText(item.materia?.codigoMateria) != null,
       ),
       (item) => subjectCodeText(item.materia?.codigoMateria) ?? '',
@@ -622,9 +652,22 @@ export class Subject {
     this.form.controls.codigoMateria.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
-        this.selectedSubjectCode.set(value || null);
-        this.selectedComponentCode.set(null);
+        const child = this.findElectiveChild(value);
         this.resetFromGroup();
+
+        if (child) {
+          this.selectedSubjectCode.set(child.parentCode);
+          this.selectedComponentCode.set(child.componentCode);
+
+          this.form.patchValue({
+            codigoMateria: child.parentCode,
+            codigoComponente: child.componentCode,
+          }, { emitEvent: false });
+        } else {
+          this.selectedSubjectCode.set(value || null);
+          this.selectedComponentCode.set(null);
+        }
+
         this.applySubjectTotals();
         this.syncComponentValidator();
         this.syncScheduleValidator();
@@ -890,11 +933,17 @@ export class Subject {
       return null;
     }
 
-    return (
-      this.componentsResource
-        .value()
-        .find((item) => subjectCodeText(item.materia?.codigoMateria) === code)?.materia ?? null
-    );
+    for (const elective of this.componentsResource.value()) {
+      const component = elective.components.find(
+        (item) => subjectCodeText(item.materia?.codigoMateria) === code,
+      );
+
+      if (component?.materia) {
+        return component.materia;
+      }
+    }
+
+    return null;
   }
 
   private toMateriaRequest(
@@ -1078,14 +1127,51 @@ export class Subject {
         return (left.nombre ?? '').localeCompare(right.nombre ?? '', 'es-CO');
       });
 
-    return subjects.map((item) => ({
-      value: subjectCodeText(item.codigoMateria) ?? '',
-      label: item.nombre?.trim() || subjectCodeText(item.codigoMateria) || '',
-      description: item.unidadRegional?.trim().toLowerCase(),
-      badge: item.codigoMateria,
-      group: item.periodo != null ? `Semestre ${item.periodo}` : undefined,
-      disabled: !this.canSelectSubject(item),
-    }));
+    return subjects.map((item) => {
+      const codigoMateria = subjectCodeText(item.codigoMateria) ?? '';
+
+      const elective = this.componentsResource
+        .value()
+        .find((entry) => entry.codigoMateriaPadre === codigoMateria);
+      
+      const children: Option[] = (elective?.components ?? [])
+        .filter((component) =>
+          subjectCodeText(component.materia?.codigoMateria) != null,
+        )
+        .map((component) => ({
+          value: subjectCodeText(component.materia?.codigoMateria) ?? '',
+          label:
+            component.materia?.nombre?.trim() ||
+            subjectCodeText(component.materia?.codigoMateria) ||
+            'Componente',
+          badge: subjectCodeText(component.materia?.codigoMateria) ?? '',
+        }));
+
+      return {
+        value: codigoMateria,
+        label: item.nombre?.trim() || codigoMateria,
+        description: item.unidadRegional?.trim().toLowerCase(),
+        badge: item.codigoMateria,
+        group: item.periodo != null ? `Semestre ${item.periodo}` : undefined,
+        disabled: !this.canSelectSubject(item),
+        children: children.length ? children : undefined,
+      };
+    });
+  }
+
+  private findElectiveChild(code: string): { parentCode: string; componentCode: string } | null {
+    for (const option of this.subjectOptions()) {
+      const child = option.children?.find((item) => item.value === code);
+
+      if (child) {
+        return {
+          parentCode: option.value,
+          componentCode: child.value,
+        };
+      }
+    }
+
+    return null;
   }
 
   private toOptions<T>(
@@ -1110,7 +1196,21 @@ export class Subject {
   }
 
   private optionLabel(options: Option[], value: string): string {
-    return options.find((option) => option.value === value)?.label ?? value;
+    for (const option of options) {
+      if (option.value === value) {
+        return option.label;
+      }
+
+      const child = option.children?.find(
+        (item) => item.value === value,
+      );
+
+      if (child) {
+        return child.label;
+      }
+    }
+
+    return value;
   }
 
   private toId(value: string): number | null {
