@@ -57,6 +57,7 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
   @Input() showRefreshButton = true;
   @Input() showDeleteButton = true;
   @Input() showAddButton = true;
+  @Input() serverSideSearch = false;
   @Input() showSearchInput = true;
   @Input() searchPlaceholder = 'Buscar...';
   @Input() searchPredicate?: (row: T, term: string) => boolean;
@@ -307,6 +308,15 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
   onSearchInput(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     this.searchTerm = input?.value ?? '';
+
+    if (this.serverSideSearch) {
+      this.searchChange.emit({
+        searchTerm: this.normalizedSearchTerm,
+        rows: this.rows,  // No se usara en la búsqueda del server pero la interfaz lo requiere
+      });
+      return;
+    }
+
     this.emitSearchChange();
   }
 
@@ -376,9 +386,9 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
   filteredRows(): T[] {
     const searchTerm = this.normalizedSearchTerm;
 
-    const visibleRows = searchTerm
-      ? this.rows.filter((row) => this.matchesSearch(row, searchTerm))
-      : this.rows;
+    const visibleRows = this.serverSideSearch || !searchTerm
+      ? this.rows
+      : this.rows.filter((row) => this.matchesSearch(row, searchTerm));
 
     return this.serverSideSorting
       ? visibleRows

@@ -30,9 +30,9 @@ export class DocumentTypesService {
    * @param size Cantidad de registros por página
    * @returns Observable con los tipos de documentos registrados.
    */
-  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<DocumentTypesItem>> {
+  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<DocumentTypesItem>> {
     return this.webRequestService.get<PageResponse<DocumentTypesItem>>(
-      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 
