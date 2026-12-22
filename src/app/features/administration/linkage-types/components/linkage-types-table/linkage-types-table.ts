@@ -19,11 +19,12 @@ import {
 import {
   LinkageTypeTableItem,
 } from '../../model/linkage-types.model';
+import { Pagination } from '../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-linkage-types-table',
   standalone: true,
-  imports: [DataTable],
+  imports: [DataTable, Pagination],
   templateUrl: './linkage-types-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,8 +34,19 @@ export class LinkageTypesTable {
 
   selectedIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   @Output()
   refreshItems = new EventEmitter<void>();
+
+  @Output()
+  pageChange = new EventEmitter<number>();
+  
+  @Output()
+  pageSizeChange = new EventEmitter<number>();
 
   @Output()
   addItem = new EventEmitter<void>();
@@ -183,6 +195,18 @@ export class LinkageTypesTable {
         row.esPlanta,
     },
 
+    {
+      id: 'esMedioTiempo',
+      header: 'Medio tiempo',
+      allowHtml: true,
+
+      cell: (row) =>
+        this.renderPlantBadge(row.esMedioTiempo ?? 0),
+
+      sortValue: (row) =>
+        row.esMedioTiempo ?? 0,
+    },
+
   ];
 
 
@@ -220,6 +244,8 @@ export class LinkageTypesTable {
       row.maximo,
 
       this.getPlantLabel(row.esPlanta),
+
+      this.getPlantLabel(row.esMedioTiempo ?? 0),
 
     ];
 

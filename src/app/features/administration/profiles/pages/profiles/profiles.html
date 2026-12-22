@@ -79,6 +79,12 @@
       <app-profiles-table
         [profiles]="profiles()"
         [selectedProfileIds]="selectedProfileIds()"
+        [currentPage]="currentPage()"
+        [pageSize]="pageSize()"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
         (selectedProfileIdsChange)="onSelectedIdsChange($event)"
         (refreshProfiles)="refreshProfiles()"
         (addProfile)="openCreateForm()"

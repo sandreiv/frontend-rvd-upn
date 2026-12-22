@@ -15,10 +15,11 @@ import {
   DataTableToolbarActionEvent,
 } from '../../../../../../shared/ui/data-table/table.types';
 import { CoordinationManagementItem } from '../../../model/coordination-administration.model';
+import { Pagination } from '../../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-coordination-management-table',
-  imports: [DataTable],
+  imports: [DataTable, Pagination],
   templateUrl: './coordination-management-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,11 +27,18 @@ export class CoordinationManagementTable {
   coordinations = input<CoordinationManagementItem[]>([]);
   selectedCoordinationIds = model<string[]>([]);
 
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
+
   emptyMessage = input('No hay coordinaciones registradas.');
   searchPlaceholder = input('Buscar coordinación...');
   showChildrenAction = input(true);
 
   @Output() refreshCoordinations = new EventEmitter<void>();
+  @Output() pageChange = new EventEmitter<number>();
+  @Output() pageSizeChange = new EventEmitter<number>();
   @Output() addCoordination = new EventEmitter<void>();
   @Output() viewChildren = new EventEmitter<CoordinationManagementItem>();
   @Output() configureInternal = new EventEmitter<CoordinationManagementItem>();

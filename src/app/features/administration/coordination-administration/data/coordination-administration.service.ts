@@ -20,6 +20,7 @@ import {
   ProgramRestrictionItem,
   DeleteBulkProgramRestrictionRequest,
 } from '../model/coordination-administration.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({ providedIn: 'root' })
 export class CoordinationAdministrationService {
@@ -270,6 +271,20 @@ export class CoordinationAdministrationService {
   }
 
   /**
+   * Lista las coordinaciones de nivel superior disponibles en la administración mediante paginación.
+   *
+   * @param page Número de página
+   * @param size Cantidad de registros por página
+   * @returns Observable con las coordinaciones padre registradas.
+  */
+
+  listParentCoordinationsPaginated(page: number, size: number): Observable<PageResponse<CoordinationManagementItem>> {
+    return this.webRequestService.get<PageResponse<CoordinationManagementItem>>(
+      `${this.endpoint}/coordinations/parents/list-paginated`, { page, size },
+    );
+  }
+
+  /**
    * Lista las coordinaciones hijas de una coordinación padre.
    *
    * @param idPadre Identificador de la coordinación padre.
@@ -279,6 +294,21 @@ export class CoordinationAdministrationService {
   listChildCoordinations(idPadre: number): Observable<CoordinationManagementItem[]> {
     return this.webRequestService.get<CoordinationManagementItem[]>(
       `${this.endpoint}/coordinations/${idPadre}/children/list`,
+    );
+  }
+
+  /**
+   * Lista las coordinaciones hijas de una coordinación padre mediante paginación.
+   *
+   * @param idPadre Identificador de la coordinación padre.
+   * @param page Número de página
+   * @param size Cantidad de registros por página
+   * @returns Observable con las coordinaciones hijas.
+  */
+
+  listChildCoordinationsPaginated(idPadre: number, page: number, size: number): Observable<PageResponse<CoordinationManagementItem>> {
+    return this.webRequestService.get<PageResponse<CoordinationManagementItem>>(
+      `${this.endpoint}/coordinations/${idPadre}/children/list-paginated`, { page, size },
     );
   }
 

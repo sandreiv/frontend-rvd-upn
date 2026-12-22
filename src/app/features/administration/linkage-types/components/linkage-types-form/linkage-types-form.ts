@@ -212,6 +212,10 @@ export class LinkageTypesForm implements OnChanges {
         nonNullable: true,
       }),
 
+      esMedioTiempo: new FormControl(false, {
+        nonNullable: true,
+      }),
+
     },
 
     {
@@ -282,6 +286,9 @@ export class LinkageTypesForm implements OnChanges {
         esPlanta:
           String(item.esPlanta) === '1',
 
+        esMedioTiempo:
+          String(item.esMedioTiempo) === '1',
+
       });
 
       return;
@@ -304,6 +311,8 @@ export class LinkageTypesForm implements OnChanges {
       maximo: null,
 
       esPlanta: false,
+
+      esMedioTiempo: false,
 
     });
   }
@@ -601,6 +610,9 @@ export class LinkageTypesForm implements OnChanges {
 
       esPlanta:
         values.esPlanta ? 1 : 0,
+
+      esMedioTiempo:
+        values.esMedioTiempo ? 1 : 0,
 
     });
   }

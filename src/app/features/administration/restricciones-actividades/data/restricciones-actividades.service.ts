@@ -10,6 +10,7 @@ import {
   RestriccionActividadFormData,
   RestriccionActividadItem,
 } from '../model/restricciones-actividades.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -29,6 +30,19 @@ export class RestriccionesActividadesService {
   list(): Observable<RestriccionActividadItem[]> {
     return this.webRequestService.get<RestriccionActividadItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista las restricciones de actividades registradas mediante paginación.
+   *
+   * @param page Número de página
+   * @param size Cantidad de registros por página
+   * @returns Observable con los registros de RVDIES.RESTRICCIONACTIVIDADES.
+   */
+  listPaginated(page: number, size: number): Observable<PageResponse<RestriccionActividadItem>> {
+    return this.webRequestService.get<PageResponse<RestriccionActividadItem>>(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

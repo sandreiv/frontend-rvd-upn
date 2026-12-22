@@ -152,6 +152,8 @@ export class LinkageType {
     return `¿Estás seguro de que deseas desvincular al docente "${this.professorDisplayName(prof)}"? Esta acción eliminará únicamente las actividades que tu coordinación le ha asignado.`;
   });
 
+  readonly professorSearchTerm = signal('');
+
   /**
    * En el segundo periodo la herencia debe terminar antes de listar docentes.
    * En el primer periodo no hay llamada.
@@ -185,16 +187,18 @@ export class LinkageType {
       }
 
       const idConvocatoria = this.coordination().idConvocatoria;
+      const idCoordinacion = this.coordination().id;
       const settledKey = this.inheritedForKey();
-      if (idConvocatoria == null) {
+      if (idConvocatoria == null || idCoordinacion == null) {
         return undefined;
       }
 
-      return { idConvocatoria, settledKey };
+      return { idConvocatoria, idCoordinacion, settledKey };
     },
     stream: ({ params }) =>
       this.coordinationService.listLinkageTypesWithProfessors(
         params.idConvocatoria,
+        params.idCoordinacion,
       ),
     defaultValue: [] as LinkageTypeWithProfessorsItem[],
   });
@@ -202,7 +206,7 @@ export class LinkageType {
   /** Mapa local idTipoVinculacion → docentes (permite patch por tipo). */
   readonly professorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
 
-  /** Mapa local idTipoVinculacion → todos los docentes de la convocatoria (sin filtrar por coordinación). */
+  /** Mapa local idTipoVinculacion → docentes del listado, para detectar asignaciones existentes. */
   readonly allProfessorsByType = signal<Record<number, ProfessorLoadItem[]>>({});
 
   readonly linkageTypes = computed(() => {
@@ -306,6 +310,26 @@ export class LinkageType {
     plantLinkage(this.selectedLinkageType()?.esPlanta),
   );
 
+  readonly filteredProfessors = computed(() => {
+    const professors = this.currentProfessors();
+    const searchTerm = this.professorSearchTerm().trim().toLowerCase();
+
+    if (!searchTerm) {
+      return professors;
+    }
+
+    return professors.filter((professor) => {
+      const searchableValues = [
+        this.professorDisplayName(professor),
+        professor.documentoIdentidad,
+      ];
+
+      return searchableValues.some((value) =>
+        String(value ?? '').toLowerCase().includes(searchTerm),
+      );
+    });
+  });
+
   constructor() {
     effect(() => {
       const key = this.inheritanceKey();
@@ -365,8 +389,13 @@ export class LinkageType {
     });
   }
 
+  onProfessorSearchChange(value: string): void {
+    this.professorSearchTerm.set(value);
+  }
+
   onLinkageTypeChange(linkageTypeId: TabBarId | null): void {
     this.selectedLinkageTypeId.set(linkageTypeId);
+    this.professorSearchTerm.set('');
     this.closeProfessorMenu();
   }
 

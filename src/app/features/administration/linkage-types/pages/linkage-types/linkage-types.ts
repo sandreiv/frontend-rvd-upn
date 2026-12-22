@@ -59,6 +59,11 @@ export class LinkageTypes implements OnInit, OnDestroy {
 
   readonly selectedItem = signal<LinkageTypeItem | null>(null);
 
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly totalPages = signal(0);
+
 
   // Catálogos del módulo.
 
@@ -317,7 +322,7 @@ export class LinkageTypes implements OnInit, OnDestroy {
    * CONSULTAR REGISTROS Y CATALOGOS
    */
 
-  async refresh(): Promise<void> {
+  async refresh(page = this.currentPage()): Promise<void> {
 
     if (this.isLoading() || this.destroyed) {
 
@@ -329,13 +334,15 @@ export class LinkageTypes implements OnInit, OnDestroy {
 
     this.errorMessage.set(null);
 
+    const size = this.pageSize();
+
     try {
 
       const result = await firstValueFrom(
 
         forkJoin({
 
-          items: this.service.listLinkageTypes(),
+          items: this.service.listLinkageTypesPaginated(page, size),
 
           catalogs: this.service.loadCatalogs(),
 
@@ -349,7 +356,16 @@ export class LinkageTypes implements OnInit, OnDestroy {
 
       }
 
-      this.items.set(result.items ?? []);
+      // Si la ultima página termina sin registros, recarga la anterior
+      if ((page > 0) && (result.items.content.length === 0)) {
+        await this.refresh(page - 1);
+        return;
+      }
+
+      this.items.set(result.items.content ?? []);
+      this.currentPage.set(result.items.page);
+      this.totalElements.set(result.items.totalElements);
+      this.totalPages.set(result.items.totalPages);
 
       this.catalogs.set(result.catalogs);
 
@@ -407,6 +423,29 @@ export class LinkageTypes implements OnInit, OnDestroy {
 
     }
 
+  }
+
+  async onPageChange(page: number): Promise<void> {
+    if (
+      page < 0 ||
+      page >= this.totalPages() ||
+      page === this.currentPage()
+    ) {
+      return;
+    }
+
+    await this.refresh(page);
+  }
+
+  async onPageSizeChange(size: number): Promise<void> {
+    if (size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+
+    await this.refresh(0);
   }
 
 

@@ -92,7 +92,7 @@ export class Support {
   readonly chips = computed(() => {
     const selected = new Set(this.selectedKeys());
     const hours = this.hoursByKey();
-    const chips: { key: string; nombre: string; horas: number | null }[] = [];
+    const chips: { key: string; nombre: string; grupo: string; horas: number | null }[] = [];
     const seen = new Set<string>();
     forNext(this.subjectsResource.value(), (item) => {
       const key = professorSubjectKey(item);
@@ -101,10 +101,15 @@ export class Support {
       }
 
       seen.add(key);
+      const rawGroup = item.grupo?.nombre?.trim() ?? '';
+      const grupo = rawGroup
+        ? (/^\d+$/.test(rawGroup) ? `Grupo ${rawGroup}` : rawGroup)
+        : '';
       chips.push({
         key,
         nombre:
           item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '',
+        grupo,
         horas: hours[key] ?? null,
       });
     });
@@ -308,6 +313,7 @@ export class Support {
         idCoordinacion,
         idUnidadRegional: this.idUnidadRegional() ?? undefined,
         idPrograma,
+        idGrupo: item.grupo?.id ?? undefined,
         materia: {
           codigoMateria,
           idCentroCosto: item.programa?.centroCosto?.id ?? null,
@@ -366,12 +372,17 @@ export class Support {
         }
 
         const horas = this.toHours(item.horas);
-        const grupos = this.groupNames(
-          catalog,
-          subjectCodeText(item.materia?.codigoMateria),
-          program.id,
-        );
-        const labels = grupos.length > 0 ? grupos : [item.grupo?.nombre?.trim() ?? ''];
+        const savedGroup = item.grupo?.nombre?.trim() ?? '';
+        const labels = savedGroup
+          ? [savedGroup]
+          : (() => {
+              const grupos = this.groupNames(
+                catalog,
+                subjectCodeText(item.materia?.codigoMateria),
+                program.id,
+              );
+              return grupos.length > 0 ? grupos : [''];
+            })();
         forNext(labels, (grupo) => {
           this.pushSubject(
             rows,
@@ -542,12 +553,19 @@ export class Support {
 
       seen.add(value);
 
-      const subject =
-        item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '';
+      const code = subjectCodeText(item.materia?.codigoMateria) ?? '';
+      const subject = item.materia?.nombre?.trim() || code;
+      const rawGroup = item.grupo?.nombre?.trim() ?? '';
+      const groupLabel = rawGroup
+        ? (/^\d+$/.test(rawGroup) ? `Grupo ${rawGroup}` : rawGroup)
+        : '';
       const program = item.programa?.nombre?.trim() ?? '';
       options.push({
         value,
-        label: formatSentenceValue(subject),
+        label: groupLabel
+          ? `${formatSentenceValue(subject)} · ${groupLabel}`
+          : formatSentenceValue(subject),
+        badge: code || undefined,
         group: program ? formatSentenceValue(program) : undefined,
       });
     });

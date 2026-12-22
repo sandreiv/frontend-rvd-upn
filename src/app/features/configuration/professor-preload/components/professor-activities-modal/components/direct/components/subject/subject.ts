@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, firstValueFrom, of } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, map, of } from 'rxjs';
 import {
   FormControl,
   FormGroup,
@@ -65,7 +65,7 @@ import {
 } from '../../../../../../model/subject-catalog.model';
 
 const NO_SCHEDULE_MESSAGE =
-  'El grupo seleccionado no tiene horarios registrados en Académico. No es posible asignarlo hasta que tenga horario configurado.';
+  'El grupo seleccionado no tiene horarios registrados en Académico. Puedes asignarlo, pero no se validará cruce de horario.';
 
 const ALERT_TONE_CLASSES = {
   warning: {
@@ -85,6 +85,11 @@ interface ScheduleAlertView {
   containerClass: string;
   iconClass: string;
   messages: string[];
+}
+
+interface ElectiveComponents {
+  codigoMateriaPadre: string;
+  components: SubjectComponentItem[];
 }
 
 @Component({
@@ -142,6 +147,7 @@ export class Subject {
   readonly addFormOpen = signal(false);
   readonly isSaving = signal(false);
   readonly isDeleting = signal(false);
+  readonly allowScheduleConflict = signal(false);
   readonly activities = signal<SubjectActivityRow[]>([]);
 
   private readonly hiddenDetailIds = signal<number[]>([]);
@@ -216,16 +222,32 @@ export class Subject {
 
   private readonly componentsResource = rxResource({
     params: () => {
-      const subject = this.selectedSubject();
-      const codigoMateria = subjectCodeText(subject?.codigoMateria);
-      if (subject?.esElectiva !== true || !codigoMateria) {
+      if (this.subjectsResource.isLoading()) {
         return undefined;
       }
 
-      return { codigoMateria };
+      const codes = this.subjectsResource
+        .value()
+        .filter((item) => item.esElectiva === true)
+        .map((item) => subjectCodeText(item.codigoMateria))
+        .filter((code): code is string => code != null);
+
+      return codes.length ? { codes } : undefined;
     },
-    stream: ({ params }) => this.coordinationService.listSubjectComponents(params.codigoMateria),
-    defaultValue: [] as SubjectComponentItem[],
+    stream: ({ params }) =>
+      forkJoin(
+        params.codes.map((codigoMateria) =>
+          this.coordinationService
+            .listSubjectComponents(codigoMateria)
+            .pipe(
+              map((components) => ({
+                codigoMateriaPadre: codigoMateria,
+                components,
+              })),
+            ),
+        ),
+      ),
+    defaultValue: [] as ElectiveComponents[],
   });
 
   private readonly groupsResource = rxResource({
@@ -266,22 +288,11 @@ export class Subject {
       .join(','),
   );
 
-  // Práctica educativa compartida sin clases en Académico no exige bloque ni aviso.
-  private readonly practiceWithoutSchedule = computed(
-    () =>
-      this.isEducationalPractice() &&
-      this.selectedSubject()?.esCompartida === true &&
-      this.selectedGroupId() != null &&
-      !this.scheduleResource.isLoading() &&
-      this.scheduleResource.value().length === 0,
-  );
-
   // Si la materia es compartida y listGroupSchedule ya vino vacío, evitamos otra petición HTTP.
   private readonly sharedGroupWithoutSchedule = computed(
     () =>
-      this.addFormOpen() &&
-      !this.isEducationalPractice() &&
-      this.showSchedule() &&
+      this.selectedSubject()?.esCompartida === true &&
+      this.selectedGroupId() != null &&
       !this.scheduleResource.isLoading() &&
       this.scheduleResource.value().length === 0,
   );
@@ -291,8 +302,7 @@ export class Subject {
     params: () => {
       if (
         !this.addFormOpen() ||
-        this.sharedGroupWithoutSchedule() ||
-        this.practiceWithoutSchedule()
+        this.sharedGroupWithoutSchedule()
       ) {
         return undefined;
       }
@@ -333,31 +343,30 @@ export class Subject {
   );
 
   readonly scheduleValidation = computed<ScheduleValidationResult | null>(() => {
-    if (this.sharedGroupWithoutSchedule()) {
+    if (this.addFormOpen() && this.sharedGroupWithoutSchedule()) {
       return {
-        valido: false,
+        valido: true,
         sinHorario: true,
         mensaje: NO_SCHEDULE_MESSAGE,
         cruces: [],
       };
     }
 
-    const validation = this.scheduleValidationResource.value();
-    if (this.isEducationalPractice() && validation?.sinHorario) {
-      return null;
-    }
-
-    return validation;
+    return this.scheduleValidationResource.value();
   });
 
-  readonly hasScheduleProblem = computed(() => {
+  readonly hasScheduleConflict = computed(() => {
     const validation = this.scheduleValidation();
-    return validation != null && !validation.valido;
+    return validation != null && !validation.valido && !validation.sinHorario;
   });
+
+  readonly hasScheduleProblem = computed(
+    () => this.hasScheduleConflict() && !this.allowScheduleConflict(),
+  );
 
   readonly scheduleAlert = computed<ScheduleAlertView | null>(() => {
     const validation = this.scheduleValidation();
-    if (validation == null || validation.valido) {
+    if (validation == null || (validation.valido && !validation.sinHorario)) {
       return null;
     }
 
@@ -382,11 +391,8 @@ export class Subject {
     this.toOptions(
       this.programsResource.value(),
       (item) => String(item.id),
-      (item) => {
-        const name = item.nombre?.trim() || 'Programa';
-        const code = item.codigo?.trim();
-        return code ? `${code} - ${name}` : name;
-      },
+      (item) => item.nombre?.trim() || 'Programa',
+      (item) => item.codigo?.trim() || '',
     ),
   );
 
@@ -405,8 +411,17 @@ export class Subject {
       return [];
     }
 
+    const codigoMateria = this.selectedSubjectCode();
+    if (!codigoMateria) {
+      return [];
+    }
+
+    const elective = this.componentsResource
+      .value()
+      .find((item) => item.codigoMateriaPadre === codigoMateria);
+
     return this.toOptions(
-      this.componentsResource.value().filter(
+      (elective?.components ?? []).filter(
         (item) => subjectCodeText(item.materia?.codigoMateria) != null,
       ),
       (item) => subjectCodeText(item.materia?.codigoMateria) ?? '',
@@ -414,6 +429,7 @@ export class Subject {
         item.materia?.nombre?.trim() ||
         subjectCodeText(item.materia?.codigoMateria) ||
         'Componente',
+      (item) => subjectCodeText(item.materia?.codigoMateria) ?? '',
     );
   });
 
@@ -422,11 +438,11 @@ export class Subject {
       return [];
     }
 
-    return this.toOptions(
-      this.groupsResource.value(),
-      (item) => String(item.id),
-      (item) => this.groupLabel(item),
-    );
+    return this.groupsResource.value().map((item) => ({
+      value: String(item.id),
+      label: item.nombre?.trim() || 'Grupo',
+      description: `Periodo ${this.groupBadge(item)}`,
+    }));
   });
 
   readonly showComponents = computed(() => this.selectedSubject()?.esElectiva === true);
@@ -435,7 +451,7 @@ export class Subject {
     () =>
       this.selectedSubject()?.esCompartida === true &&
       this.selectedGroupId() != null &&
-      !this.practiceWithoutSchedule(),
+      !this.sharedGroupWithoutSchedule(),
   );
 
   readonly scheduleOptions = computed<Option[]>(() => {
@@ -480,6 +496,10 @@ export class Subject {
       if (subject && !this.canSelectSubject(subject)) {
         untracked(() => this.clearSubjectSelection());
       }
+    });
+    effect(() => {
+      this.showSchedule();
+      untracked(() => this.syncScheduleValidator());
     });
   }
 
@@ -529,12 +549,12 @@ export class Subject {
       return;
     }
 
-    const validation = this.scheduleValidation();
-    if (validation != null && !validation.valido) {
+    if (this.hasScheduleProblem()) {
+      const validation = this.scheduleValidation();
       this.toastService.show(
-        validation.mensaje || 'No es posible agregar esta materia por un problema en el horario.',
+        validation?.mensaje || 'No es posible agregar esta materia por un cruce en el horario.',
         'error',
-        validation.sinHorario ? 'Grupo sin horario' : 'Cruce de horario',
+        'Cruce de horario',
       );
       return;
     }
@@ -632,9 +652,22 @@ export class Subject {
     this.form.controls.codigoMateria.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
-        this.selectedSubjectCode.set(value || null);
-        this.selectedComponentCode.set(null);
+        const child = this.findElectiveChild(value);
         this.resetFromGroup();
+
+        if (child) {
+          this.selectedSubjectCode.set(child.parentCode);
+          this.selectedComponentCode.set(child.componentCode);
+
+          this.form.patchValue({
+            codigoMateria: child.parentCode,
+            codigoComponente: child.componentCode,
+          }, { emitEvent: false });
+        } else {
+          this.selectedSubjectCode.set(value || null);
+          this.selectedComponentCode.set(null);
+        }
+
         this.applySubjectTotals();
         this.syncComponentValidator();
         this.syncScheduleValidator();
@@ -645,6 +678,7 @@ export class Subject {
       .subscribe((value) => {
         this.selectedComponentCode.set(value || null);
         this.resetGroupSelection();
+        this.applySubjectTotals();
       });
 
     this.form.controls.idGrupo.valueChanges
@@ -652,6 +686,7 @@ export class Subject {
       .subscribe((value) => {
         this.selectedGroupId.set(this.toId(value));
         this.selectedScheduleIds.set([]);
+        this.allowScheduleConflict.set(false);
         this.form.controls.idClaseSemanal.setValue([], { emitEvent: false });
         this.applyGroupCapacity(value);
         this.syncScheduleValidator();
@@ -668,6 +703,7 @@ export class Subject {
           }
         });
         this.selectedScheduleIds.set(ids);
+        this.allowScheduleConflict.set(false);
       });
   }
 
@@ -719,10 +755,24 @@ export class Subject {
 
   private applySubjectTotals(): void {
     const subject = this.selectedSubject();
+    const component = subject?.esElectiva === true ? this.selectedComponentSubject() : null;
+
+    const componentCredits = component?.ponderacionAcademica;
+    const creditos =
+      componentCredits != null && componentCredits > 0
+        ? componentCredits
+        : (subject?.ponderacionAcademica ?? componentCredits ?? null);
+
+    const componentHours = component?.horasDirectas;
+    const horasTotales =
+      componentHours != null && componentHours > 0
+        ? componentHours
+        : (subject?.horasDirectas ?? componentHours ?? null);
+
     this.form.patchValue(
       {
-        creditos: subject?.ponderacionAcademica ?? null,
-        horasTotales: subject?.horasDirectas ?? null,
+        creditos,
+        horasTotales,
       },
       { emitEvent: false },
     );
@@ -791,6 +841,7 @@ export class Subject {
     this.selectedComponentCode.set(null);
     this.selectedGroupId.set(null);
     this.selectedScheduleIds.set([]);
+    this.allowScheduleConflict.set(false);
     this.syncComponentValidator();
     this.syncScheduleValidator();
   }
@@ -846,11 +897,13 @@ export class Subject {
       subject.esElectiva === true
         ? this.toMateriaRequest(subject, idCentroCosto)
         : null;
-    const data = this.scheduleData(subject);
+    const idsClaseSemanal = this.extractSelectedScheduleIds(subject);
+    const idPensum = this.toId(value.idPensum);
+    const data = this.buildScheduleData(idsClaseSemanal, idPensum);
     if (
       !materia ||
       (subject.esElectiva === true && !materiaBanco) ||
-      (subject.esCompartida === true && data == null && !this.practiceWithoutSchedule())
+      (subject.esCompartida === true && idsClaseSemanal.length === 0 && !this.sharedGroupWithoutSchedule())
     ) {
       return null;
     }
@@ -880,11 +933,17 @@ export class Subject {
       return null;
     }
 
-    return (
-      this.componentsResource
-        .value()
-        .find((item) => subjectCodeText(item.materia?.codigoMateria) === code)?.materia ?? null
-    );
+    for (const elective of this.componentsResource.value()) {
+      const component = elective.components.find(
+        (item) => subjectCodeText(item.materia?.codigoMateria) === code,
+      );
+
+      if (component?.materia) {
+        return component.materia;
+      }
+    }
+
+    return null;
   }
 
   private toMateriaRequest(
@@ -986,6 +1045,7 @@ export class Subject {
   private clearSelectedGroup(): void {
     this.selectedGroupId.set(null);
     this.selectedScheduleIds.set([]);
+    this.allowScheduleConflict.set(false);
     this.syncScheduleValidator();
   }
 
@@ -1000,9 +1060,9 @@ export class Subject {
     return items;
   }
 
-  private scheduleData(subject: SubjectItem): string | null {
+  private extractSelectedScheduleIds(subject: SubjectItem): number[] {
     if (subject.esCompartida !== true) {
-      return null;
+      return [];
     }
 
     const idsClaseSemanal: number[] = [];
@@ -1014,11 +1074,22 @@ export class Subject {
 
       idsClaseSemanal.push(id);
     });
-    if (idsClaseSemanal.length === 0) {
-      return null;
+    return idsClaseSemanal;
+  }
+
+  private buildScheduleData(idsClaseSemanal: number[], idPensum: number | null): string | null {
+    const payload: Record<string, unknown> = {};
+    if (idPensum != null) {
+      payload['idPensum'] = idPensum;
+    }
+    if (idsClaseSemanal.length > 0) {
+      payload['idsClaseSemanal'] = idsClaseSemanal;
+    }
+    if (this.hasScheduleConflict() && this.allowScheduleConflict()) {
+      payload['crucePermitido'] = true;
     }
 
-    return JSON.stringify({ idsClaseSemanal });
+    return Object.keys(payload).length > 0 ? JSON.stringify(payload) : null;
   }
 
   private scheduleLabel(item: GroupScheduleItem): string {
@@ -1056,36 +1127,90 @@ export class Subject {
         return (left.nombre ?? '').localeCompare(right.nombre ?? '', 'es-CO');
       });
 
-    return subjects.map((item) => ({
-      value: subjectCodeText(item.codigoMateria) ?? '',
-      label: item.nombre?.trim() || subjectCodeText(item.codigoMateria) || '',
-      group: item.periodo != null ? `Semestre ${item.periodo}` : undefined,
-      disabled: !this.canSelectSubject(item),
-    }));
+    return subjects.map((item) => {
+      const codigoMateria = subjectCodeText(item.codigoMateria) ?? '';
+
+      const elective = this.componentsResource
+        .value()
+        .find((entry) => entry.codigoMateriaPadre === codigoMateria);
+      
+      const children: Option[] = (elective?.components ?? [])
+        .filter((component) =>
+          subjectCodeText(component.materia?.codigoMateria) != null,
+        )
+        .map((component) => ({
+          value: subjectCodeText(component.materia?.codigoMateria) ?? '',
+          label:
+            component.materia?.nombre?.trim() ||
+            subjectCodeText(component.materia?.codigoMateria) ||
+            'Componente',
+          badge: subjectCodeText(component.materia?.codigoMateria) ?? '',
+        }));
+
+      return {
+        value: codigoMateria,
+        label: item.nombre?.trim() || codigoMateria,
+        description: item.unidadRegional?.trim().toLowerCase(),
+        badge: item.codigoMateria,
+        group: item.periodo != null ? `Semestre ${item.periodo}` : undefined,
+        disabled: !this.canSelectSubject(item),
+        children: children.length ? children : undefined,
+      };
+    });
+  }
+
+  private findElectiveChild(code: string): { parentCode: string; componentCode: string } | null {
+    for (const option of this.subjectOptions()) {
+      const child = option.children?.find((item) => item.value === code);
+
+      if (child) {
+        return {
+          parentCode: option.value,
+          componentCode: child.value,
+        };
+      }
+    }
+
+    return null;
   }
 
   private toOptions<T>(
     items: T[],
     resolveValue: (item: T) => string,
     resolveLabel: (item: T) => string,
+    resolveBadge?: (item: T) => string | undefined,
   ): Option[] {
     return [...items]
       .sort((left, right) => resolveLabel(left).localeCompare(resolveLabel(right), 'es-CO'))
       .map((item) => ({
         value: resolveValue(item),
         label: resolveLabel(item),
+        badge: resolveBadge?.(item),
       }));
   }
 
-  private groupLabel(group: SubjectGroupItem): string {
-    const nombre = group.nombre?.trim() || 'Grupo';
+  private groupBadge(group: SubjectGroupItem): string {
     const anio = group.periodo?.anio ?? '';
     const periodo = group.periodo?.periodo?.trim() ?? '';
-    return `${nombre} - ${anio} - ${periodo}`;
+    return `${anio} - ${periodo}`;
   }
 
   private optionLabel(options: Option[], value: string): string {
-    return options.find((option) => option.value === value)?.label ?? value;
+    for (const option of options) {
+      if (option.value === value) {
+        return option.label;
+      }
+
+      const child = option.children?.find(
+        (item) => item.value === value,
+      );
+
+      if (child) {
+        return child.label;
+      }
+    }
+
+    return value;
   }
 
   private toId(value: string): number | null {

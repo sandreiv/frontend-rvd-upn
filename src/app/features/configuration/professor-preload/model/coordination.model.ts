@@ -44,6 +44,7 @@ export function isAvalDesarrolloCarga(
 export interface CoordinationCentroCosto {
   id: number;
   descripcion: string;
+  codigo: string;
 }
 
 export interface CoordinationPreloadCallApi {
@@ -170,6 +171,7 @@ function normalizeCentroCosto(centroCosto: CoordinationCentroCosto | null | unde
   return {
     id: centroCosto.id,
     descripcion: centroCosto.descripcion?.trim() ?? '',
+    codigo: centroCosto.codigo?.trim() ?? '',
   };
 }
 

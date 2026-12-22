@@ -26,6 +26,7 @@ export interface TipoVinculacionDTO {
   formaPago?: string | null;
   tipoContrato?: string | null;
   esPlanta?: number | null;
+  esMedioTiempo?: number | null;
   estado?: string | null;
 }
 

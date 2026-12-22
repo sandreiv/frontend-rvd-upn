@@ -73,6 +73,11 @@ export class Profiles implements OnInit, OnDestroy {
 
   readonly selectedProfile =
     signal<ProfileItem | null>(null);
+  
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly totalPages = signal(0);
 
   /**
    * Control de las vistas.
@@ -457,7 +462,7 @@ export class Profiles implements OnInit, OnDestroy {
   /**
    * Consultar perfiles desde el backend.
    */
-  async refreshProfiles(): Promise<void> {
+  async refreshProfiles(page = this.currentPage()): Promise<void> {
 
     if (this.isLoading()) {
       return;
@@ -467,14 +472,24 @@ export class Profiles implements OnInit, OnDestroy {
 
     this.errorMessage.set('');
 
+    const size = this.pageSize();
+
     try {
 
       const rows = await firstValueFrom(
-        this.profilesService.listProfiles(),
+        this.profilesService.listProfilesPaginated(page, size),
       );
 
-      this.profiles.set(rows ?? []);
+      // Si la ultima página termina sin registros, recarga la anterior
+      if ((page > 0) && (rows.content.length === 0)) {
+        await this.refreshProfiles(page - 1);
+        return;
+      }
 
+      this.profiles.set(rows.content ?? []);
+      this.currentPage.set(rows.page);
+      this.totalElements.set(rows.totalElements);
+      this.totalPages.set(rows.totalPages);
       this.selectedProfileIds.set([]);
 
     } catch (error) {
@@ -489,6 +504,29 @@ export class Profiles implements OnInit, OnDestroy {
 
       this.isLoading.set(false);
     }
+  }
+
+  async onPageChange(page: number): Promise<void> {
+    if (
+      page < 0 ||
+      page >= this.totalPages() ||
+      page === this.currentPage()
+    ) {
+      return;
+    }
+
+    await this.refreshProfiles(page);
+  }
+
+  async onPageSizeChange(size: number): Promise<void> {
+    if (size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+
+    await this.refreshProfiles(0);
   }
 
   /**

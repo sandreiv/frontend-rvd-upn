@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, EventEmitter, input, model, Output 
 import { DocumentTypesItem } from "../../model/document-types.model";
 import { DataTableActionEvent, DataTableColumn, DataTableRowAction, DataTableToolbarActionEvent } from "../../../../../shared/ui/data-table/table.types";
 import { DataTable } from "../../../../../shared/ui/data-table/data-table";
+import { Pagination } from "../../../../../shared/ui/pagination/pagination";
 
 @Component({
   selector: 'app-document-types-table',
-  imports: [DataTable],
+  imports: [DataTable, Pagination],
   templateUrl: './document-types-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -13,9 +14,17 @@ export class DocumentTypesTable {
 
   items = input<DocumentTypesItem[]>([]);
   selectedIds = model<string[]>([]);
+  currentPage = input(0);
+  pageSize = input(10);
+  totalElements = input(0);
+  totalPages = input(0);
 
   @Output()
   refreshItems = new EventEmitter<void>();
+  @Output()
+  pageChange = new EventEmitter<number>();
+  @Output()
+  pageSizeChange = new EventEmitter<number>();
   @Output()
   addItem = new EventEmitter<void>();
   @Output()

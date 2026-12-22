@@ -21,6 +21,7 @@ export interface PensumItem {
 
 /** Materia de GET /configuration/load/list-subject. codigoMateria es texto, máximo 30. */
 export interface SubjectItem {
+  unidadRegional: string | null;
   codigoMateria: string;
   nombre: string | null;
   horasPracticas: number | null;
@@ -50,12 +51,19 @@ export interface SubjectComponentItem {
   estado: string | null;
 }
 
+/** Unidad regional que trae el grupo. */
+export interface SubjectGroupRegionalUnit {
+  id: number | null;
+  nombre: string | null;
+}
+
 /** Grupo de GET /configuration/load/list-subject-group. */
 export interface SubjectGroupItem {
   id: number;
   nombre: string | null;
   capacidad: number | null;
   periodo: SubjectGroupPeriod | null;
+  unidadRegional?: SubjectGroupRegionalUnit | null;
 }
 
 /** Bloque de GET /configuration/load/list-group-schedule. */
@@ -125,7 +133,7 @@ export interface SupportProgramRow {
   materias: SupportSubjectEntry[];
 }
 
-/** Clave de una materia dentro de un programa. */
+/** Clave de una materia y grupo dentro de un programa. */
 export function professorSubjectKey(item: ProfessorSubjectLoadItem): string | null {
   const code = subjectCodeText(item.materia?.codigoMateria) ?? '';
   const programId = item.programa?.id;
@@ -133,7 +141,8 @@ export function professorSubjectKey(item: ProfessorSubjectLoadItem): string | nu
     return null;
   }
 
-  return `${code}|${programId}`;
+  const groupId = item.grupo?.id;
+  return groupId != null ? `${code}|${programId}|${groupId}` : `${code}|${programId}`;
 }
 
 /** Agrupa la selección por programa. Cada programa queda en una sola fila. */

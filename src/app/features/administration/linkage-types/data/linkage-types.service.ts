@@ -20,6 +20,7 @@ import {
   LinkageEnumItem,
   LinkageTypeCatalogs,
 } from '../model/linkage-types.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -43,6 +44,19 @@ export class LinkageTypesService {
       LinkageTypeItem[]
     >(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista los tipos de vinculación registrados mediante paginación.
+   */
+
+  listLinkageTypesPaginated(page: number, size: number): Observable<PageResponse<LinkageTypeItem>> {
+
+    return this.webRequestService.get<
+      PageResponse<LinkageTypeItem>
+    >(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

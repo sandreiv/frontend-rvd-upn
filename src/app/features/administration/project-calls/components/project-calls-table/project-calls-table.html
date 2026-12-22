@@ -12,6 +12,15 @@
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
 />
 
+<app-pagination
+  [currentPage]="currentPage()"
+  [pageSize]="pageSize()"
+  [totalElements]="totalElements()"
+  [totalPages]="totalPages()"
+  (pageChange)="pageChange.emit($event)"
+  (pageSizeChange)="pageSizeChange.emit($event)"
+/>
+
 <ng-template #convocatoriasTpl let-row>
   @if (row.convocatorias && row.convocatorias.length > 0) {
     <app-badge

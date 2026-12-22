@@ -31,8 +31,13 @@
     <div class="max-w-xl divide-y divide-gray-100 dark:divide-white/10">
       @for (chip of chips(); track chip.key) {
         <div class="flex items-center gap-3 py-2">
-          <p class="min-w-0 flex-1 break-words text-sm text-gray-800 dark:text-white/90">
-            {{ sentence(chip.nombre) }}
+          <p class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 break-words text-sm text-gray-800 dark:text-white/90">
+            <span>{{ sentence(chip.nombre) }}</span>
+            @if (chip.grupo) {
+              <span class="inline-flex shrink-0 items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                {{ chip.grupo }}
+              </span>
+            }
           </p>
           <div class="w-28 shrink-0">
             <app-input-field

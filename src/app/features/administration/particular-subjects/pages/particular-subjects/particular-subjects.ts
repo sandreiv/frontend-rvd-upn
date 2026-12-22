@@ -52,6 +52,11 @@ export class ParticularSubjects implements OnInit, OnDestroy {
 
   readonly selectedItem = signal<ParticularSubjectItem | null>(null);
 
+  readonly currentPage = signal(0);
+  readonly pageSize = signal(10);
+  readonly totalElements = signal(0);
+  readonly totalPages = signal(0);
+
   // Información del formulario.
 
   readonly subjectTypes = signal<ParticularSubjectTypeItem[]>([]);
@@ -135,7 +140,7 @@ export class ParticularSubjects implements OnInit, OnDestroy {
   /**
    * Consultar materias particulares.
    */
-  async refresh(): Promise<void> {
+  async refresh(page = this.currentPage()): Promise<void> {
 
     if (this.isLoading()) {
       return;
@@ -143,14 +148,24 @@ export class ParticularSubjects implements OnInit, OnDestroy {
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
+    const size = this.pageSize();
 
     try {
 
       const rows = await firstValueFrom(
-        this.service.listSubjects(),
+        this.service.listSubjectsPaginated(page, size),
       );
 
-      this.items.set(rows ?? []);
+      // Si la ultima página termina sin registros, recarga la anterior
+      if ((page > 0) && (rows.content.length === 0)) {
+        await this.refresh(page - 1);
+        return;
+      }
+
+      this.items.set(rows.content ?? []);
+      this.currentPage.set(rows.page);
+      this.totalElements.set(rows.totalElements);
+      this.totalPages.set(rows.totalPages);
 
       // Mantener únicamente selecciones de filas existentes.
 
@@ -180,6 +195,29 @@ export class ParticularSubjects implements OnInit, OnDestroy {
 
       this.isLoading.set(false);
     }
+  }
+
+  async onPageChange(page: number): Promise<void> {
+    if (
+      page < 0 ||
+      page >= this.totalPages() ||
+      page === this.currentPage()
+    ) {
+      return;
+    }
+
+    await this.refresh(page);
+  }
+
+  async onPageSizeChange(size: number): Promise<void> {
+    if (size === this.pageSize()) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.currentPage.set(0);
+
+    await this.refresh(0);
   }
 
   /**

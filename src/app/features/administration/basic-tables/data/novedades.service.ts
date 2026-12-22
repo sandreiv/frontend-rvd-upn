@@ -9,6 +9,7 @@ import {
   NovedadFormData,
   NovedadItem,
 } from '../model/novedades.model';
+import { PageResponse } from '../../../../shared/model/page-response.model';
 
 @Injectable({
   providedIn: 'root',
@@ -28,6 +29,19 @@ export class NovedadesService {
   list(): Observable<NovedadItem[]> {
     return this.webRequestService.get<NovedadItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  /**
+   * Lista las novedades configuradas en RVD.NOVEDADES mediante paginación.
+   *
+   * @param page Número de página
+   * @param size Cantidad de registros por página
+   * @returns Observable con las novedades registradas.
+   */
+  listPaginated(page: number, size: number): Observable<PageResponse<NovedadItem>> {
+    return this.webRequestService.get<PageResponse<NovedadItem>>(
+      `${this.endpoint}/list-paginated`, { page, size },
     );
   }
 

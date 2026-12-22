@@ -1,6 +1,7 @@
 ﻿import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   HostListener,
@@ -19,13 +20,16 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Icon } from '../../../ui/icon/icon';
 import { formatSentenceValue } from '../../../utils/normalized-text.util';
+import { TooltipComponent } from '../../../ui/tooltip';
 
 export interface Option {
   value: string;
   label: string;
+  description?: string;
   group?: string;
   badge?: string;
   disabled?: boolean;
+  children?: Option[];
 }
 
 type NormalizedOption = Option & {
@@ -33,16 +37,17 @@ type NormalizedOption = Option & {
   group?: string;
   badge?: string;
   disabled?: boolean;
+  children?: NormalizedOption[];
 };
 
 type SelectPanelItem =
   | { type: 'group'; key: string; label: string; count: number }
-  | { type: 'option'; key: string; option: NormalizedOption };
+  | { type: 'option'; key: string; option: NormalizedOption; level: 0 | 1 };
 
 @Component({
   selector: 'app-select',
   standalone: true,
-  imports: [CommonModule, NgTemplateOutlet, Icon],
+  imports: [CommonModule, NgTemplateOutlet, Icon, TooltipComponent],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -54,7 +59,44 @@ type SelectPanelItem =
 })
 export class Select implements ControlValueAccessor {
   private readonly el = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
   triggerRef = viewChild<ElementRef<HTMLButtonElement>>('triggerRef');
+  panelRef = viewChild<ElementRef<HTMLDivElement>>('panelRef');
+
+  private readonly onAnyScroll = (event: Event) => {
+    if (!this.isOpen()) {
+      return;
+    }
+    const panel = this.panelRef()?.nativeElement;
+    const target = event.target as Node | null;
+    if (panel && target && panel.contains(target)) {
+      return;
+    }
+    const trigger = this.triggerRef()?.nativeElement;
+    if (!trigger) {
+      return;
+    }
+    const rect = trigger.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
+      this.close();
+      return;
+    }
+    if (target instanceof Element && target !== document.documentElement && target !== document.body) {
+      const containerRect = target.getBoundingClientRect();
+      if (rect.bottom <= containerRect.top || rect.top >= containerRect.bottom) {
+        this.close();
+        return;
+      }
+    }
+    this.positionPanel();
+  };
+
+  constructor() {
+    window.addEventListener('scroll', this.onAnyScroll, true);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('scroll', this.onAnyScroll, true);
+    });
+  }
 
   contentGroupTemplate = contentChild<TemplateRef<{ $implicit: string; label: string; count: number }>>('groupTemplate');
   groupTemplate = input<TemplateRef<{ $implicit: string; label: string; count: number }> | null>(null);
@@ -74,6 +116,7 @@ export class Select implements ControlValueAccessor {
   searchPlaceholder = input('Buscar...');
   emptyText = input('Sin resultados');
   multiple = input(false);
+  showOptionTooltip = input(false);
 
   // CVA value
   value = model<string>('');
@@ -95,6 +138,11 @@ export class Select implements ControlValueAccessor {
       ...option,
       label: this.formatOptionLabel(option.label),
       group: option.group?.trim() || undefined,
+      children: option.children?.map((child) => ({
+        ...child,
+        label: this.formatOptionLabel(child.label),
+        group: undefined,
+      })),
     })),
   );
 
@@ -107,7 +155,22 @@ export class Select implements ControlValueAccessor {
     if (!current) {
       return '';
     }
-    return this.normalizedOptions().find((option) => option.value === current)?.label ?? '';
+    
+    for (const option of this.normalizedOptions()) {
+      if (option.value === current) {
+        return option.label;
+      }
+
+      const child = option.children?.find(
+        (item) => item.value === current,
+      );
+
+      if (child) {
+        return child.label;
+      }
+    }
+
+    return '';
   });
 
   filteredOptions = computed((): NormalizedOption[] => {
@@ -118,14 +181,45 @@ export class Select implements ControlValueAccessor {
       return opts;
     }
 
-    return opts.filter((option) => {
-      const labelMatch = option.label
-        .toLocaleLowerCase('es-CO')
-        .includes(q);
-      const groupMatch =
-        option.group?.toLocaleLowerCase('es-CO').includes(q) ?? false;
-      return labelMatch || groupMatch;
-    });
+    return opts
+      .map((option) => {
+        const labelMatch = option.label
+          .toLocaleLowerCase('es-CO')
+          .includes(q);
+
+        const badgeMatch =
+          option.badge?.toLocaleLowerCase('es-CO').includes(q) ?? false;
+
+        const groupMatch =
+          option.group?.toLocaleLowerCase('es-CO').includes(q) ?? false;
+
+        const matchingChildren = (option.children ?? []).filter((child) => {
+          const childLabelMatch = child.label
+            .toLocaleLowerCase('es-CO')
+            .includes(q);
+
+          const childBadgeMatch =
+            child.badge?.toLocaleLowerCase('es-CO').includes(q) ?? false;
+
+          return childLabelMatch || childBadgeMatch;
+        });
+
+        // Si coincide el padre, conserva todas sus hijas.
+        if (labelMatch || badgeMatch || groupMatch) {
+          return option;
+        }
+
+        // Si coincide una hija, conserva el padre y solo las hijas coincidentes.
+        if (matchingChildren.length > 0) {
+          return {
+            ...option,
+            children: matchingChildren,
+          };
+        }
+
+        return null;
+      })
+      .filter((option): option is NormalizedOption => option !== null);
   });
 
   panelItems = computed((): SelectPanelItem[] => {
@@ -158,7 +252,17 @@ export class Select implements ControlValueAccessor {
         type: 'option',
         key: option.value,
         option,
+        level: 0,
       });
+
+      for (const child of option.children ?? []) {
+        items.push({
+          type: 'option',
+          key: `option-${option.value}-${child.value}`,
+          option: child,
+          level: 1,
+        });
+      }
     }
 
     return items;
@@ -290,6 +394,14 @@ export class Select implements ControlValueAccessor {
     }
 
     return this.value() === optionValue;
+  }
+
+  optionTooltipText(option: Option): string {
+    return [
+      option.badge,
+      option.label,
+      option.description,
+    ].filter(Boolean).join(' - ');
   }
 
   onQueryInput(event: Event) {

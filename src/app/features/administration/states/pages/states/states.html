@@ -38,6 +38,12 @@
       <app-states-table
         [states]="states()"
         [selectedStateIds]="selectedStateIds()"
+        [currentPage]="currentPage()"
+        [pageSize]="pageSize()"
+        [totalElements]="totalElements()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
         (selectedStateIdsChange)="onSelectedIdsChange($event)"
         (refreshStates)="refreshStates()"
         (addState)="openCreateForm()"

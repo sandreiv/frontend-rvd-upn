@@ -29,6 +29,7 @@
             [options]="programOptions()"
             placeholder="Seleccione el programa"
             [disabled]="isProgramDisabled()"
+            [showOptionTooltip]="true"
           />
         </div>
         <div>
@@ -47,6 +48,7 @@
             [options]="subjectOptions()"
             placeholder="Seleccione la materia"
             [disabled]="isSubjectDisabled()"
+            [showOptionTooltip]="true"
           />
         </div>
         @if (showComponents()) {
@@ -56,6 +58,7 @@
               formControlName="codigoComponente"
               [options]="componentOptions()"
               placeholder="Seleccione el componente"
+              [showOptionTooltip]="true"
             />
           </div>
         }
@@ -67,6 +70,7 @@
             placeholder="Seleccione el grupo"
             labelFormat="none"
             [disabled]="isGroupDisabled()"
+            [showOptionTooltip]="true"
           />
         </div>
         @if (showSchedule()) {
@@ -118,6 +122,15 @@
               </ul>
             } @else if (alert.messages.length === 1) {
               <p class="leading-relaxed">{{ alert.messages[0] }}</p>
+            }
+            @if (hasScheduleConflict()) {
+              <div class="pt-2">
+                <app-checkbox
+                  label="Autorizar cruce de horario (clases simultáneas o en el mismo espacio)"
+                  [checked]="allowScheduleConflict()"
+                  (checkedChange)="allowScheduleConflict.set($event)"
+                />
+              </div>
             }
           </div>
         </div>

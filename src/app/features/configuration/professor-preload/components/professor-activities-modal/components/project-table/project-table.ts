@@ -386,6 +386,7 @@ export class ProjectTable {
             ? null
             : { codigoMateria: '', idCentroCosto },
         materiaBanco: null,
+        idGrupo: item.idGrupo ?? undefined,
         extras: '0',
         data: null,
       });
