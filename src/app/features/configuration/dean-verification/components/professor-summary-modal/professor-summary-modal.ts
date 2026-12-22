@@ -21,6 +21,7 @@ import {
   professorLoadDisplayName,
 } from '../../../professor-preload/model/professor-load.model';
 import { DeanVerificationService } from '../../data/dean-verification.service';
+import { VERIFICATION_API } from '../../../shared/verification-api.token';
 import {
   ActivityHourDetail,
   SummaryDetailColumnDef,
@@ -38,7 +39,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfessorSummaryModal {
-  private readonly deanVerificationService = inject(DeanVerificationService);
+  private readonly verificationApi =
+    inject(VERIFICATION_API, { optional: true }) ??
+    inject(DeanVerificationService);
 
   readonly isOpen = input(false);
   readonly contractExpanded = signal(false);
@@ -76,7 +79,7 @@ export class ProfessorSummaryModal {
       return { idCargaDocente };
     },
     stream: ({ params }) =>
-      this.deanVerificationService.getProfessorLoadSummary(params.idCargaDocente),
+      this.verificationApi.getProfessorLoadSummary(params.idCargaDocente),
   });
 
   readonly summary = computed(() => this.summaryResource.value());
@@ -126,7 +129,7 @@ export class ProfessorSummaryModal {
       return { idEstado };
     },
     stream: ({ params }) =>
-      this.deanVerificationService.listNextLoadStates(params.idEstado),
+      this.verificationApi.listNextLoadStates(params.idEstado),
     defaultValue: [] as ProfessorLoadState[],
   });
 
@@ -174,7 +177,7 @@ export class ProfessorSummaryModal {
     const comentario = this.comment().trim();
     this.approvingStateId.set(idEstadoDestino);
     firstValueFrom(
-      this.deanVerificationService.changeProfessorLoadState({
+      this.verificationApi.changeProfessorLoadState({
         idCargaDocente,
         idEstado,
         idEstadoDestino,

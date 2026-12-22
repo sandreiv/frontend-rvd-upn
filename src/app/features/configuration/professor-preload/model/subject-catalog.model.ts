@@ -42,6 +42,8 @@ export interface SubjectGroupPeriod {
   id: number | null;
   anio: number | null;
   periodo: string | null;
+  idTipoPeriodo?: number | null;
+  tipoPeriodo?: string | null;
 }
 
 /** Componente de GET /configuration/load/list-subject-components. */

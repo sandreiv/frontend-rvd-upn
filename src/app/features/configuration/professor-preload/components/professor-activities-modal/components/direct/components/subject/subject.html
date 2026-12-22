@@ -102,7 +102,15 @@
         </div>
         <div>
           <app-label>Horas</app-label>
-          <app-input-field type="number" formControlName="horasTotales" [disabled]="true" />
+          <app-input-field
+            type="number"
+            formControlName="horasTotales"
+            [min]="hoursMinAttr()"
+            [max]="hoursMaxAttr()"
+            [error]="showHoursError()"
+            [hint]="hoursHint()"
+            (blurred)="onHoursBlur()"
+          />
         </div>
       </div>
 

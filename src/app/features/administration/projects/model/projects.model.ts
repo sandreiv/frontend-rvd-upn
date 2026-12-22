@@ -93,6 +93,8 @@ export interface ParticularSubjectGroupPeriod {
   anio: number | null;
   periodo: string | null;
   codigoPeriodo: string | null;
+  idTipoPeriodo?: number | null;
+  tipoPeriodo?: string | null;
 }
 
 export interface ParticularSubjectGroupRegionalUnit {
@@ -293,12 +295,12 @@ export interface ProjectStudentFormData {
   idEstudiantePensum?: number | null;
 }
 
-const GROUP_LABEL_SEPARATOR = ' · ';
+const GROUP_LABEL_SEPARATOR = ' | ';
 const GROUP_PERIOD_SEPARATOR = '-';
 const CODE_NAME_SEPARATOR = ' - ';
-const NUMERIC_GROUP_NAME_PATTERN = /^\d+$/;
+const GROUP_PREFIX_PATTERN = /^grupo\b/i;
 const GROUP_NAME_PREFIX = 'Grupo ';
-const GROUP_ID_BADGE_PREFIX = 'ID ';
+const GROUP_PERIOD_PREFIX = 'Periodo ';
 const GROUP_CAPACITY_PREFIX = 'Cupo: ';
 const FALLBACK_REGIONAL_UNIT_GROUP = 'Sin unidad regional';
 const ES_CO_LOCALE = 'es-CO';
@@ -346,9 +348,9 @@ export function formatParticularSubjectGroupName(
   id: number,
 ): string {
   const cleanName = nombre?.trim() || String(id);
-  return NUMERIC_GROUP_NAME_PATTERN.test(cleanName)
-    ? `${GROUP_NAME_PREFIX}${cleanName}`
-    : cleanName;
+  return GROUP_PREFIX_PATTERN.test(cleanName)
+    ? cleanName
+    : `${GROUP_NAME_PREFIX}${cleanName}`;
 }
 
 export function formatParticularSubjectGroupPeriod(
@@ -358,9 +360,14 @@ export function formatParticularSubjectGroupPeriod(
     return '';
   }
   const cleanPeriod = periodo.periodo?.trim() ?? '';
-  return cleanPeriod
-    ? `${periodo.anio}${GROUP_PERIOD_SEPARATOR}${cleanPeriod}`
-    : String(periodo.anio);
+  const base = cleanPeriod
+    ? `${GROUP_PERIOD_PREFIX}${periodo.anio}${GROUP_PERIOD_SEPARATOR}${cleanPeriod}`
+    : `${GROUP_PERIOD_PREFIX}${periodo.anio}`;
+  const cleanType = periodo.tipoPeriodo?.trim() ?? '';
+  if (!cleanType) {
+    return base;
+  }
+  return `${base}${GROUP_LABEL_SEPARATOR}${formatSentenceValue(cleanType)}`;
 }
 
 export function formatParticularSubjectRegionalUnit(
@@ -376,18 +383,14 @@ export function toParticularSubjectGroupSelectOption(
   const displayName = formatParticularSubjectGroupName(group.nombre, group.id);
   const periodLabel = formatParticularSubjectGroupPeriod(group.periodo);
   const regionalUnitLabel = formatParticularSubjectRegionalUnit(group.unidadRegional);
-  const label = [displayName, periodLabel, regionalUnitLabel]
-    .filter((part) => part.length > 0)
-    .join(GROUP_LABEL_SEPARATOR);
-
-  const capacityDescription =
+  const capacityBadge =
     group.capacidad != null ? `${GROUP_CAPACITY_PREFIX}${group.capacidad}` : undefined;
 
   return {
     value: String(group.id),
-    label,
-    description: capacityDescription,
-    badge: `${GROUP_ID_BADGE_PREFIX}${group.id}`,
+    label: displayName,
+    description: periodLabel || undefined,
+    badge: capacityBadge,
     group: regionalUnitLabel || FALLBACK_REGIONAL_UNIT_GROUP,
   };
 }
@@ -424,7 +427,15 @@ export function buildParticularSubjectGroupOptions(
         return periodCompare;
       }
 
-      return (left.nombre ?? '').localeCompare(right.nombre ?? '', ES_CO_LOCALE);
+      const nameCompare = (left.nombre ?? '').localeCompare(right.nombre ?? '', ES_CO_LOCALE);
+      if (nameCompare !== 0) {
+        return nameCompare;
+      }
+
+      return (left.periodo?.tipoPeriodo ?? '').localeCompare(
+        right.periodo?.tipoPeriodo ?? '',
+        ES_CO_LOCALE,
+      );
     })
     .map(toParticularSubjectGroupSelectOption);
 }

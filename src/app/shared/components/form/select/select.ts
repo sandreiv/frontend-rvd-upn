@@ -117,10 +117,24 @@ export class Select implements ControlValueAccessor {
   emptyText = input('Sin resultados');
   multiple = input(false);
   showOptionTooltip = input(false);
+  clearable = input(true);
 
   // CVA value
   value = model<string>('');
   private readonly selectedValues = signal<string[]>([]);
+  private readonly cvaDisabled = signal(false);
+
+  readonly effectiveDisabled = computed<boolean>(
+    () => this.disabled() || this.cvaDisabled(),
+  );
+
+  readonly hasSelection = computed<boolean>(() =>
+    this.multiple() ? this.selectedValues().length > 0 : this.value() !== '',
+  );
+
+  readonly showClearButton = computed<boolean>(
+    () => this.clearable() && this.hasSelection() && !this.effectiveDisabled(),
+  );
 
   valueChange = new EventEmitter<string>();
   @Output() searchChange = new EventEmitter<string>();
@@ -187,6 +201,9 @@ export class Select implements ControlValueAccessor {
           .toLocaleLowerCase('es-CO')
           .includes(q);
 
+        const descriptionMatch =
+          option.description?.toLocaleLowerCase('es-CO').includes(q) ?? false;
+
         const badgeMatch =
           option.badge?.toLocaleLowerCase('es-CO').includes(q) ?? false;
 
@@ -198,14 +215,17 @@ export class Select implements ControlValueAccessor {
             .toLocaleLowerCase('es-CO')
             .includes(q);
 
+          const childDescriptionMatch =
+            child.description?.toLocaleLowerCase('es-CO').includes(q) ?? false;
+
           const childBadgeMatch =
             child.badge?.toLocaleLowerCase('es-CO').includes(q) ?? false;
 
-          return childLabelMatch || childBadgeMatch;
+          return childLabelMatch || childDescriptionMatch || childBadgeMatch;
         });
 
         // Si coincide el padre, conserva todas sus hijas.
-        if (labelMatch || badgeMatch || groupMatch) {
+        if (labelMatch || descriptionMatch || badgeMatch || groupMatch) {
           return option;
         }
 
@@ -270,7 +290,7 @@ export class Select implements ControlValueAccessor {
 
   buttonClasses = computed(() => {
     const base = this.className();
-    if (this.disabled()) {
+    if (this.effectiveDisabled()) {
       return `relative pr-10 text-gray-500 border-gray-300 opacity-40 bg-gray-100 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700 ${base}`;
     }
     return `relative pr-10 bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/20 dark:border-gray-700 dark:text-white/90 dark:focus:border-brand-800 ${base}`;
@@ -346,12 +366,11 @@ export class Select implements ControlValueAccessor {
   }
 
   setDisabledState(isDisabled: boolean): void {
-
-    (this.disabled as any).set?.(isDisabled);
+    this.cvaDisabled.set(isDisabled);
   }
 
   toggle() {
-    if (this.disabled()) return;
+    if (this.effectiveDisabled()) return;
     this.isOpen.update((v) => !v);
     if (this.isOpen()) {
       this.setQuery('');
@@ -366,8 +385,30 @@ export class Select implements ControlValueAccessor {
     this.searchChange.emit('');
   }
 
+  clearSelection(event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+    if (this.effectiveDisabled()) {
+      return;
+    }
+
+    if (this.multiple()) {
+      this.selectedValues.set([]);
+      this.onChangeFn([]);
+    } else {
+      this.value.set('');
+      this.onChangeFn('');
+      this.valueChange.emit('');
+    }
+
+    this.onTouched();
+    if (this.isOpen()) {
+      this.close();
+    }
+  }
+
   select(nextValue: string | number) {
-    if (this.disabled()) {
+    if (this.effectiveDisabled()) {
       return;
     }
     const normalizedValue = String(nextValue);

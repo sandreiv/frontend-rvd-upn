@@ -17,6 +17,7 @@
               [options]="periodOptions()"
               [value]="selectedPeriodId()"
               [disabled]="isLoadingPeriods()"
+              [clearable]="false"
               placeholder="Seleccione el periodo"
               searchPlaceholder="Buscar periodo..."
               emptyText="No hay periodos disponibles"
@@ -33,6 +34,7 @@
                 !selectedPeriodId() ||
                 isLoadingPreloadCalls()
               "
+              [clearable]="false"
               placeholder="Seleccione la convocatoria"
               searchPlaceholder="Buscar convocatoria..."
               emptyText="No hay convocatorias activas"

@@ -14,6 +14,7 @@ import { TeacherAccess } from './features/public-view/professor-access/professor
 import { publicViewRoutes } from './features/public-view/public-view.routes';
 import { publicSessionGuard } from './core/guards/public-session.guard';
 import { DeanVerification } from './features/configuration/dean-verification/pages/dean-verification/dean-verification';
+import { ViceacadVerification } from './features/configuration/viceacad-verification/pages/viceacad-verification/viceacad-verification';
 
 export const routes: Routes = [
   {
@@ -59,6 +60,7 @@ export const routes: Routes = [
       { path: 'convocatorias-de-proyecto', component: ProjectCalls },
       { path: 'tipos-de-proyecto', component: ProjectTypes },
       { path: 'verificacion-decano', component: DeanVerification },
+      { path: 'verificacion-viceacademica', component: ViceacadVerification },
     ],
   },
 ];

@@ -37,6 +37,8 @@ import { ToastService } from '../../../../../../../../../core/service/toastServi
 import { CoordinationService } from '../../../../../../data/coordination.service';
 import { forNext } from '../../../../../../../../../core/utils/for-next.function';
 import {
+  ActivityHoursBounds,
+  activityOwnHoursBounds,
   findHoursLimitViolation,
   hoursLimitMessage,
 } from '../../../../../../model/hours-limit.model';
@@ -63,6 +65,10 @@ import {
   SubjectItem,
   GroupScheduleItem,
 } from '../../../../../../model/subject-catalog.model';
+
+const EDUCATIONAL_PRACTICE_COMPONENT = 'PRACTICAEDUCATIVA';
+const MIN_POSITIVE_HOURS = 0.01;
+const MIN_HTML_HOURS = 0;
 
 const NO_SCHEDULE_MESSAGE =
   'El grupo seleccionado no tiene horarios registrados en Académico. Puedes asignarlo, pero no se validará cruce de horario.';
@@ -158,6 +164,8 @@ export class Subject {
   private readonly selectedComponentCode = signal<string | null>(null);
   private readonly selectedGroupId = signal<number | null>(null);
   private readonly selectedScheduleIds = signal<number[]>([]);
+  private readonly currentHours = signal<number | null>(null);
+  private readonly hoursTouched = signal(false);
 
   private readonly programsResource = rxResource({
     params: () => {
@@ -447,6 +455,84 @@ export class Subject {
 
   readonly showComponents = computed(() => this.selectedSubject()?.esElectiva === true);
 
+  readonly editableHoursBounds = computed<ActivityHoursBounds>(() =>
+    this.isEducationalPractice()
+      ? activityOwnHoursBounds(this.activity())
+      : { minimo: null, maximo: null },
+  );
+
+  readonly canEditHours = computed<boolean>(() => {
+    const subject = this.selectedSubject();
+    return (
+      subject != null &&
+      (this.isEducationalPractice() || subject.esCompartida === true)
+    );
+  });
+
+  readonly hoursMinAttr = computed<number | undefined>(() => {
+    if (!this.canEditHours()) {
+      return undefined;
+    }
+
+    return this.editableHoursBounds().minimo ?? MIN_HTML_HOURS;
+  });
+
+  readonly hoursMaxAttr = computed<number | undefined>(() => {
+    if (!this.canEditHours()) {
+      return undefined;
+    }
+
+    return this.editableHoursBounds().maximo ?? undefined;
+  });
+
+  readonly hoursErrorMessage = computed<string | null>(() => {
+    if (!this.canEditHours()) {
+      return null;
+    }
+
+    const horas = this.currentHours();
+    const bounds = this.editableHoursBounds();
+    if (horas == null || !Number.isFinite(horas)) {
+      return 'Ingresa las horas.';
+    }
+    if (bounds.minimo != null && horas < bounds.minimo) {
+      return `El mínimo de horas es ${bounds.minimo}.`;
+    }
+    if (bounds.minimo == null && horas <= 0) {
+      return 'Las horas deben ser mayores a 0.';
+    }
+    if (bounds.maximo != null && horas > bounds.maximo) {
+      return `El máximo de horas es ${bounds.maximo}.`;
+    }
+    return null;
+  });
+
+  readonly showHoursError = computed<boolean>(
+    () => this.canEditHours() && this.hoursTouched() && this.hoursErrorMessage() != null,
+  );
+
+  readonly hoursHint = computed<string | undefined>(() => {
+    if (this.showHoursError()) {
+      return this.hoursErrorMessage() ?? undefined;
+    }
+
+    if (!this.canEditHours()) {
+      return undefined;
+    }
+
+    const bounds = this.editableHoursBounds();
+    if (bounds.minimo != null && bounds.maximo != null) {
+      return `Rango permitido: ${bounds.minimo} a ${bounds.maximo} h`;
+    }
+    if (bounds.maximo != null) {
+      return `Máximo permitido: ${bounds.maximo} h`;
+    }
+    if (bounds.minimo != null) {
+      return `Mínimo permitido: ${bounds.minimo} h`;
+    }
+    return undefined;
+  });
+
   readonly showSchedule = computed(
     () =>
       this.selectedSubject()?.esCompartida === true &&
@@ -501,6 +587,11 @@ export class Subject {
       this.showSchedule();
       untracked(() => this.syncScheduleValidator());
     });
+    effect(() => {
+      const editable = this.canEditHours();
+      const bounds = this.editableHoursBounds();
+      untracked(() => this.syncHoursControl(editable, bounds));
+    });
   }
 
   readonly hasDeletableActivities = computed(
@@ -546,6 +637,7 @@ export class Subject {
   onAddActivity(): void {
     if (this.readOnly() || this.hideAdd() || this.form.invalid || this.isSaving() || this.isCheckingSchedule()) {
       this.form.markAllAsTouched();
+      this.hoursTouched.set(true);
       return;
     }
 
@@ -598,6 +690,12 @@ export class Subject {
         console.error(error);
       })
       .finally(() => this.isDeleting.set(false));
+  }
+
+  onHoursBlur(): void {
+    if (this.canEditHours()) {
+      this.hoursTouched.set(true);
+    }
   }
 
   sentence(value: string | null | undefined): string {
@@ -705,6 +803,13 @@ export class Subject {
         this.selectedScheduleIds.set(ids);
         this.allowScheduleConflict.set(false);
       });
+
+    this.form.controls.horasTotales.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        const parsed = value == null ? null : Number(value);
+        this.currentHours.set(parsed != null && Number.isFinite(parsed) ? parsed : null);
+      });
   }
 
   private resetFromPensum(): void {
@@ -721,6 +826,8 @@ export class Subject {
       },
       { emitEvent: false },
     );
+    this.currentHours.set(null);
+    this.hoursTouched.set(false);
     this.clearSelectedGroup();
   }
 
@@ -737,6 +844,8 @@ export class Subject {
       },
       { emitEvent: false },
     );
+    this.currentHours.set(null);
+    this.hoursTouched.set(false);
     this.clearSelectedGroup();
   }
 
@@ -776,6 +885,8 @@ export class Subject {
       },
       { emitEvent: false },
     );
+    this.currentHours.set(horasTotales);
+    this.hoursTouched.set(false);
   }
 
   private resetGroupSelection(): void {
@@ -815,6 +926,8 @@ export class Subject {
       },
       { emitEvent: false },
     );
+    this.currentHours.set(null);
+    this.hoursTouched.set(false);
     this.syncComponentValidator();
     this.clearSelectedGroup();
   }
@@ -841,9 +954,33 @@ export class Subject {
     this.selectedComponentCode.set(null);
     this.selectedGroupId.set(null);
     this.selectedScheduleIds.set([]);
+    this.currentHours.set(null);
+    this.hoursTouched.set(false);
     this.allowScheduleConflict.set(false);
     this.syncComponentValidator();
     this.syncScheduleValidator();
+  }
+
+  private syncHoursControl(editable: boolean, bounds: ActivityHoursBounds): void {
+    const control = this.form.controls.horasTotales;
+    if (!editable) {
+      control.clearValidators();
+      control.disable({ emitEvent: false });
+      control.updateValueAndValidity({ emitEvent: false });
+      return;
+    }
+
+    const validators = [
+      Validators.required,
+      Validators.min(bounds.minimo ?? MIN_POSITIVE_HOURS),
+    ];
+    if (bounds.maximo != null) {
+      validators.push(Validators.max(bounds.maximo));
+    }
+
+    control.setValidators(validators);
+    control.enable({ emitEvent: false });
+    control.updateValueAndValidity({ emitEvent: false });
   }
 
   private blockedByHoursLimit(detalles: { idTipoActividad: number; horas: number }[]): boolean {
@@ -878,7 +1015,9 @@ export class Subject {
       subject == null ||
       idPrograma == null ||
       idGrupo == null ||
-      horas == null
+      horas == null ||
+      !Number.isFinite(Number(horas)) ||
+      Number(horas) <= 0
     ) {
       return null;
     }
@@ -994,7 +1133,7 @@ export class Subject {
   }
 
   private isEducationalPractice(): boolean {
-    return activityComponentKey(this.activity().componente) === 'PRACTICAEDUCATIVA';
+    return activityComponentKey(this.activity().componente) === EDUCATIONAL_PRACTICE_COMPONENT;
   }
 
   private selectedSubject(): SubjectItem | null {

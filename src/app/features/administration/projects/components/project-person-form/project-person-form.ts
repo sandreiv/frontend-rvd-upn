@@ -60,8 +60,11 @@ import {
   CostCenterOption,
   DayOfWeekOption,
   DayScheduleState,
+  formatParticularSubjectGroupName,
+  formatParticularSubjectGroupPeriod,
   formatParticularSubjectLabel,
   formatParticularSubjectProgramLabel,
+  formatParticularSubjectRegionalUnit,
   parsePositiveIntegerId,
   ParticipantDataPayload,
   ParticipantFunctionOption,
@@ -143,6 +146,7 @@ export class ProjectPersonForm implements OnInit, OnChanges {
 
   readonly participantFunctionOptions = signal<Option[]>([]);
   readonly participantLevelOptions = signal<Option[]>([]);
+  readonly particularSubjectGroups = signal<ParticularSubjectGroupOption[]>([]);
   readonly groupOptions = signal<Option[]>([]);
   readonly availableDays = signal<DayOfWeekOption[]>([]);
   readonly weeklySchedule = signal<DayScheduleState[]>([]);
@@ -313,6 +317,26 @@ export class ProjectPersonForm implements OnInit, OnChanges {
   readonly horas = toSignal(this.form.controls.horas.valueChanges, {
     initialValue: null,
   });
+
+  readonly selectedGroupId = toSignal(this.form.controls.idGrupo.valueChanges, {
+    initialValue: '',
+  });
+
+  readonly selectedGroup = computed<ParticularSubjectGroupOption | null>(() => {
+    const selectedId = parsePositiveIntegerId(this.selectedGroupId());
+    if (selectedId == null) {
+      return null;
+    }
+    return this.particularSubjectGroups().find((g) => g.id === selectedId) ?? null;
+  });
+
+  readonly selectedGroupPeriod = computed<string>(() =>
+    formatParticularSubjectGroupPeriod(this.selectedGroup()?.periodo),
+  );
+
+  readonly selectedGroupRegionalUnit = computed<string>(() =>
+    formatParticularSubjectRegionalUnit(this.selectedGroup()?.unidadRegional),
+  );
 
   readonly horasValidation = computed<HorasValidationResult>(() => {
     const horas = this.horas();
@@ -678,16 +702,20 @@ export class ProjectPersonForm implements OnInit, OnChanges {
   private loadParticularSubjectGroups(): void {
     const projId = this.projectId();
     if (!this.showGrupo() || !(projId > 0)) {
+      this.particularSubjectGroups.set([]);
       this.groupOptions.set([]);
       return;
     }
 
     this.projectsService.listParticularSubjectGroups(projId).subscribe({
       next: (list: ParticularSubjectGroupOption[]) => {
-        this.groupOptions.set(buildParticularSubjectGroupOptions(list));
+        const groups = list ?? [];
+        this.particularSubjectGroups.set(groups);
+        this.groupOptions.set(buildParticularSubjectGroupOptions(groups));
         this.ensureSelectedGroup();
       },
       error: () => {
+        this.particularSubjectGroups.set([]);
         this.groupOptions.set([]);
         this.ensureSelectedGroup();
       },
@@ -946,8 +974,8 @@ export class ProjectPersonForm implements OnInit, OnChanges {
       return;
     }
 
-    const label = item?.nombreGrupo?.trim() || `Grupo ${id}`;
-    this.groupOptions.set([{ value: id, label, badge: `ID ${id}` }, ...currentOptions]);
+    const label = formatParticularSubjectGroupName(item?.nombreGrupo, groupId);
+    this.groupOptions.set([{ value: id, label }, ...currentOptions]);
   }
 
   private patchForm(): void {
