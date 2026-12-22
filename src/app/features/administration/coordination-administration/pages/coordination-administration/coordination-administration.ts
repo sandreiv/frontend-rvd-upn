@@ -33,6 +33,7 @@ import {
   ProgramRestrictionFormData,
   ProgramRestrictionItem,
 } from '../../model/coordination-administration.model';
+import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
 
 type CoordinationSwitchItem = {
   id: CoordinationAdministrationTabId;
@@ -263,6 +264,8 @@ export class CoordinationAdministration implements OnInit {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
 
   readonly showCoordinationForm = signal(false);
   readonly showCoordinationDeleteModal = signal(false);
@@ -456,10 +459,12 @@ export class CoordinationAdministration implements OnInit {
   async refreshParentCoordinations(page = this.currentPage()): Promise<void> {
     this.isLoading.set(true);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
       const rows = await firstValueFrom(
-        this.administrationService.listParentCoordinationsPaginated(page, size),
+        this.administrationService.listParentCoordinationsPaginated(page, size, sortBy, sortDirection),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -488,10 +493,12 @@ export class CoordinationAdministration implements OnInit {
 
     this.isLoading.set(true);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
       const rows = await firstValueFrom(
-        this.administrationService.listChildCoordinationsPaginated(parent.id, page, size),
+        this.administrationService.listChildCoordinationsPaginated(parent.id, page, size, sortBy, sortDirection),
       );
 
       // Si la última página queda vacía, regresar a la anterior.
@@ -544,6 +551,18 @@ export class CoordinationAdministration implements OnInit {
 
     this.pageSize.set(size);
     this.currentPage.set(0);
+
+    if (this.isChildrenView()) {
+      await this.refreshChildCoordinations(0);
+      return;
+    }
+
+    await this.refreshParentCoordinations(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
 
     if (this.isChildrenView()) {
       await this.refreshChildCoordinations(0);
@@ -645,7 +664,7 @@ export class CoordinationAdministration implements OnInit {
         firstValueFrom(this.administrationService.listCostCenterAssignments()),
         firstValueFrom(this.administrationService.listProgramRestrictions()),
         firstValueFrom(this.administrationService.listParentCoordinationsPaginated(
-          this.currentPage(), this.pageSize()
+          this.currentPage(), this.pageSize(), this.sortBy(),this.sortDirection()
         )),
       ]);
 

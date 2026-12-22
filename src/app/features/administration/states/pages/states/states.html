@@ -22,7 +22,7 @@
 
       <app-next-states-form
         [originState]="origin"
-        [states]="states()"
+        [states]="catalogStates()"
         [initialNextStates]="initialNextStates()"
         [isLoading]="isLoadingNextStates()"
         [isSaving]="isSavingNextStates()"
@@ -42,8 +42,11 @@
         [pageSize]="pageSize()"
         [totalElements]="totalElements()"
         [totalPages]="totalPages()"
+        [sortColumnId]="sortBy()"
+        [sortDirection]="sortDirection()"
         (pageChange)="onPageChange($event)"
         (pageSizeChange)="onPageSizeChange($event)"
+        (sortChange)="onSortChange($event)"
         (selectedStateIdsChange)="onSelectedIdsChange($event)"
         (refreshStates)="refreshStates()"
         (addState)="openCreateForm()"

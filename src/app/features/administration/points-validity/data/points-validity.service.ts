@@ -38,9 +38,9 @@ export class PointsValidityService {
    * @returns Observable con las vigencias de puntos registradas.
   */  
 
-  listPaginated(page: number, size: number): Observable<PageResponse<PointsValidityItem>> {
+  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<PointsValidityItem>> {
     return this.webRequestService.get<PageResponse<PointsValidityItem>>(
-      `${this.endpoint}/list-paginated`, { page, size },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
     );
   }
 

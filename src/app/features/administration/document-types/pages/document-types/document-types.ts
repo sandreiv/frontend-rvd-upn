@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   OnDestroy,
   OnInit,
@@ -12,9 +13,11 @@ import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { DocumentTypesService } from '../../data/document-types.service';
 import { BreadcrumbTitle } from '../../../../../core/service/breadcrumb-title';
 import { DocumentTypesFormData, DocumentTypesItem } from '../../model/document-types.model';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, Subject } from 'rxjs';
 import { DocumentTypesForm } from '../../components/document-types-form/document-types-form';
 import { DocumentTypesTable } from '../../components/document-types-table/document-types-table';
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-document-types',
@@ -27,6 +30,10 @@ export class DocumentTypes implements OnInit, OnDestroy {
   private readonly service = inject(DocumentTypesService);
   private readonly breadcrumbTitle = inject(BreadcrumbTitle);
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
+
   readonly items = signal<DocumentTypesItem[]>([]);
   readonly selectedIds = signal<string[]>([]);
   readonly selectedItem = signal<DocumentTypesItem|null>(null);
@@ -35,6 +42,8 @@ export class DocumentTypes implements OnInit, OnDestroy {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
   
   readonly showForm = signal(false);
   readonly showDeleteModal = signal(false);
@@ -63,6 +72,17 @@ export class DocumentTypes implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     this.breadcrumbTitle.setPageTitle('Tipos de documentos')
+
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        await this.refresh(0);
+      });
 
     await this.refresh();
   }
@@ -173,9 +193,12 @@ export class DocumentTypes implements OnInit, OnDestroy {
   async refresh(page = this.currentPage()): Promise<void> {
     this.isLoading.set(true);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
     
     try {
-      const rows = await firstValueFrom(this.service.listPaginated(page, size));
+      const rows = await firstValueFrom(this.service.listPaginated(page, size, sortBy, sortDirection, searchTerm));
 
       // Si la ultima página termina sin registros, recarga la anterior
       if ((page > 0) && (rows.content.length === 0)) {
@@ -215,6 +238,19 @@ export class DocumentTypes implements OnInit, OnDestroy {
     this.currentPage.set(0);
 
     await this.refresh(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
+
+    await this.refresh(0);
+  }
+
+  onSearchChange(event: DataTableSearchEvent<DocumentTypesItem>): void {
+    this.currentPage.set(0);
+    this.selectedIds.set([]);
+    this.searchSubject.next(event.searchTerm);
   }
 
   

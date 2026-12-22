@@ -155,9 +155,15 @@
 
       [totalPages]="totalPages()"
 
+      [sortColumnId]="sortBy()"
+      
+      [sortDirection]="sortDirection()"
+
       (pageChange)="onPageChange($event)"
       
       (pageSizeChange)="onPageSizeChange($event)"
+
+      (sortChange)="onSortChange($event)"
 
       (selectedIdsChange)="onSelectedIdsChange($event)"
 

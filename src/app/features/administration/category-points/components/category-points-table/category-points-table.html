@@ -5,11 +5,15 @@
   [rowActions]="rowActions"
   [enableSelection]="true"
   [selectedRowKeys]="selectedIds()"
+  [serverSideSorting]="true"
+  [sortColumnId]="sortColumnId()"
+  [sortDirection]="sortDirection()"
   emptyMessage="No hay puntos por categoría registrados."
   searchPlaceholder="Buscar punto por categoría..."
   (toolbarAction)="onToolBarAction($event)"
   (rowAction)="onRowAction($event)"
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
+  (sortChange)="sortChange.emit($event)"
 />
 
 <app-pagination

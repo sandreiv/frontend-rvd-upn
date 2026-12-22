@@ -22,6 +22,7 @@ import {
   DataTableSearchEvent,
   DataTableSelectionChangeEvent,
   DataTableSortDirection,
+  DataTableSortEvent,
   DataTableSortValue,
   DataTableToolbarActionEvent,
   DataTableToolbarActionId,
@@ -56,6 +57,7 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
   @Input() showRefreshButton = true;
   @Input() showDeleteButton = true;
   @Input() showAddButton = true;
+  @Input() serverSideSearch = false;
   @Input() showSearchInput = true;
   @Input() searchPlaceholder = 'Buscar...';
   @Input() searchPredicate?: (row: T, term: string) => boolean;
@@ -76,6 +78,10 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
   @Input() hasMore = true;
   @Input() endOfListMessage = 'Has llegado al final de la lista.';
 
+  @Input() serverSideSorting = false;
+  @Input() sortColumnId: string | null = null;
+  @Input() sortDirection: DataTableSortDirection | null = null;
+
   @Output() rowAction = new EventEmitter<DataTableActionEvent<T>>();
   @Output() toolbarAction = new EventEmitter<DataTableToolbarActionEvent<T>>();
   @Output() searchChange = new EventEmitter<DataTableSearchEvent<T>>();
@@ -86,6 +92,8 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
 
   //Scroll infinito: LP: 30-004-2026
   @Output() loadMore = new EventEmitter<{ blockIndex: number; offset: number }>();
+
+  @Output() sortChange = new EventEmitter<DataTableSortEvent>();
 
   activeRowMenuKey: string | number | null = null;
   activeRowMenuRow: T | null = null;
@@ -111,6 +119,14 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
       changes['isLoadingMore'].currentValue === false
     ) {
       this.isLoadMorePending = false;
+    }
+
+    if (changes['sortColumnId']) {
+      this.activeSortColumnId = this.sortColumnId;
+    }
+
+    if (changes['sortDirection']) {
+      this.activeSortDirection = this.sortDirection;
     }
   }
 
@@ -292,6 +308,15 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
   onSearchInput(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     this.searchTerm = input?.value ?? '';
+
+    if (this.serverSideSearch) {
+      this.searchChange.emit({
+        searchTerm: this.normalizedSearchTerm,
+        rows: this.rows,  // No se usara en la búsqueda del server pero la interfaz lo requiere
+      });
+      return;
+    }
+
     this.emitSearchChange();
   }
 
@@ -303,16 +328,19 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
     if (this.activeSortColumnId !== column.id) {
       this.activeSortColumnId = column.id;
       this.activeSortDirection = 'asc';
-      return;
-    }
-
-    if (this.activeSortDirection === 'asc') {
+    } else if (this.activeSortDirection === 'asc') {
       this.activeSortDirection = 'desc';
-      return;
+    } else {
+      this.activeSortColumnId = null;
+      this.activeSortDirection = null;
     }
 
-    this.activeSortColumnId = null;
-    this.activeSortDirection = null;
+    if (this.serverSideSorting) {
+      this.sortChange.emit({
+        columnId: this.activeSortColumnId ?? '',
+        direction: this.activeSortDirection,
+      });
+    }
   }
 
   isColumnSortable(column: DataTableColumn<T>): boolean {
@@ -358,11 +386,13 @@ export class DataTable<T = unknown> implements AfterViewInit, OnDestroy, OnChang
   filteredRows(): T[] {
     const searchTerm = this.normalizedSearchTerm;
 
-    const visibleRows = searchTerm
-      ? this.rows.filter((row) => this.matchesSearch(row, searchTerm))
-      : this.rows;
+    const visibleRows = this.serverSideSearch || !searchTerm
+      ? this.rows
+      : this.rows.filter((row) => this.matchesSearch(row, searchTerm));
 
-    return this.sortRows(visibleRows);
+    return this.serverSideSorting
+      ? visibleRows
+      : this.sortRows(visibleRows);
   }
 
   canDelete(): boolean {

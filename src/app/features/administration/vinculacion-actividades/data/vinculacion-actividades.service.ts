@@ -41,10 +41,10 @@ export class VinculacionActividadesService {
    * @param size Cantidad de registros por página
    * @returns Observable con los registros de RVDIES.VINCULACIONACTIVIDADES.
    */
-  listPaginated(page: number, size: number): Observable<PageResponse<VinculacionActividadItem>> {
+  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<VinculacionActividadItem>> {
     return this.webRequestService.get<
       PageResponse<VinculacionActividadItem>
-    >(`${this.endpoint}/list-paginated`, { page, size });
+    >(`${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() });
   }
 
   /**

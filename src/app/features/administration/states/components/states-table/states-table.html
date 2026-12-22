@@ -5,12 +5,16 @@
   [rowActions]="rowActions"
   [enableSelection]="true"
   [selectedRowKeys]="selectedStateIds()"
+  [serverSideSorting]="true"
+  [sortColumnId]="sortColumnId()"
+  [sortDirection]="sortDirection()"
   [searchPredicate]="searchPredicate"
   emptyMessage="No hay estados registrados."
   searchPlaceholder="Buscar estado..."
   (toolbarAction)="onToolbarAction($event)"
   (rowAction)="onRowAction($event)"
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
+  (sortChange)="sortChange.emit($event)"
 />
 
 <app-pagination

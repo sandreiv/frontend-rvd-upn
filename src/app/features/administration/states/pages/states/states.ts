@@ -29,6 +29,7 @@ import {
   StateItem,
   NextStatesFormData,
 } from '../../model/states.model';
+import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
 
 @Component({
   selector: 'app-states',
@@ -51,6 +52,7 @@ export class States implements OnInit, OnDestroy {
     inject(BreadcrumbTitle);
 
   readonly states = signal<StateItem[]>([]);
+  readonly catalogStates = signal<StateItem[]>([]);
 
   readonly selectedStateIds = signal<string[]>([]);
 
@@ -60,6 +62,8 @@ export class States implements OnInit, OnDestroy {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
 
   readonly showForm = signal(false);
 
@@ -115,10 +119,23 @@ export class States implements OnInit, OnDestroy {
   );
 
   async ngOnInit(): Promise<void> {
-
     this.breadcrumbTitle.setPageTitle('Estados');
 
-    await this.refreshStates();
+    await Promise.all([
+      this.loadAllStates(),
+      this.refreshStates(),
+    ]);
+  }
+
+  private async loadAllStates(): Promise<void> {
+    try {
+      const rows = await firstValueFrom(
+        this.statesService.listStates(),
+      );
+      this.catalogStates.set(rows ?? []);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   ngOnDestroy(): void {
@@ -298,7 +315,10 @@ export class States implements OnInit, OnDestroy {
 
       this.closeForm();
 
-      await this.refreshStates();
+      await Promise.all([
+        this.loadAllStates(),
+        this.refreshStates(),
+      ]);
 
     } catch (error) {
 
@@ -376,7 +396,10 @@ export class States implements OnInit, OnDestroy {
 
       this.resetDeleteModalState();
 
-      await this.refreshStates();
+      await Promise.all([
+        this.loadAllStates(),
+        this.refreshStates(),
+      ]);
 
     } catch (error) {
 
@@ -401,11 +424,13 @@ export class States implements OnInit, OnDestroy {
 
     this.isLoading.set(true);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
 
       const rows = await firstValueFrom(
-        this.statesService.listStatesPagination(page, size),
+        this.statesService.listStatesPagination(page, size, sortBy, sortDirection),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -449,6 +474,13 @@ export class States implements OnInit, OnDestroy {
 
     this.pageSize.set(size);
     this.currentPage.set(0);
+
+    await this.refreshStates(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refreshStates(0);
   }

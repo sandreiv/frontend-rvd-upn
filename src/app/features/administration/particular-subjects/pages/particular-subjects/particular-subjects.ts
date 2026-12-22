@@ -25,6 +25,7 @@ import {
 
 import { ParticularSubjectsTable } from '../../components/particular-subjects-table/particular-subjects-table';
 import { ParticularSubjectsForm } from '../../components/particular-subjects-form/particular-subjects-form';
+import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
 
 @Component({
   selector: 'app-particular-subjects',
@@ -56,6 +57,8 @@ export class ParticularSubjects implements OnInit, OnDestroy {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
 
   // Información del formulario.
 
@@ -149,11 +152,13 @@ export class ParticularSubjects implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
 
       const rows = await firstValueFrom(
-        this.service.listSubjectsPaginated(page, size),
+        this.service.listSubjectsPaginated(page, size, sortBy, sortDirection),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -216,6 +221,13 @@ export class ParticularSubjects implements OnInit, OnDestroy {
 
     this.pageSize.set(size);
     this.currentPage.set(0);
+
+    await this.refresh(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refresh(0);
   }

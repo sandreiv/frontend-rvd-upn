@@ -51,12 +51,12 @@ export class LinkageTypesService {
    * Lista los tipos de vinculación registrados mediante paginación.
    */
 
-  listLinkageTypesPaginated(page: number, size: number): Observable<PageResponse<LinkageTypeItem>> {
+  listLinkageTypesPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<LinkageTypeItem>> {
 
     return this.webRequestService.get<
       PageResponse<LinkageTypeItem>
     >(
-      `${this.endpoint}/list-paginated`, { page, size },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
     );
   }
 

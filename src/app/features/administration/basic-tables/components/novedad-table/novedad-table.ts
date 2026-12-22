@@ -11,6 +11,8 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSortDirection,
+  DataTableSortEvent,
   DataTableToolbarActionEvent,
 } from '../../../../../shared/ui/data-table/table.types';
 import { NovedadItem } from '../../model/novedades.model';
@@ -31,6 +33,8 @@ export class NovedadTable {
   pageSize = input(10);
   totalElements = input(0);
   totalPages = input(0);
+  sortColumnId = input<string | null>(null);
+  sortDirection = input<DataTableSortDirection | null>('asc');
 
   @Output()
   refreshItems =
@@ -40,6 +44,8 @@ export class NovedadTable {
   pageChange = new EventEmitter<number>();
   @Output()
   pageSizeChange = new EventEmitter<number>();
+  @Output()
+  sortChange = new EventEmitter<DataTableSortEvent>();
 
   @Output()
   addItem =

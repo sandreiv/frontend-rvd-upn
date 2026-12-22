@@ -18,6 +18,7 @@ import {
   NovedadFormData,
   NovedadItem,
 } from '../../model/novedades.model';
+import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
 
 @Component({
   selector: 'app-novedades-page',
@@ -53,6 +54,8 @@ export class NovedadesPage
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
 
   readonly showForm =
     signal(false);
@@ -274,11 +277,13 @@ export class NovedadesPage
 
     this.isLoading.set(true);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
       const rows =
         await firstValueFrom(
-          this.novedadesService.listPaginated(page, size),
+          this.novedadesService.listPaginated(page, size, sortBy, sortDirection),
         );
       
       // Si la ultima página termina sin registros, recarga la anterior
@@ -320,6 +325,13 @@ export class NovedadesPage
 
     this.pageSize.set(size);
     this.currentPage.set(0);
+
+    await this.refresh(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refresh(0);
   }

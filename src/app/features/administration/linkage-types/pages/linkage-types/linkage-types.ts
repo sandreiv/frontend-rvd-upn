@@ -30,6 +30,7 @@ import {
 import { LinkageTypesTable } from '../../components/linkage-types-table/linkage-types-table';
 
 import { LinkageTypesForm } from '../../components/linkage-types-form/linkage-types-form';
+import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
 
 
 @Component({
@@ -63,6 +64,8 @@ export class LinkageTypes implements OnInit, OnDestroy {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
 
 
   // Catálogos del módulo.
@@ -335,6 +338,8 @@ export class LinkageTypes implements OnInit, OnDestroy {
     this.errorMessage.set(null);
 
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
 
@@ -342,7 +347,7 @@ export class LinkageTypes implements OnInit, OnDestroy {
 
         forkJoin({
 
-          items: this.service.listLinkageTypesPaginated(page, size),
+          items: this.service.listLinkageTypesPaginated(page, size, sortBy, sortDirection),
 
           catalogs: this.service.loadCatalogs(),
 
@@ -444,6 +449,13 @@ export class LinkageTypes implements OnInit, OnDestroy {
 
     this.pageSize.set(size);
     this.currentPage.set(0);
+
+    await this.refresh(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refresh(0);
   }

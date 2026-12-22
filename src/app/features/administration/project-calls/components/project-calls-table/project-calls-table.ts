@@ -14,6 +14,8 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSortDirection,
+  DataTableSortEvent,
   DataTableToolbarActionEvent,
 } from '../../../../../shared/ui/data-table/table.types';
 import { Badge } from '../../../../../shared/ui/badge/badge';
@@ -41,10 +43,13 @@ export class ProjectCallsTable implements OnInit {
   pageSize = input(10);
   totalElements = input(0);
   totalPages = input(0);
+  sortColumnId = input<string | null>(null);
+  sortDirection = input<DataTableSortDirection | null>('asc');
 
   @Output() refreshProjectCalls = new EventEmitter<void>();
   @Output() pageChange = new EventEmitter<number>();
   @Output() pageSizeChange = new EventEmitter<number>();
+  @Output() sortChange = new EventEmitter<DataTableSortEvent>();
   @Output() addProjectCall = new EventEmitter<void>();
   @Output() editProjectCall = new EventEmitter<ProjectCallItem>();
   @Output() deleteProjectCall = new EventEmitter<ProjectCallItem>();

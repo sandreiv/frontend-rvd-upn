@@ -12,6 +12,8 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSortDirection,
+  DataTableSortEvent,
   DataTableToolbarActionEvent,
 } from '../../../../../../shared/ui/data-table/table.types';
 import { CoordinationManagementItem } from '../../../model/coordination-administration.model';
@@ -31,6 +33,8 @@ export class CoordinationManagementTable {
   pageSize = input(10);
   totalElements = input(0);
   totalPages = input(0);
+  sortColumnId = input<string | null>(null);
+  sortDirection = input<DataTableSortDirection | null>('asc');
 
   emptyMessage = input('No hay coordinaciones registradas.');
   searchPlaceholder = input('Buscar coordinación...');
@@ -39,6 +43,7 @@ export class CoordinationManagementTable {
   @Output() refreshCoordinations = new EventEmitter<void>();
   @Output() pageChange = new EventEmitter<number>();
   @Output() pageSizeChange = new EventEmitter<number>();
+  @Output() sortChange = new EventEmitter<DataTableSortEvent>();
   @Output() addCoordination = new EventEmitter<void>();
   @Output() viewChildren = new EventEmitter<CoordinationManagementItem>();
   @Output() configureInternal = new EventEmitter<CoordinationManagementItem>();
