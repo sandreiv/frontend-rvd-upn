@@ -51,6 +51,7 @@ export class States implements OnInit, OnDestroy {
     inject(BreadcrumbTitle);
 
   readonly states = signal<StateItem[]>([]);
+  readonly catalogStates = signal<StateItem[]>([]);
 
   readonly selectedStateIds = signal<string[]>([]);
 
@@ -115,10 +116,23 @@ export class States implements OnInit, OnDestroy {
   );
 
   async ngOnInit(): Promise<void> {
-
     this.breadcrumbTitle.setPageTitle('Estados');
 
-    await this.refreshStates();
+    await Promise.all([
+      this.loadAllStates(),
+      this.refreshStates(),
+    ]);
+  }
+
+  private async loadAllStates(): Promise<void> {
+    try {
+      const rows = await firstValueFrom(
+        this.statesService.listStates(),
+      );
+      this.catalogStates.set(rows ?? []);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   ngOnDestroy(): void {
@@ -298,7 +312,10 @@ export class States implements OnInit, OnDestroy {
 
       this.closeForm();
 
-      await this.refreshStates();
+      await Promise.all([
+        this.loadAllStates(),
+        this.refreshStates(),
+      ]);
 
     } catch (error) {
 
@@ -376,7 +393,10 @@ export class States implements OnInit, OnDestroy {
 
       this.resetDeleteModalState();
 
-      await this.refreshStates();
+      await Promise.all([
+        this.loadAllStates(),
+        this.refreshStates(),
+      ]);
 
     } catch (error) {
 
