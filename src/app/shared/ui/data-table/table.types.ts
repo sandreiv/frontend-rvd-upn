@@ -78,3 +78,8 @@ export interface DataTableSelectionChangeEvent<T> {
   selectedRowKeys: Array<string | number>;
   allVisibleSelected: boolean;
 }
+
+export interface DataTableSortEvent {
+  columnId: string;
+  direction: DataTableSortDirection | null;
+}

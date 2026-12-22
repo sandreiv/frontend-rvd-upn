@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, input, model, Output } from "@angular/core";
 import { DocumentTypesItem } from "../../model/document-types.model";
-import { DataTableActionEvent, DataTableColumn, DataTableRowAction, DataTableToolbarActionEvent } from "../../../../../shared/ui/data-table/table.types";
+import { DataTableActionEvent, DataTableColumn, DataTableRowAction, DataTableSortDirection, DataTableSortEvent, DataTableToolbarActionEvent } from "../../../../../shared/ui/data-table/table.types";
 import { DataTable } from "../../../../../shared/ui/data-table/data-table";
 import { Pagination } from "../../../../../shared/ui/pagination/pagination";
 
@@ -18,6 +18,8 @@ export class DocumentTypesTable {
   pageSize = input(10);
   totalElements = input(0);
   totalPages = input(0);
+  sortColumnId = input<string | null>(null);
+  sortDirection = input<DataTableSortDirection | null>('asc');
 
   @Output()
   refreshItems = new EventEmitter<void>();
@@ -25,6 +27,8 @@ export class DocumentTypesTable {
   pageChange = new EventEmitter<number>();
   @Output()
   pageSizeChange = new EventEmitter<number>();
+  @Output()
+  sortChange = new EventEmitter<DataTableSortEvent>();
   @Output()
   addItem = new EventEmitter<void>();
   @Output()
