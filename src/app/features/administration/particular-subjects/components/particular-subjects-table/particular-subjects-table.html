@@ -9,6 +9,10 @@
 
   [selectedRowKeys]="selectedIds()"
 
+  [serverSideSorting]="true"
+  [sortColumnId]="sortColumnId()"
+  [sortDirection]="sortDirection()"
+
   [searchPredicate]="searchPredicate"
 
   emptyMessage="No hay materias particulares registradas."
@@ -18,6 +22,7 @@
   (toolbarAction)="onToolbarAction($event)"
   (rowAction)="onRowAction($event)"
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
+  (sortChange)="sortChange.emit($event)"
 />
 
 <app-pagination

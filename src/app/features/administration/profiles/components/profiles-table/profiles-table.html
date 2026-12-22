@@ -5,11 +5,15 @@
   [rowActions]="rowActions"
   [enableSelection]="true"
   [selectedRowKeys]="selectedProfileIds()"
+  [serverSideSorting]="true"
+  [sortColumnId]="sortColumnId()"
+  [sortDirection]="sortDirection()"
   emptyMessage="No hay perfiles registrados."
   searchPlaceholder="Buscar perfil..."
   (toolbarAction)="onToolbarAction($event)"
   (rowAction)="onRowAction($event)"
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
+  (sortChange)="sortChange.emit($event)"
 />
 
 <app-pagination

@@ -14,6 +14,12 @@
 
   [selectedRowKeys]="selectedIds()"
 
+  [serverSideSorting]="true"
+
+  [sortColumnId]="sortColumnId()"
+
+  [sortDirection]="sortDirection()"
+
   [searchPredicate]="searchPredicate"
 
   emptyMessage="No hay tipos de vinculación registrados."
@@ -25,6 +31,8 @@
   (rowAction)="onRowAction($event)"
 
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
+
+  (sortChange)="sortChange.emit($event)"
 
 />
 

@@ -33,9 +33,9 @@ export class StatesService {
   /**
    * Lista los estados registrados mediante paginación.
    */
-  listStatesPagination(page: number, size: number): Observable<PageResponse<StateItem>> {
+  listStatesPagination(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<StateItem>> {
     return this.webRequestService.get<PageResponse<StateItem>>(
-      `${this.endpoint}/list-paginated`, { page, size },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
     );
   }
 

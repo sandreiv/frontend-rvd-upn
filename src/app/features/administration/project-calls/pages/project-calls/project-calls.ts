@@ -18,6 +18,7 @@ import {
   ProjectCallFormData,
   ProjectCallItem,
 } from '../../model/project-calls.model';
+import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
 
 @Component({
   selector: 'app-project-calls',
@@ -37,6 +38,8 @@ export class ProjectCalls implements OnInit, OnDestroy {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
 
   readonly showForm = signal(false);
   readonly showDeleteModal = signal(false);
@@ -171,10 +174,12 @@ export class ProjectCalls implements OnInit, OnDestroy {
   async refreshProjectCalls(page = this.currentPage()): Promise<void> {
     this.isLoading.set(true);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
       const rows = await firstValueFrom(
-        this.projectCallsService.listProjectCallsPaginated(page, size),
+        this.projectCallsService.listProjectCallsPaginated(page, size, sortBy, sortDirection),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -213,6 +218,13 @@ export class ProjectCalls implements OnInit, OnDestroy {
 
     this.pageSize.set(size);
     this.currentPage.set(0);
+
+    await this.refreshProjectCalls(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refreshProjectCalls(0);
   }

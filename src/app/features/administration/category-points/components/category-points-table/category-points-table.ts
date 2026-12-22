@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, input, model, Output } from "@angular/core";
 import { CategoryPointsItem } from "../../model/category-points.model";
-import { DataTableActionEvent, DataTableColumn, DataTableRowAction, DataTableToolbarActionEvent } from "../../../../../shared/ui/data-table/table.types";
+import { DataTableActionEvent, DataTableColumn, DataTableRowAction, DataTableSortDirection, DataTableSortEvent, DataTableToolbarActionEvent } from "../../../../../shared/ui/data-table/table.types";
 import { DataTable } from "../../../../../shared/ui/data-table/data-table";
 import { Pagination } from "../../../../../shared/ui/pagination/pagination";
 
@@ -19,6 +19,8 @@ export class CategoryPointsTable {
   pageSize = input(10);
   totalElements = input(0);
   totalPages = input(0);
+  sortColumnId = input<string | null>(null);
+  sortDirection = input<DataTableSortDirection | null>('asc');
 
   @Output()
   refreshItems = new EventEmitter<void>();
@@ -26,6 +28,8 @@ export class CategoryPointsTable {
   pageChange = new EventEmitter<number>();
   @Output()
   pageSizeChange = new EventEmitter<number>();
+  @Output()
+  sortChange = new EventEmitter<DataTableSortEvent>();
   @Output()
   addItem = new EventEmitter<void>();
   @Output()
@@ -53,11 +57,13 @@ export class CategoryPointsTable {
     {
       id: 'puntos',
       header: 'Puntos',
+      sortable: false,
       cell: (row) => row.puntos || '-'
     },
     {
       id: 'valorPunto',
       header: 'Valor del punto',
+      sortable: false,
       cell: (row) => row.valorPunto || '-'
     },
     {

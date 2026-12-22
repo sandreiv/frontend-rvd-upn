@@ -29,6 +29,7 @@ import {
   StateItem,
   NextStatesFormData,
 } from '../../model/states.model';
+import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
 
 @Component({
   selector: 'app-states',
@@ -61,6 +62,8 @@ export class States implements OnInit, OnDestroy {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly sortBy = signal<string>('');
+  readonly sortDirection = signal<DataTableSortDirection>('asc');
 
   readonly showForm = signal(false);
 
@@ -421,11 +424,13 @@ export class States implements OnInit, OnDestroy {
 
     this.isLoading.set(true);
     const size = this.pageSize();
+    const sortBy = this.sortBy();
+    const sortDirection = this.sortDirection();
 
     try {
 
       const rows = await firstValueFrom(
-        this.statesService.listStatesPagination(page, size),
+        this.statesService.listStatesPagination(page, size, sortBy, sortDirection),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -469,6 +474,13 @@ export class States implements OnInit, OnDestroy {
 
     this.pageSize.set(size);
     this.currentPage.set(0);
+
+    await this.refreshStates(0);
+  }
+
+  async onSortChange(event: DataTableSortEvent): Promise<void> {
+    this.sortBy.set(event.columnId);
+    this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refreshStates(0);
   }

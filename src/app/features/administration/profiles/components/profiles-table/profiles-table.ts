@@ -13,6 +13,8 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSortDirection,
+  DataTableSortEvent,
   DataTableToolbarActionEvent,
 } from '../../../../../shared/ui/data-table/table.types';
 
@@ -36,12 +38,17 @@ export class ProfilesTable {
   pageSize = input(10);
   totalElements = input(0);
   totalPages = input(0);
+  sortColumnId = input<string | null>(null);
+  sortDirection = input<DataTableSortDirection | null>('asc');
 
   @Output() refreshProfiles = new EventEmitter<void>();
 
   @Output() pageChange = new EventEmitter<number>();
 
   @Output() pageSizeChange = new EventEmitter<number>();
+
+  @Output()
+  sortChange = new EventEmitter<DataTableSortEvent>();
 
   @Output() addProfile = new EventEmitter<void>();
 
