@@ -44,8 +44,39 @@ export class DocumentTypesTable {
       id: 'esObligatorio',
       header: 'Es obligatorio',
       cell: (row) => this.formatYesNo(row.esObligatorio)
+    },
+    {
+      id: 'estado',
+      header: 'Estado',
+      allowHtml: true,
+      cell: (row) => this.formatStatusBadge(row.estado)
     }
-  ]
+  ];
+
+  private formatStatusBadge(value: string): string {
+    const normalized = String(value ?? '').trim().toUpperCase();
+
+    const isActive =
+      normalized === '1' ||
+      normalized === 'ACTIVO' ||
+      normalized === 'A';
+
+    if (isActive) {
+      return `
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+          Activo
+        </span>
+      `;
+    }
+
+    return `
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 border border-rose-200/80 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">
+        <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+        Inactivo
+      </span>
+    `;
+  }
 
   readonly rowActions: DataTableRowAction<DocumentTypesItem>[] = [
     {

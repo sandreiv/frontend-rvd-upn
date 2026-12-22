@@ -10,6 +10,7 @@ type DocumentTypesFormGroup = FormGroup<{
   nombre: FormControl<string>;
   descripcion: FormControl<string>;
   esObligatorio: FormControl<boolean>;
+  estado: FormControl<boolean>;
 }>
 
 @Component({
@@ -39,6 +40,9 @@ export class DocumentTypesForm implements OnChanges {
     }),
     esObligatorio: new FormControl(false, {
       nonNullable: true
+    }),
+    estado: new FormControl(true, {
+      nonNullable: true
     })
   });
 
@@ -59,7 +63,8 @@ export class DocumentTypesForm implements OnChanges {
     this.saveItem.emit({
       nombre: raw.nombre.trim(),
       descripcion: raw.descripcion.trim(),
-      esObligatorio: raw.esObligatorio ? '1' : '0'
+      esObligatorio: raw.esObligatorio ? '1' : '0',
+      estado: raw.estado ? '1' : '0'
     });
   }
 
@@ -70,7 +75,8 @@ export class DocumentTypesForm implements OnChanges {
     this.form.reset({
       nombre: item?.nombre ?? '',
       descripcion: item?.descripcion ?? '',
-      esObligatorio: this.isChecked(item?.esObligatorio)
+      esObligatorio: this.isChecked(item?.esObligatorio),
+      estado: item ? item.estado === '1' : true
     });
   }
 

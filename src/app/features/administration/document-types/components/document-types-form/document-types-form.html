@@ -48,11 +48,13 @@
   </div>
 
   <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <div class="rounded-lg border border-gray-100 p-3 dark:border-white/10">
+
+  <div class="rounded-lg border border-gray-100 p-3 dark:border-white/10">
       <div class="mb-2">
         <h5 class="text-sm font-semibold text-gray-900 dark:text-white">
           Es obligatorio
         </h5>
+
         <p class="text-xs text-gray-500 dark:text-gray-400">
           Define si el tipo de documento es obligatorio.
         </p>
@@ -64,6 +66,25 @@
         (checkedChange)="form.controls.esObligatorio.setValue($event)"
       />
     </div>
+
+    <div class="rounded-lg border border-gray-100 p-3 dark:border-white/10">
+      <div class="mb-2">
+        <h5 class="text-sm font-semibold text-gray-900 dark:text-white">
+          Estado
+        </h5>
+
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Disponible para su uso en la contratación docente.
+        </p>
+      </div>
+
+      <app-checkbox
+        label="Activo"
+        [checked]="form.controls.estado.value"
+        (checkedChange)="form.controls.estado.setValue($event)"
+      />
+    </div>
+
   </div>
 
   <div class="mt-5 flex justify-end gap-3">
