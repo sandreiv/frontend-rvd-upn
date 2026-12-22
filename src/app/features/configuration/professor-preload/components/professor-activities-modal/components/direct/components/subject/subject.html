@@ -21,7 +21,7 @@
       class="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/5"
       [formGroup]="form"
     >
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <app-label>Programa</app-label>
           <app-select
@@ -41,6 +41,9 @@
             [disabled]="isPensumDisabled()"
           />
         </div>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <app-label>Materia</app-label>
           <app-select
@@ -48,6 +51,17 @@
             [options]="subjectOptions()"
             placeholder="Seleccione la materia"
             [disabled]="isSubjectDisabled()"
+            [showOptionTooltip]="true"
+          />
+        </div>
+        <div>
+          <app-label>Grupo</app-label>
+          <app-select
+            formControlName="idGrupo"
+            [options]="groupOptions()"
+            placeholder="Seleccione el grupo"
+            labelFormat="none"
+            [disabled]="isGroupDisabled()"
             [showOptionTooltip]="true"
           />
         </div>
@@ -62,17 +76,6 @@
             />
           </div>
         }
-        <div>
-          <app-label>Grupo</app-label>
-          <app-select
-            formControlName="idGrupo"
-            [options]="groupOptions()"
-            placeholder="Seleccione el grupo"
-            labelFormat="none"
-            [disabled]="isGroupDisabled()"
-            [showOptionTooltip]="true"
-          />
-        </div>
         @if (showSchedule()) {
           <div>
             <app-label>Bloque de horas</app-label>
@@ -86,6 +89,9 @@
             />
           </div>
         }
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <app-label>Créditos</app-label>
           <app-input-field type="number" formControlName="creditos" [disabled]="true" />
