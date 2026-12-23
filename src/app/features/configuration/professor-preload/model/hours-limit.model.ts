@@ -2,6 +2,12 @@ import { forNext } from '../../../../core/utils/for-next.function';
 import { ActivityTypeNode } from './professor-activities.model';
 import { ProfessorLoadDetailItem } from './professor-load-detail.model';
 
+/** Límites mínimo y máximo de horas configurados directamente en un nodo de actividad. */
+export interface ActivityHoursBounds {
+  minimo: number | null;
+  maximo: number | null;
+}
+
 /** Horas que se van a agregar en un guardado, agrupadas por tipo de actividad. */
 export interface HoursAddition {
   idTipoActividad: number;
@@ -127,6 +133,20 @@ export function findHoursMinimumViolation(params: {
   });
 
   return violation;
+}
+
+/** Límites mínimo y máximo configurados directamente en el tipo de actividad. */
+export function activityOwnHoursBounds(
+  node: ActivityTypeNode | null | undefined,
+): ActivityHoursBounds {
+  if (!node) {
+    return { minimo: null, maximo: null };
+  }
+
+  return {
+    minimo: parseLimit(node.minimoHoras),
+    maximo: parseLimit(node.maximoHoras),
+  };
 }
 
 /**

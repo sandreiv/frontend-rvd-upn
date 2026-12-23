@@ -13,6 +13,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -54,6 +55,9 @@ export class LinkageTypesTable {
 
   @Output()
   sortChange = new EventEmitter<DataTableSortEvent>();
+
+  @Output()
+  searchChange = new EventEmitter<DataTableSearchEvent<LinkageTypeTableItem>>();
 
   @Output()
   addItem = new EventEmitter<void>();

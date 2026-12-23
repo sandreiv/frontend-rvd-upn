@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { debounceTime, distinctUntilChanged, firstValueFrom, Subject } from 'rxjs';
 import { BreadcrumbTitle } from '../../../../../core/service/breadcrumb-title';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
 import { Icon } from '../../../../../shared/ui/icon/icon';
@@ -33,7 +33,8 @@ import {
   ProgramRestrictionFormData,
   ProgramRestrictionItem,
 } from '../../model/coordination-administration.model';
-import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 type CoordinationSwitchItem = {
   id: CoordinationAdministrationTabId;
@@ -50,6 +51,10 @@ type CoordinationSwitchItem = {
 export class CoordinationAdministration implements OnInit {
   private readonly administrationService = inject(CoordinationAdministrationService);
   private readonly breadcrumbTitle = inject(BreadcrumbTitle);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
 
   readonly switchItems: CoordinationSwitchItem[] = [
     {
@@ -461,10 +466,11 @@ export class CoordinationAdministration implements OnInit {
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
       const rows = await firstValueFrom(
-        this.administrationService.listParentCoordinationsPaginated(page, size, sortBy, sortDirection),
+        this.administrationService.listParentCoordinationsPaginated(page, size, sortBy, sortDirection, searchTerm),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -495,10 +501,11 @@ export class CoordinationAdministration implements OnInit {
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
       const rows = await firstValueFrom(
-        this.administrationService.listChildCoordinationsPaginated(parent.id, page, size, sortBy, sortDirection),
+        this.administrationService.listChildCoordinationsPaginated(parent.id, page, size, sortBy, sortDirection, searchTerm),
       );
 
       // Si la última página queda vacía, regresar a la anterior.
@@ -572,6 +579,17 @@ export class CoordinationAdministration implements OnInit {
     await this.refreshParentCoordinations(0);
   }
 
+  onSearchChange(event: DataTableSearchEvent<CoordinationManagementItem>): void {
+    this.currentPage.set(0);
+    this.searchSubject.next(event.searchTerm);
+    
+    if (this.isChildrenView()) {
+      this.selectedChildCoordinationIds.set([]);
+    } else {
+      this.selectedManagedCoordinationIds.set([]);
+    }
+  }
+
   onSelectedCoordinationIdsChange(ids: string[]): void {
     if (this.isChildrenView()) {
       this.selectedChildCoordinationIds.set(ids);
@@ -643,6 +661,24 @@ export class CoordinationAdministration implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.breadcrumbTitle.setPageTitle('Coordinaciones');
+
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        
+        if (this.isChildrenView()) {
+          await this.refreshChildCoordinations(0);
+          return;
+        }
+
+        await this.refreshParentCoordinations(0);
+      });
+    
     await this.loadInitialData();
   }
 
@@ -664,7 +700,7 @@ export class CoordinationAdministration implements OnInit {
         firstValueFrom(this.administrationService.listCostCenterAssignments()),
         firstValueFrom(this.administrationService.listProgramRestrictions()),
         firstValueFrom(this.administrationService.listParentCoordinationsPaginated(
-          this.currentPage(), this.pageSize(), this.sortBy(),this.sortDirection()
+          this.currentPage(), this.pageSize(), this.sortBy(),this.sortDirection(), this.searchTerm()
         )),
       ]);
 

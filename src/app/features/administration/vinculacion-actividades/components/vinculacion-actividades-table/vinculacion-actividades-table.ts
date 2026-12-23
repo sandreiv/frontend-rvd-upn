@@ -11,6 +11,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -52,6 +53,9 @@ export class VinculacionActividadesTable {
 
   @Output()
   sortChange = new EventEmitter<DataTableSortEvent>();
+
+  @Output()
+  searchChange = new EventEmitter<DataTableSearchEvent<VinculacionActividadItem>>();
 
   @Output()
   addItem =

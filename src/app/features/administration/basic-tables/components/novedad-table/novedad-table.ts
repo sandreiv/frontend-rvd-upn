@@ -11,6 +11,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -46,6 +47,8 @@ export class NovedadTable {
   pageSizeChange = new EventEmitter<number>();
   @Output()
   sortChange = new EventEmitter<DataTableSortEvent>();
+  @Output()
+  searchChange = new EventEmitter<DataTableSearchEvent<NovedadItem>>();
 
   @Output()
   addItem =

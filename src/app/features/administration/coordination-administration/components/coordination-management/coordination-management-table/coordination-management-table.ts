@@ -12,6 +12,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -44,6 +45,7 @@ export class CoordinationManagementTable {
   @Output() pageChange = new EventEmitter<number>();
   @Output() pageSizeChange = new EventEmitter<number>();
   @Output() sortChange = new EventEmitter<DataTableSortEvent>();
+  @Output() searchChange = new EventEmitter<DataTableSearchEvent<CoordinationManagementItem>>();
   @Output() addCoordination = new EventEmitter<void>();
   @Output() viewChildren = new EventEmitter<CoordinationManagementItem>();
   @Output() configureInternal = new EventEmitter<CoordinationManagementItem>();

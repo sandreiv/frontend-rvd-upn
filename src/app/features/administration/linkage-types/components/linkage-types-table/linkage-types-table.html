@@ -16,6 +16,8 @@
 
   [serverSideSorting]="true"
 
+  [serverSideSearch]="true"
+
   [sortColumnId]="sortColumnId()"
 
   [sortDirection]="sortDirection()"
@@ -25,6 +27,8 @@
   emptyMessage="No hay tipos de vinculación registrados."
 
   searchPlaceholder="Buscar tipo de vinculación..."
+
+  (searchChange)="searchChange.emit($event)"
 
   (toolbarAction)="onToolbarAction($event)"
 

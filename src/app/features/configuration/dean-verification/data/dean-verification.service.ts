@@ -17,13 +17,13 @@ import {
   ChangeProfessorLoadStateRequest,
   ProfessorLoadState,
 } from '../../professor-preload/model/professor-load.model';
-import { CoordinationViewApi } from '../../shared/coordination-view.api';
+import { VerificationApi } from '../../shared/verification-api.token';
 import { ProfessorLoadSummary } from '../model/professor-load-summary.model';
 
 @Injectable({
   providedIn: 'root',
 })
-export class DeanVerificationService implements CoordinationViewApi {
+export class DeanVerificationService implements VerificationApi {
   private readonly webRequestService = inject(WebRequestService);
   private readonly endpoint = '/configuration/dean';
 

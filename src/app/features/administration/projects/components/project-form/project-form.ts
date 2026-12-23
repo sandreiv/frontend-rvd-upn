@@ -255,13 +255,7 @@ export class ProjectForm implements OnInit, OnChanges {
         badge: subject.codigoMateria?.trim() || undefined,
       }));
 
-      this.particularSubjectOptions.set([
-        {
-          value: '',
-          label: 'Sin materia particular',
-        },
-        ...options,
-      ]);
+      this.particularSubjectOptions.set(options);
 
     } catch (error) {
       console.error(error);

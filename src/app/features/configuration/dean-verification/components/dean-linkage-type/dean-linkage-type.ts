@@ -21,6 +21,7 @@ import { forNext } from '../../../../../core/utils/for-next.function';
 import { ProfessorSummaryModal } from '../professor-summary-modal/professor-summary-modal';
 import { CoordinationItem } from '../../../professor-preload/model/coordination.model';
 import { DeanVerificationService } from '../../data/dean-verification.service';
+import { VERIFICATION_API } from '../../../shared/verification-api.token';
 import {
   LinkageTypeWithProfessorsItem,
   linkageTypeLabel,
@@ -100,7 +101,9 @@ const ON_REGISTER_STATE = '0';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeanLinkageType {
-  private readonly deanVerificationService = inject(DeanVerificationService);
+  private readonly verificationApi =
+    inject(VERIFICATION_API, { optional: true }) ??
+    inject(DeanVerificationService);
 
   readonly coordination = input.required<CoordinationItem>();
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
@@ -127,7 +130,7 @@ export class DeanLinkageType {
       return { idConvocatoria };
     },
     stream: ({ params }) =>
-      this.deanVerificationService.listLinkageTypesWithProfessors(
+      this.verificationApi.listLinkageTypesWithProfessors(
         params.idConvocatoria,
       ),
     defaultValue: [] as LinkageTypeWithProfessorsItem[],

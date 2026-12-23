@@ -11,6 +11,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -49,6 +50,9 @@ export class RestriccionesActividadesTable {
 
   @Output()
   sortChange = new EventEmitter<DataTableSortEvent>();
+
+  @Output()
+  searchChange = new EventEmitter<DataTableSearchEvent<RestriccionActividadItem>>();
 
   @Output()
   addItem =

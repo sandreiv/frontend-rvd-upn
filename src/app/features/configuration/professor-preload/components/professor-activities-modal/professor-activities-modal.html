@@ -63,6 +63,7 @@
               <app-select
                 [options]="activityOptions()"
                 [disabled]="!activityOptions().length"
+                [clearable]="false"
                 [placeholder]="activityPlaceholder()"
                 searchPlaceholder="Buscar actividad..."
                 emptyText="No hay actividades disponibles"

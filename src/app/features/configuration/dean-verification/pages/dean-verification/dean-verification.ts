@@ -21,6 +21,8 @@ import {
 import { DeanCoordinationTable } from '../../components/dean-coordination-table/dean-coordination-table';
 import { DeanDetail } from '../../components/dean-detail/dean-detail';
 import { DeanVerificationService } from '../../data/dean-verification.service';
+import { COORDINATION_VIEW_API } from '../../../shared/coordination-view.api';
+import { VERIFICATION_API } from '../../../shared/verification-api.token';
 import {
   CoordinationItem,
   CoordinationPreloadCallApi,
@@ -31,6 +33,10 @@ import {
   imports: [Button, Select, SectionFrame, DeanCoordinationTable, DeanDetail],
   templateUrl: './dean-verification.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [
+    { provide: VERIFICATION_API, useExisting: DeanVerificationService },
+    { provide: COORDINATION_VIEW_API, useExisting: DeanVerificationService },
+  ],
 })
 export class DeanVerification implements OnInit {
   private readonly deanVerificationService = inject(DeanVerificationService);
