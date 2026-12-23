@@ -73,15 +73,22 @@ export class ViceacadVerificationService implements VerificationApi {
   }
 
   /**
-   * Lista tipos de vinculación de la convocatoria con sus docentes del perfil Viceacadémica.
+   * Lista tipos de vinculación de la convocatoria con sus docentes del perfil Viceacadémica,
+   * filtrados directamente por coordinación en el backend cuando se indica.
    */
   listLinkageTypesWithProfessors(
     idConvocatoria: number,
+    idCoordinacion?: number,
   ): Observable<LinkageTypeWithProfessorsItem[]> {
+    const params =
+      idCoordinacion != null
+        ? { idConvocatoria, idCoordinacion }
+        : { idConvocatoria };
+
     return this.webRequestService
       .get<LinkageTypeWithProfessorsListResponse>(
         `${this.endpoint}/list-linkage-types-with-professors`,
-        { idConvocatoria },
+        params,
       )
       .pipe(map((response) => response.tipoVinculaciones ?? []));
   }

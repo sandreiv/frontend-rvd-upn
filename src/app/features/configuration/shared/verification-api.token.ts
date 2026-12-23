@@ -33,6 +33,7 @@ export interface VerificationApi extends CoordinationViewApi {
 
   listLinkageTypesWithProfessors(
     idConvocatoria: number,
+    idCoordinacion?: number,
   ): Observable<LinkageTypeWithProfessorsItem[]>;
 
   getProfessorLoadSummary(

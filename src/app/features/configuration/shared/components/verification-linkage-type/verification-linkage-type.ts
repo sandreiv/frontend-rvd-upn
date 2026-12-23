@@ -97,16 +97,20 @@ export class VerificationLinkageType {
 
   readonly linkageBundleResource = rxResource({
     params: () => {
-      const idConvocatoria = this.coordination().idConvocatoria;
-      if (idConvocatoria == null) {
+      const coordination = this.coordination();
+      if (coordination.idConvocatoria == null) {
         return undefined;
       }
 
-      return { idConvocatoria };
+      return {
+        idConvocatoria: coordination.idConvocatoria,
+        idCoordinacion: coordination.id,
+      };
     },
     stream: ({ params }) =>
       this.verificationApi.listLinkageTypesWithProfessors(
         params.idConvocatoria,
+        params.idCoordinacion,
       ),
     defaultValue: [] as LinkageTypeWithProfessorsItem[],
   });

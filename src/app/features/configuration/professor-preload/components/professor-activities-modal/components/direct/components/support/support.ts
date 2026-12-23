@@ -197,12 +197,22 @@ export class Support {
     return this.sentence(materia.nombreCoordinacion) || 'Otra coordinación';
   }
 
-  isFirstSubject(materias: SupportSubjectEntry[], index: number): boolean {
-    if (index === 0) {
+  isFirstDetailOccurrence(
+    materias: SupportSubjectEntry[],
+    index: number,
+  ): boolean {
+    const currentDetailId = materias[index]?.idDetalleCargaDocente;
+    if (currentDetailId == null) {
       return true;
     }
 
-    return materias[index]?.nombre !== materias[index - 1]?.nombre;
+    for (let i = 0; i < index; i++) {
+      if (materias[i]?.idDetalleCargaDocente === currentDetailId) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   removeSubject(idDetalleCargaDocente: number | null): void {
