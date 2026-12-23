@@ -5,7 +5,6 @@ import { CoordinationApiItem, CoordinationItem, CoordinationPreloadCallApi, norm
 import { UniversityPeriodItem } from "../../preload-call/model/preload-call.model";
 import { ProfessorLoadSummary } from "../../dean-verification/model/professor-load-summary.model";
 import { ChangeProfessorLoadStateRequest, ProfessorLoadState } from "../../professor-preload/model/professor-load.model";
-import { LinkageTypeWithProfessorsItem, LinkageTypeWithProfessorsListResponse } from "../../professor-preload/model/linkage-type.model";
 import { ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
 
 @Injectable({
@@ -82,6 +81,18 @@ export class ResolutionsService {
     return this.webRequestService.get<ProfessorLoadSummary>(
       `${this.endpoint}/professor-load-summary`,
       { idCargaDocente },
+    );
+  }
+
+  /**
+   * Elimina el numero de resolución registrado para la carga docente
+   * @param idCargaDocente Identificador de la carga docente.
+   * @returns Observable sin contenido cuando la actualización finaliza correctamente.
+   */
+  removeResolutionNumber(idCargaDocente: number): Observable<void> {
+    return this.webRequestService.put<void>(
+      `${this.endpoint}/remove-resolution-number/${idCargaDocente}`,
+      { }
     );
   }
 

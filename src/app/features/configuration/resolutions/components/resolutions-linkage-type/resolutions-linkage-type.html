@@ -71,13 +71,49 @@
         <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           @for (professor of filteredProfessors(); track professor.idCargaDocente) {
             <article class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 transition hover:border-brand-300 hover:shadow-theme-xs dark:border-white/10 dark:bg-white/3 dark:hover:border-brand-500/30">
-              <div class="min-w-0">
+              <div class="flex min-w-0 items-center justify-between gap-2">
                 <p
-                  class="truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
+                  class="min-w-0 truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
                   [title]="professorDisplayName(professor)"
                 >
                   {{ professorDisplayName(professor) }}
                 </p>
+
+                <div class="relative shrink-0">
+                  <button
+                    #professorMenuBtn
+                    type="button"
+                    class="dropdown-toggle inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
+                    [class.bg-gray-100]="openMenuKey() === professorMenuKey(professor)"
+                    [class.dark:bg-white/10]="openMenuKey() === professorMenuKey(professor)"
+                    [attr.aria-label]="'Acciones para ' + professorDisplayName(professor)"
+                    [attr.aria-expanded]="openMenuKey() === professorMenuKey(professor)"
+                    (click)="toggleProfessorMenu(professorMenuKey(professor))"
+                  >
+                    <app-icon name="ellipsisVertical" size="sm" />
+                  </button>
+
+                  <app-dropdown
+                    [isOpen]="openMenuKey() === professorMenuKey(professor)"
+                    [anchor]="professorMenuBtn"
+                    className="w-56 p-2"
+                    (close)="closeProfessorMenu()"
+                  >
+                    @for (action of professorMenuActions; track action.id) {
+                      @if (action.id === 'resumen' || professor.numeroResolucion?.trim()) {
+                        <app-item (itemClick)="onProfessorMenuAction(action.id, professor)">
+                          <span
+                            class="inline-flex items-center gap-2"
+                            [class]="action.className ?? ''"
+                          >
+                            <app-icon [name]="action.icon" size="xs" />
+                            {{ action.label }}
+                          </span>
+                        </app-item>
+                      }
+                    }
+                  </app-dropdown>
+                </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2">
@@ -99,20 +135,12 @@
                     Resolución
                   </p>
 
-                  @if (professor.numeroResolucion?.trim()) {
-                    <p
-                      class="mt-1 truncate text-xs font-semibold leading-tight text-gray-900 dark:text-white/90"
-                      [title]="professor.numeroResolucion"
-                    >
-                      {{ professor.numeroResolucion }}
-                    </p>
-                  } @else {
-                    <span
-                      class="mt-1 inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-warning-400"
-                    >
-                      Sin resolución
-                    </span>
-                  }
+                  <p
+                    class="mt-1 truncate text-xs font-semibold leading-tight text-gray-900 dark:text-white/90"
+                    [title]="professor.numeroResolucion || 'Sin resolución'"
+                  >
+                    {{ professor.numeroResolucion || 'Sin resolución' }}
+                  </p>
                 </div>
               </div>
 
@@ -126,7 +154,7 @@
                     class="mt-1 truncate text-xs font-medium leading-tight text-gray-800 dark:text-gray-200"
                     [title]="selectedLinkageType()?.clasificacionDocente?.descripcion || 'No asignada'"
                   >
-                    {{ selectedLinkageType()?.clasificacionDocente?.descripcion }}
+                    {{ selectedLinkageType()?.clasificacionDocente?.descripcion || 'No asignada' }}
                   </p>
                 </div>
 
@@ -164,3 +192,25 @@
     </div>
   }
 </section>
+
+<app-resolutions-professor-summary-modal
+  [isOpen]="isSummaryModalOpen()"
+  [idCargaDocente]="summaryProfessor()?.idCargaDocente ?? null"
+  [professorName]="summaryProfessor() ? professorDisplayName(summaryProfessor()!) : ''"
+  [linkageLabel]="summaryLinkageTypeLabel()"
+  [coordinationLabel]="coordination().descripcion || coordination().nombre"
+  [convocatoriaLabel]="coordination().convocatoriaNombre"
+  [periodLabel]="coordination().periodoUniversidad"
+  (close)="closeSummaryModal()"
+/>
+
+<app-new-modal
+  [isOpen]="showDeleteModal()"
+  [title]="deleteModalTitle()"
+  [message]="deleteModalMessage()"
+  buttonText="Sí, eliminar"
+  [showCancelButton]="true"
+  cancelButtonText="No, cancelar"
+  (confirm)="confirmDelete()"
+  (close)="closeDeleteModal()"
+/>

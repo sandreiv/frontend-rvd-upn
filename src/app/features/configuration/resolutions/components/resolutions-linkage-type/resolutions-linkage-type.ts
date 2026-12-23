@@ -2,12 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
   signal,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { TabBar } from '../../../../../shared/ui/tab-bar/tab-bar';
 import {
@@ -41,6 +42,10 @@ import {
 import { isOnceMesesProfessor } from '../../../professor-preload/model/professor-form.config';
 
 import { ResolutionsService } from '../../data/resolutions.service';
+import { AppIconName } from '../../../../../shared/ui/icon/icons';
+import { ResolutionsProfessorSummaryModal } from '../resolutions-professor-summary-modal/resolutions-professor-summary-modal';
+import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
+import { finalize } from 'rxjs';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
@@ -53,9 +58,9 @@ interface StatusBadge {
 }
 
 interface ProfessorMenuAction {
-  id: string;
+  id: 'resumen' | 'eliminar-resolucion';
   label: string;
-  icon: 'userCircle';
+  icon: AppIconName;
   className?: string;
 }
 
@@ -106,21 +111,26 @@ const ON_REGISTER_STATE = '0';
 
 @Component({
   selector: 'app-resolutions-linkage-type',
-  imports: [TabBar, Icon],
+  imports: [TabBar, Icon, ResolutionsProfessorSummaryModal, NewModal, Dropdown, Item],
   templateUrl: './resolutions-linkage-type.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResolutionsLinkageType {
   private readonly resolutionsService = inject(ResolutionsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly coordination = input.required<CoordinationItem>();
 
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
 
   readonly openMenuKey = signal<string | null>(null);
+  readonly isSummaryModalOpen = signal(false);
+  readonly summaryProfessor = signal<ResolutionProfessorLoadItem | null>(null);
+  readonly showDeleteModal = signal(false);
+  readonly professorToDelete = signal<ResolutionProfessorLoadItem | null>(null);
+  readonly isRemovingResolution = signal(false);
 
   readonly professorSearchTerm = signal('');
-
   readonly resolutionFilter = signal<ResolutionFilter>('CON_RESOLUCION');
 
   readonly professorMenuActions: ProfessorMenuAction[] = [
@@ -128,6 +138,12 @@ export class ResolutionsLinkageType {
       id: 'resumen',
       label: 'Resumen del docente',
       icon: 'userCircle',
+    },
+    {
+      id: 'eliminar-resolucion',
+      label: 'Eliminar resolución',
+      icon: 'delete',
+      className: 'text-error-600 dark:text-error-400',
     },
   ];
 
@@ -246,6 +262,17 @@ export class ResolutionsLinkageType {
     });
   });
 
+  readonly deleteModalTitle = computed(() => '¿Eliminar resolución?');
+
+  readonly deleteModalMessage = computed(() => {
+    const professor = this.professorToDelete();
+    if (!professor) {
+      return '';
+    }
+
+    return `¿Está seguro de eliminar la resolución ${professor.numeroResolucion} del docente ${this.professorDisplayName(professor)}? Esta acción requiere confirmación.`;
+  });
+
   constructor() {
     effect(() => {
       const tabs = this.linkageTypeTabs();
@@ -288,9 +315,80 @@ export class ResolutionsLinkageType {
     this.openMenuKey.set(null);
   }
 
+  onProfessorMenuAction(
+    actionId: ProfessorMenuAction['id'],
+    professor: ResolutionProfessorLoadItem,
+  ): void {
+    this.closeProfessorMenu();
+
+    switch (actionId) {
+      case 'resumen':
+        this.summaryProfessor.set(professor);
+        this.isSummaryModalOpen.set(true);
+        break;
+
+      case 'eliminar-resolucion':
+        if (!professor.numeroResolucion?.trim()) {
+          return;
+        }
+
+        this.professorToDelete.set(professor);
+        this.showDeleteModal.set(true);
+        break;
+    }
+  }
+
+  closeSummaryModal(): void {
+    this.isSummaryModalOpen.set(false);
+    this.summaryProfessor.set(null);
+  }
+
+  closeDeleteModal(): void {
+    this.showDeleteModal.set(false);
+    this.professorToDelete.set(null);
+  }
+
+  confirmDelete(): void {
+    const professor = this.professorToDelete();
+
+    if (!professor?.idCargaDocente || this.isRemovingResolution()) {
+      return;
+    }
+
+    this.isRemovingResolution.set(true);
+
+    this.resolutionsService
+      .removeResolutionNumber(professor.idCargaDocente)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isRemovingResolution.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.closeDeleteModal();
+          this.linkageBundleResource.reload();
+        },
+      });
+  }
+
   professorDisplayName(professor: ResolutionProfessorLoadItem): string {
     return professorLoadDisplayName(professor);
   }
+
+  readonly summaryLinkageTypeLabel = computed(() => {
+    const idTipo = this.summaryProfessor()?.idTipoVinculacionConvocatoria;
+
+    const linkageType =
+      idTipo == null
+        ? null
+        : (this.linkageTypes().find(
+            (item) => item.idTipoVinculacionConvocatoria === idTipo,
+          ) ?? null);
+
+    return linkageType
+      ? linkageTypeLabel(linkageType)
+      : this.selectedLinkageTypeLabel();
+  });
 
   professorStatusBadge(
     professor: ResolutionProfessorLoadItem,
