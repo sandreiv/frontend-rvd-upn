@@ -11,6 +11,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -45,6 +46,9 @@ export class PointsValidityTable {
 
   @Output()
   sortChange = new EventEmitter<DataTableSortEvent>();
+
+  @Output()
+  searchChange = new EventEmitter<DataTableSearchEvent<PointsValidityItem>>();
 
   @Output()
   addItem = new EventEmitter<void>();

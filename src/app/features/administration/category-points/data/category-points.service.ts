@@ -41,9 +41,9 @@ export class CategoryPointsService {
    * @param size Cantidad de registros por página
    * @returns Observable con los puntos por categoría registrados.
    */
-  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<CategoryPointsItem>> {
+  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<CategoryPointsItem>> {
     return this.webRequestService.get<PageResponse<CategoryPointsItem>>(
-      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 

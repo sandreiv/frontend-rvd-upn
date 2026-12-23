@@ -6,6 +6,7 @@
   [enableSelection]="true"
   [selectedRowKeys]="selectedIds()"
   [serverSideSorting]="true"
+  [serverSideSearch]="true"
   [sortColumnId]="sortColumnId()"
   [sortDirection]="sortDirection()"
   emptyMessage="No hay novedades registradas."
@@ -14,6 +15,7 @@
   (rowAction)="onRowAction($event)"
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
   (sortChange)="sortChange.emit($event)"
+  (searchChange)="searchChange.emit($event)"
 />
 
 <app-pagination

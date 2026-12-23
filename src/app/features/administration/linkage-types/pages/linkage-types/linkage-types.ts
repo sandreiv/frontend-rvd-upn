@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   OnDestroy,
   OnInit,
@@ -10,7 +11,7 @@ import {
 
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, forkJoin, Subject } from 'rxjs';
 
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
 
@@ -30,7 +31,8 @@ import {
 import { LinkageTypesTable } from '../../components/linkage-types-table/linkage-types-table';
 
 import { LinkageTypesForm } from '../../components/linkage-types-form/linkage-types-form';
-import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 
 @Component({
@@ -50,6 +52,10 @@ export class LinkageTypes implements OnInit, OnDestroy {
   private readonly service = inject(LinkageTypesService);
 
   private readonly breadcrumbTitle = inject(BreadcrumbTitle);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
 
 
   // Información de los registros.
@@ -301,6 +307,17 @@ export class LinkageTypes implements OnInit, OnDestroy {
       'Tipos de vinculación',
     );
 
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        await this.refresh(0);
+      });
+
     await this.refresh();
 
   }
@@ -340,6 +357,7 @@ export class LinkageTypes implements OnInit, OnDestroy {
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
 
@@ -347,7 +365,7 @@ export class LinkageTypes implements OnInit, OnDestroy {
 
         forkJoin({
 
-          items: this.service.listLinkageTypesPaginated(page, size, sortBy, sortDirection),
+          items: this.service.listLinkageTypesPaginated(page, size, sortBy, sortDirection, searchTerm),
 
           catalogs: this.service.loadCatalogs(),
 
@@ -458,6 +476,12 @@ export class LinkageTypes implements OnInit, OnDestroy {
     this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refresh(0);
+  }
+
+  onSearchChange(event: DataTableSearchEvent<LinkageTypeItem>): void {
+    this.currentPage.set(0);
+    this.selectedIds.set([]);
+    this.searchSubject.next(event.searchTerm);
   }
 
 

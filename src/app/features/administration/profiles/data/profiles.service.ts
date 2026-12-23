@@ -39,10 +39,10 @@ export class ProfilesService {
   /**
    * Lista los perfiles registrados mediante paginación.
    */
-  listProfilesPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<ProfileItem>> {
+  listProfilesPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<ProfileItem>> {
 
     return this.webRequestService.get<PageResponse<ProfileItem>>(
-      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 

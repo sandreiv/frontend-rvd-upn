@@ -14,6 +14,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -50,6 +51,7 @@ export class ProjectCallsTable implements OnInit {
   @Output() pageChange = new EventEmitter<number>();
   @Output() pageSizeChange = new EventEmitter<number>();
   @Output() sortChange = new EventEmitter<DataTableSortEvent>();
+  @Output() searchChange = new EventEmitter<DataTableSearchEvent<ProjectCallItem>>();
   @Output() addProjectCall = new EventEmitter<void>();
   @Output() editProjectCall = new EventEmitter<ProjectCallItem>();
   @Output() deleteProjectCall = new EventEmitter<ProjectCallItem>();

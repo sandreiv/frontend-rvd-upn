@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnDestroy,
   OnInit,
   computed,
@@ -8,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, Subject } from 'rxjs';
 
 import { BreadcrumbTitle } from '../../../../../core/service/breadcrumb-title';
 
@@ -38,7 +39,8 @@ import {
   ProfilePermissionItem,
   ProfilePersonsFormData,
 } from '../../model/profiles.model';
-import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-profiles',
@@ -64,6 +66,10 @@ export class Profiles implements OnInit, OnDestroy {
 
   private readonly breadcrumbTitle =
     inject(BreadcrumbTitle);
+  
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
 
   /**
    * Información de la tabla.
@@ -240,6 +246,17 @@ export class Profiles implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
 
     this.breadcrumbTitle.setPageTitle('Perfiles');
+
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        await this.refreshProfiles(0);
+      });
 
     await this.refreshProfiles();
   }
@@ -478,11 +495,12 @@ export class Profiles implements OnInit, OnDestroy {
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
 
       const rows = await firstValueFrom(
-        this.profilesService.listProfilesPaginated(page, size, sortBy, sortDirection),
+        this.profilesService.listProfilesPaginated(page, size, sortBy, sortDirection, searchTerm),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -539,6 +557,12 @@ export class Profiles implements OnInit, OnDestroy {
     this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refreshProfiles(0);
+  }
+
+  onSearchChange(event: DataTableSearchEvent<ProfileItem>): void {
+    this.currentPage.set(0);
+    this.selectedProfileIds.set([]);
+    this.searchSubject.next(event.searchTerm);
   }
 
   /**

@@ -17,6 +17,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -55,6 +56,8 @@ export class StatesTable implements OnInit {
   @Output() pageSizeChange = new EventEmitter<number>();
 
   @Output() sortChange = new EventEmitter<DataTableSortEvent>();
+
+  @Output() searchChange = new EventEmitter<DataTableSearchEvent<StateItem>>();
 
   @Output() addState = new EventEmitter<void>();
 

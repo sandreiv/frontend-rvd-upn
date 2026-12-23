@@ -13,6 +13,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -54,6 +55,9 @@ export class ParticularSubjectsTable {
 
   @Output()
   sortChange = new EventEmitter<DataTableSortEvent>();
+
+  @Output()
+  searchChange = new EventEmitter<DataTableSearchEvent<ParticularSubjectItem>>();
 
   @Output()
   addItem = new EventEmitter<void>();
