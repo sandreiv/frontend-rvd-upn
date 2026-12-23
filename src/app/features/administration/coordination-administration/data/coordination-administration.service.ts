@@ -278,9 +278,9 @@ export class CoordinationAdministrationService {
    * @returns Observable con las coordinaciones padre registradas.
   */
 
-  listParentCoordinationsPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<CoordinationManagementItem>> {
+  listParentCoordinationsPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<CoordinationManagementItem>> {
     return this.webRequestService.get<PageResponse<CoordinationManagementItem>>(
-      `${this.endpoint}/coordinations/parents/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/coordinations/parents/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 
@@ -306,9 +306,9 @@ export class CoordinationAdministrationService {
    * @returns Observable con las coordinaciones hijas.
   */
 
-  listChildCoordinationsPaginated(idPadre: number, page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<CoordinationManagementItem>> {
+  listChildCoordinationsPaginated(idPadre: number, page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<CoordinationManagementItem>> {
     return this.webRequestService.get<PageResponse<CoordinationManagementItem>>(
-      `${this.endpoint}/coordinations/${idPadre}/children/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/coordinations/${idPadre}/children/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 

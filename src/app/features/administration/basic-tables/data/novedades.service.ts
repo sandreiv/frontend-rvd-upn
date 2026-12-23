@@ -39,9 +39,9 @@ export class NovedadesService {
    * @param size Cantidad de registros por página
    * @returns Observable con las novedades registradas.
    */
-  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<NovedadItem>> {
+  listPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<NovedadItem>> {
     return this.webRequestService.get<PageResponse<NovedadItem>>(
-      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 

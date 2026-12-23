@@ -42,12 +42,12 @@ export class ParticularSubjectsService {
   /**
    * Lista las materias particulares registradas mediante paginación.
    */
-  listSubjectsPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<ParticularSubjectItem>> {
+  listSubjectsPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<ParticularSubjectItem>> {
 
     return this.webRequestService.get<
       PageResponse<ParticularSubjectItem>
     >(
-      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 

@@ -13,6 +13,7 @@ import {
   DataTableActionEvent,
   DataTableColumn,
   DataTableRowAction,
+  DataTableSearchEvent,
   DataTableSortDirection,
   DataTableSortEvent,
   DataTableToolbarActionEvent,
@@ -47,8 +48,9 @@ export class ProfilesTable {
 
   @Output() pageSizeChange = new EventEmitter<number>();
 
-  @Output()
-  sortChange = new EventEmitter<DataTableSortEvent>();
+  @Output() sortChange = new EventEmitter<DataTableSortEvent>();
+
+  @Output() searchChange = new EventEmitter<DataTableSearchEvent<ProfileItem>>();
 
   @Output() addProfile = new EventEmitter<void>();
 

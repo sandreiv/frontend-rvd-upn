@@ -1,13 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnDestroy,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, Subject } from 'rxjs';
 import { BreadcrumbTitle } from '../../../../../core/service/breadcrumb-title';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
@@ -18,7 +19,8 @@ import {
   ProjectCallFormData,
   ProjectCallItem,
 } from '../../model/project-calls.model';
-import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-project-calls',
@@ -29,6 +31,10 @@ import { DataTableSortDirection, DataTableSortEvent } from '../../../../../share
 export class ProjectCalls implements OnInit, OnDestroy {
   private readonly projectCallsService = inject(ProjectCallsService);
   private readonly breadcrumbTitle = inject(BreadcrumbTitle);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
 
   readonly projectCalls = signal<ProjectCallItem[]>([]);
   readonly selectedProjectCallIds = signal<string[]>([]);
@@ -72,6 +78,18 @@ export class ProjectCalls implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     this.breadcrumbTitle.setPageTitle('Grupos de Convocatoria');
+
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        await this.refreshProjectCalls(0);
+      });
+
     await this.refreshProjectCalls();
   }
 
@@ -176,10 +194,11 @@ export class ProjectCalls implements OnInit, OnDestroy {
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
       const rows = await firstValueFrom(
-        this.projectCallsService.listProjectCallsPaginated(page, size, sortBy, sortDirection),
+        this.projectCallsService.listProjectCallsPaginated(page, size, sortBy, sortDirection, searchTerm),
       );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -227,6 +246,12 @@ export class ProjectCalls implements OnInit, OnDestroy {
     this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refreshProjectCalls(0);
+  }
+
+  onSearchChange(event: DataTableSearchEvent<ProjectCallItem>): void {
+    this.currentPage.set(0);
+    this.selectedProjectCallIds.set([]);
+    this.searchSubject.next(event.searchTerm);
   }
 
   private resetDeleteModalState(): void {

@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnDestroy, OnInit, signal } from "@angular/core";
 import { CategoryPointsService } from "../../data/category-points.service";
 import { BreadcrumbTitle } from "../../../../../core/service/breadcrumb-title";
 import { CategoryPointsFormData, CategoryPointsItem } from "../../model/category-points.model";
-import { firstValueFrom } from "rxjs";
+import { debounceTime, distinctUntilChanged, firstValueFrom, Subject } from "rxjs";
 import { SectionFrame } from "../../../../../shared/ui/section-frame/section-frame";
 import { NewModal } from "../../../../../shared/ui/new-modal/new-modal";
 import { CategoryPointsForm } from "../../components/category-points-form/category-points-form";
 import { CategoryPointsTable } from "../../components/category-points-table/category-points-table";
 import { CatalogOptionItem } from "../../../coordination-administration/model/coordination-administration.model";
-import { DataTableSortDirection, DataTableSortEvent } from "../../../../../shared/ui/data-table/table.types";
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from "../../../../../shared/ui/data-table/table.types";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 @Component({
   selector: 'app-category-points',
@@ -20,6 +21,10 @@ export class CategoryPoints implements OnInit, OnDestroy {
 
   private readonly service = inject(CategoryPointsService);
   private readonly breadcrumbTitle = inject(BreadcrumbTitle);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
 
   readonly items = signal<CategoryPointsItem[]>([]);
   readonly selectedIds = signal<string[]>([]);
@@ -62,6 +67,17 @@ export class CategoryPoints implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     this.breadcrumbTitle.setPageTitle('Puntos por categoría');
+
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        await this.refresh(0);
+      });
 
     await Promise.all([
       this.loadCatalogs(),
@@ -176,11 +192,12 @@ export class CategoryPoints implements OnInit, OnDestroy {
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
       const rows =
         await firstValueFrom(
-          this.service.listPaginated(page, size, sortBy, sortDirection)
+          this.service.listPaginated(page, size, sortBy, sortDirection, searchTerm)
         );
 
       // Si la ultima página termina sin registros, recarga la anterior
@@ -239,6 +256,12 @@ export class CategoryPoints implements OnInit, OnDestroy {
     this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refresh(0);
+  }
+
+  onSearchChange(event: DataTableSearchEvent<CategoryPointsItem>): void {
+    this.currentPage.set(0);
+    this.selectedIds.set([]);
+    this.searchSubject.next(event.searchTerm);
   }
 
 

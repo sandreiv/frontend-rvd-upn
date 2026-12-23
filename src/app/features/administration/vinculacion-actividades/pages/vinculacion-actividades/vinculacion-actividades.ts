@@ -1,13 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnDestroy,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, Subject } from 'rxjs';
 import { BreadcrumbTitle } from '../../../../../core/service/breadcrumb-title';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
@@ -20,7 +21,8 @@ import {
   VinculacionActividadFormData,
   VinculacionActividadItem,
 } from '../../model/vinculacion-actividades.model';
-import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-vinculacion-actividades',
@@ -43,6 +45,10 @@ export class VinculacionActividades
 
   private readonly breadcrumbTitle =
     inject(BreadcrumbTitle);
+  
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
 
   readonly items =
     signal<VinculacionActividadItem[]>([]);
@@ -122,6 +128,17 @@ export class VinculacionActividades
     this.breadcrumbTitle.setPageTitle(
       'Vinculación actividades',
     );
+
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        await this.refresh(0);
+      });
 
     await Promise.all([
       this.loadCatalogs(),
@@ -293,11 +310,12 @@ export class VinculacionActividades
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
       const rows =
         await firstValueFrom(
-          this.service.listPaginated(page, size, sortBy, sortDirection),
+          this.service.listPaginated(page, size, sortBy, sortDirection, searchTerm),
         );
       
       // Si la ultima página termina sin registros, recarga la anterior
@@ -377,6 +395,12 @@ export class VinculacionActividades
     this.sortDirection.set(event.direction ?? 'asc');
 
     await this.refresh(0);
+  }
+
+  onSearchChange(event: DataTableSearchEvent<VinculacionActividadItem>): void {
+    this.currentPage.set(0);
+    this.selectedIds.set([]);
+    this.searchSubject.next(event.searchTerm);
   }
 
   private resetDeleteState():

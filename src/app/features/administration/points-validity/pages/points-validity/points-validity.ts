@@ -1,13 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnDestroy,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { debounceTime, distinctUntilChanged, firstValueFrom, Subject } from 'rxjs';
 import { BreadcrumbTitle } from '../../../../../core/service/breadcrumb-title';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
@@ -18,7 +19,8 @@ import {
   PointsValidityFormData,
   PointsValidityItem,
 } from '../../model/points-validity.model';
-import { DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { DataTableSearchEvent, DataTableSortDirection, DataTableSortEvent } from '../../../../../shared/ui/data-table/table.types';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-points-validity',
@@ -41,6 +43,10 @@ export class PointsValidity
 
   private readonly breadcrumbTitle =
     inject(BreadcrumbTitle);
+  
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchSubject = new Subject<string>();
+  readonly searchTerm = signal('');
 
   readonly items =
     signal<PointsValidityItem[]>([]);
@@ -111,6 +117,17 @@ export class PointsValidity
     this.breadcrumbTitle.setPageTitle(
       'Puntos por vigencia',
     );
+
+    this.searchSubject
+      .pipe(
+        debounceTime(3000),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(async (search) => {
+        this.searchTerm.set(search);
+        await this.refresh(0);
+      });
 
     await this.refresh();
   }
@@ -289,11 +306,12 @@ export class PointsValidity
     const size = this.pageSize();
     const sortBy = this.sortBy();
     const sortDirection = this.sortDirection();
+    const searchTerm = this.searchTerm();
 
     try {
       const rows =
         await firstValueFrom(
-          this.service.listPaginated(page, size, sortBy, sortDirection),
+          this.service.listPaginated(page, size, sortBy, sortDirection, searchTerm),
         );
       
       // Si la ultima página termina sin registros, recarga la anterior
@@ -344,6 +362,12 @@ export class PointsValidity
     this.sortDirection.set(event.direction ?? 'desc');
 
     await this.refresh(0);
+  }
+
+  onSearchChange(event: DataTableSearchEvent<PointsValidityItem>): void {
+    this.currentPage.set(0);
+    this.selectedIds.set([]);
+    this.searchSubject.next(event.searchTerm);
   }
 
   private resetDeleteState():

@@ -27,9 +27,9 @@ export class ProjectCallsService {
   /**
    * Lista los grupos de proyectos y convocatorias registradas mediante paginación.
    */
-  listProjectCallsPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc'): Observable<PageResponse<ProjectCallItem>> {
+  listProjectCallsPaginated(page: number, size: number, sortBy: string, sortDirection: 'asc'|'desc', searchTerm: string): Observable<PageResponse<ProjectCallItem>> {
     return this.webRequestService.get<PageResponse<ProjectCallItem>>(
-      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase() },
+      `${this.endpoint}/list-paginated`, { page, size, sortBy, sortDirection: sortDirection.toUpperCase(), searchTerm },
     );
   }
 
