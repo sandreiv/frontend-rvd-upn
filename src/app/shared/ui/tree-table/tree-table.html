@@ -2,9 +2,9 @@
   @if (showToolbar()) {
     <div class="px-4 pt-4 sm:px-6">
       <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           @if (enableSelection() || enableBulkActions()) {
-            <div class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-2 py-1.5 shadow-theme-xs">
+            <div class="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-gray-300 bg-white shadow-theme-xs dark:border-gray-700 dark:bg-gray-800">
               <app-checkbox
                 [checked]="areAllVisibleRowsSelected()"
                 [disabled]="!visibleNodes().length"
@@ -16,20 +16,39 @@
           @if (showRefreshButton()) {
             <button
               type="button"
-              class="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-theme-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50"
+              class="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+              title="Actualizar"
+              aria-label="Actualizar"
               (click)="onToolbarAction('refresh')"
             >
               <app-icon name="arrowPath" size="sm" />
             </button>
           }
 
+          @if (showExpandCollapseButtons() && hasExpandableNodes()) {
+            <button
+              type="button"
+              class="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 shadow-theme-xs transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+              [title]="areAllNodesExpanded() ? 'Colapsar todo' : 'Expandir todo'"
+              (click)="toggleExpandAll()"
+            >
+              <app-icon
+                [name]="areAllNodesExpanded() ? 'chevronRight' : 'chevronDown'"
+                size="xs"
+              />
+              <span>{{ areAllNodesExpanded() ? 'Colapsar todo' : 'Expandir todo' }}</span>
+            </button>
+          }
+
           @if (showDeleteButton() && (enableSelection() || enableBulkActions())) {
             <button
               type="button"
-              class="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-theme-sm font-medium shadow-theme-xs disabled:cursor-not-allowed disabled:hover:bg-white"
+              class="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-gray-300 bg-white shadow-theme-xs transition disabled:cursor-not-allowed disabled:hover:bg-white dark:border-gray-700 dark:bg-gray-800"
               [class.text-gray-400]="!canDelete()"
               [class.text-red-500]="canDelete()"
               [disabled]="!canDelete()"
+              title="Eliminar seleccionados"
+              aria-label="Eliminar seleccionados"
               (click)="onToolbarAction('deleteAll')"
             >
               <app-icon
@@ -43,11 +62,13 @@
           @if (showAddButton()) {
             <button
               type="button"
-              class="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-theme-sm font-medium shadow-theme-xs disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-gray-100"
+              class="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-gray-300 bg-white shadow-theme-xs transition disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800"
               [class.text-gray-700]="canAdd()"
               [class.hover:bg-gray-50]="canAdd()"
               [class.text-gray-400]="!canAdd()"
               [disabled]="!canAdd()"
+              title="Agregar"
+              aria-label="Agregar"
               (click)="onToolbarAction('add')"
             >
               <app-icon
@@ -150,7 +171,20 @@
                       @if (column.allowHtml) {
                         <div [innerHTML]="resolveCell(column, node.data)"></div>
                       } @else {
-                        <span>{{ resolveCell(column, node.data) }}</span>
+                        <span
+                          [class.font-medium]="node.hasChildren"
+                          [class.text-gray-900]="node.hasChildren"
+                          [class.dark:text-white/90]="node.hasChildren"
+                        >
+                          {{ resolveCell(column, node.data) }}
+                        </span>
+                      }
+                      @if (showChildrenCount() && node.hasChildren) {
+                        <span
+                          class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                        >
+                          {{ node.childrenCount }}
+                        </span>
                       }
                     </div>
                   } @else {
@@ -164,19 +198,49 @@
               }
 
               @if (rowActions().length) {
-                <td class="px-4 py-2 text-right align-middle">
-                  <div class="relative inline-flex items-center justify-end">
-                    <button
-                      type="button"
-                      class="dropdown-toggle inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-hidden dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
-                      [class.bg-gray-100]="isRowMenuOpen(node.id)"
-                      [class.dark:bg-white/10]="isRowMenuOpen(node.id)"
-                      [attr.aria-expanded]="isRowMenuOpen(node.id)"
-                      [attr.aria-haspopup]="true"
-                      (click)="openRowMenu(node.id, node.data, rowIndex, $event)"
-                    >
-                      <app-icon name="ellipsisVertical" size="xs" />
-                    </button>
+                @let visibleRowActions = visibleActionsForRow(node.data);
+                <td class="px-4 py-2 text-center align-middle">
+                  <div class="relative inline-flex items-center justify-center">
+                    @if (inlineSingleAction() && visibleRowActions.length === 1) {
+                      @let singleAction = visibleRowActions[0];
+                      @if (singleAction.iconOnly && singleAction.icon) {
+                        <button
+                          type="button"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 shadow-theme-xs transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
+                          [disabled]="isActionDisabled(singleAction, node.data)"
+                          [title]="resolveActionTooltip(singleAction, node.data)"
+                          [attr.aria-label]="resolveActionTooltip(singleAction, node.data)"
+                          (click)="onRowActionItemClick(singleAction, node.data, rowIndex)"
+                        >
+                          <app-icon [name]="singleAction.icon" size="sm" />
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 text-xs font-medium text-gray-700 shadow-theme-xs transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
+                          [disabled]="isActionDisabled(singleAction, node.data)"
+                          [title]="resolveActionTooltip(singleAction, node.data)"
+                          (click)="onRowActionItemClick(singleAction, node.data, rowIndex)"
+                        >
+                          @if (singleAction.icon) {
+                            <app-icon [name]="singleAction.icon" size="xs" />
+                          }
+                          <span>{{ singleAction.label }}</span>
+                        </button>
+                      }
+                    } @else if (visibleRowActions.length) {
+                      <button
+                        type="button"
+                        class="dropdown-toggle inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-hidden dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+                        [class.bg-gray-100]="isRowMenuOpen(node.id)"
+                        [class.dark:bg-white/10]="isRowMenuOpen(node.id)"
+                        [attr.aria-expanded]="isRowMenuOpen(node.id)"
+                        [attr.aria-haspopup]="true"
+                        (click)="openRowMenu(node.id, node.data, rowIndex, $event)"
+                      >
+                        <app-icon name="ellipsisVertical" size="xs" />
+                      </button>
+                    }
                   </div>
                 </td>
               }

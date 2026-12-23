@@ -7,6 +7,7 @@ import {
 } from '../professor-preload/model/coordination.model';
 import { LinkageTypeWithProfessorsItem } from '../professor-preload/model/linkage-type.model';
 import {
+  BulkChangeProfessorLoadStateRequest,
   ChangeProfessorLoadStateRequest,
   ProfessorLoadState,
 } from '../professor-preload/model/professor-load.model';
@@ -42,6 +43,10 @@ export interface VerificationApi extends CoordinationViewApi {
 
   changeProfessorLoadState(
     request: ChangeProfessorLoadStateRequest,
+  ): Observable<void>;
+
+  changeProfessorLoadStateBulk?(
+    request: BulkChangeProfessorLoadStateRequest,
   ): Observable<void>;
 }
 

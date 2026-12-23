@@ -6,6 +6,12 @@ export interface ProfessorLoadState {
   tipo: string | null;
 }
 
+export interface ProfessorActivityBlockHours {
+  idTipoActividad: number | null;
+  nombre: string | null;
+  horas: number | null;
+}
+
 export interface ProfessorLoadItem {
   idPersonaGeneral: number | null;
   documentoIdentidad?: string | null;
@@ -34,6 +40,10 @@ export interface ProfessorLoadItem {
   onceMeses: string | null;
   tieneActividades: number | null;
   idsCoordinacionesDetalle?: string | null;
+  horasAsignadas?: number | null;
+  ultimoComentario?: string | null;
+  horasPorBloque?: ProfessorActivityBlockHours[] | null;
+  estadosSiguientes?: ProfessorLoadState[] | null;
 }
 
 export interface ExistingConvocatoriaAssignment {
@@ -74,6 +84,17 @@ export function isRegisteredLoadState(
 export interface ChangeProfessorLoadStateRequest {
   idCargaDocente: number;
   idEstado: number;
+  idEstadoDestino: number;
+  comentario?: string | null;
+}
+
+export interface BulkChangeProfessorLoadStateItem {
+  idCargaDocente: number;
+  idEstado: number;
+}
+
+export interface BulkChangeProfessorLoadStateRequest {
+  cargas: BulkChangeProfessorLoadStateItem[];
   idEstadoDestino: number;
   comentario?: string | null;
 }

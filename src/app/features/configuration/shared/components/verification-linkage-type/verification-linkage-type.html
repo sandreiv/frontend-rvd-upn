@@ -1,0 +1,323 @@
+<section
+  class="mt-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3 lg:p-6"
+>
+  @if (isLoadingLinkageTypes() && !hasAnyLinkageType()) {
+    <p
+      class="border-b border-gray-200 pb-3 text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+    >
+      Cargando tipos de vinculación...
+    </p>
+  } @else if (hasAnyLinkageType()) {
+    <app-tab-bar
+      [items]="linkageTypeTabs()"
+      [selectedId]="selectedLinkageTypeId()"
+      (selectedIdChange)="onLinkageTypeChange($event)"
+    />
+  } @else {
+    <p
+      class="border-b border-gray-200 pb-3 text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+    >
+      No hay tipos de vinculación para la convocatoria.
+    </p>
+  }
+
+  @if (hasAnyLinkageType()) {
+    <div class="mt-4 flex flex-col gap-4">
+      @if (currentProfessors().length) {
+        <div
+          class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="flex flex-wrap items-center gap-3">
+            @if (supportsBulkActions()) {
+              <label
+                class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 select-none dark:text-gray-200"
+              >
+                <app-checkbox
+                  [checked]="areAllVisibleSelectableSelected()"
+                  [disabled]="
+                    !selectableVisibleProfessors().length || isSubmittingBulk()
+                  "
+                  (checkedChange)="onToggleSelectAllVisible($event)"
+                />
+                <span>
+                  Seleccionar todos ({{ selectableVisibleProfessors().length }})
+                </span>
+              </label>
+            }
+
+            @if (selectedCount() > 0) {
+              <span
+                class="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
+              >
+                {{ selectedCount() }}
+                {{ selectedCount() === 1 ? 'seleccionado' : 'seleccionados' }}
+              </span>
+            }
+          </div>
+
+          <div class="relative w-full sm:w-72">
+            <span
+              class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            >
+              <app-icon name="search" size="sm" />
+            </span>
+            <input
+              type="text"
+              class="h-8.5 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="Buscar docente o categoría..."
+              [value]="searchTerm()"
+              (input)="onSearchInput($event)"
+            />
+          </div>
+        </div>
+      }
+
+      @if (isLoadingProfessors() && !currentProfessors().length) {
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          Cargando docentes...
+        </p>
+      } @else if (filteredProfessors().length) {
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          @for (professor of filteredProfessors(); track professor.idCargaDocente) {
+            @let selected = isProfessorSelected(professor);
+            @let selectable = isProfessorSelectable(professor);
+            @let hoursInfo = professorHoursInfo(professor);
+            @let category = professorCategory(professor);
+            @let dateRange = professorDateRangeLabel(professor);
+            @let activityBlocks = professorActivityBlocks(professor);
+            @let statusBadge = professorStatusBadge(professor);
+            @let actBadge = activitiesBadge(professor);
+            @let onceMeses = onceMesesBadge(professor);
+
+            <article
+              class="flex flex-col gap-2 rounded-xl border bg-white p-3 transition dark:bg-white/3"
+              [class.border-brand-400]="selected"
+              [class.ring-1]="selected"
+              [class.ring-brand-400/30]="selected"
+              [class.border-gray-200]="!selected"
+              [class.dark:border-white/10]="!selected"
+              [class.hover:border-gray-300]="!selected"
+              [class.dark:hover:border-white/20]="!selected"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex min-w-0 flex-1 items-start gap-2">
+                  @if (supportsBulkActions()) {
+                    <div class="pt-0.5">
+                      <app-checkbox
+                        [checked]="selected"
+                        [disabled]="!selectable || isSubmittingBulk()"
+                        (checkedChange)="onToggleProfessorSelection(professor, $event)"
+                      />
+                    </div>
+                  }
+
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90" [title]="professorDisplayName(professor)">
+                      {{ professorDisplayName(professor) }}
+                    </p>
+                    @if (category) {
+                      <p class="truncate text-xs leading-tight text-gray-500 dark:text-gray-400" [title]="category">
+                        {{ category }}
+                      </p>
+                    }
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
+                  [title]="'Ver resumen de ' + professorDisplayName(professor)"
+                  [attr.aria-label]="
+                    'Ver resumen de ' + professorDisplayName(professor)
+                  "
+                  (click)="openSummaryModal(professor)"
+                >
+                  <app-icon name="eye" size="sm" />
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                @if (statusBadge) {
+                  <span [class]="statusBadge.badgeClass">
+                    <span
+                      [class]="statusBadge.dotClass"
+                      aria-hidden="true"
+                    ></span>
+                    {{ statusBadge.label }}
+                  </span>
+                }
+                <span [class]="actBadge.badgeClass">
+                  <span [class]="actBadge.dotClass" aria-hidden="true"></span>
+                  {{ actBadge.label }}
+                </span>
+                @if (onceMeses) {
+                  <span [class]="onceMeses.badgeClass">
+                    <span
+                      [class]="onceMeses.dotClass"
+                      aria-hidden="true"
+                    ></span>
+                    {{ onceMeses.label }}
+                  </span>
+                }
+                @if (hoursInfo.isOutOfRange) {
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-warning-400"
+                  >
+                    <span
+                      class="size-1.5 rounded-full bg-warning-500"
+                      aria-hidden="true"
+                    ></span>
+                    Fuera de rango
+                  </span>
+                }
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-white/5">
+                  <p
+                    class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400"
+                  >
+                    Horas asignadas
+                  </p>
+                  <div class="mt-0.5 flex flex-wrap items-baseline gap-1 leading-tight">
+                    <span
+                      class="text-sm font-semibold"
+                      [class.text-warning-700]="hoursInfo.isOutOfRange"
+                      [class.dark:text-warning-400]="hoursInfo.isOutOfRange"
+                      [class.text-gray-900]="!hoursInfo.isOutOfRange"
+                      [class.dark:text-white/90]="!hoursInfo.isOutOfRange"
+                    >
+                      {{ hoursInfo.valueLabel }}
+                    </span>
+                    @if (hoursInfo.rangeLabel) {
+                      <span class="text-[11px] text-gray-400">
+                        / {{ hoursInfo.rangeLabel }}
+                      </span>
+                    }
+                  </div>
+                </div>
+
+                <div class="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-white/5">
+                  <p
+                    class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400"
+                  >
+                    Total contrato
+                  </p>
+                  <p
+                    class="mt-0.5 truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
+                    [title]="professorContractLabel(professor)"
+                  >
+                    {{ professorContractLabel(professor) }}
+                  </p>
+                </div>
+              </div>
+
+              @if (dateRange) {
+                <div
+                  class="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400"
+                >
+                  <app-icon name="calendar" size="xs" />
+                  <span class="truncate">{{ dateRange }}</span>
+                </div>
+              }
+
+              @if (activityBlocks.length) {
+                <div
+                  class="flex flex-wrap gap-1 border-t border-gray-100 pt-1.5 dark:border-white/5"
+                >
+                  @for (block of activityBlocks; track block.key) {
+                    <span
+                      class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-[11px] text-gray-700 dark:bg-white/5 dark:text-gray-300"
+                    >
+                      <span>{{ block.label }}:</span>
+                      <span class="font-semibold">{{ block.hoursLabel }}</span>
+                    </span>
+                  }
+                </div>
+              }
+
+              @if (professor.ultimoComentario) {
+                <div
+                  class="flex items-start gap-1.5 rounded-lg border border-gray-200/80 bg-gray-50/80 px-2.5 py-1.5 text-[11px] text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
+                  [title]="professor.ultimoComentario"
+                >
+                  <span class="mt-0.5 shrink-0 text-gray-400">
+                    <app-icon name="chatBubbleBottomCenterText" size="xs" />
+                  </span>
+                  <p class="line-clamp-2 min-w-0 flex-1">
+                    {{ professor.ultimoComentario }}
+                  </p>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      } @else if (currentProfessors().length) {
+        <p
+          class="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+        >
+          No se encontraron docentes que coincidan con la búsqueda.
+        </p>
+      } @else {
+        <p
+          class="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
+        >
+          No hay docentes de
+          <span class="font-medium text-gray-700 dark:text-gray-300">
+            {{ selectedLinkageTypeLabel() }}
+          </span>
+          para esta coordinación.
+        </p>
+      }
+    </div>
+  }
+</section>
+
+<app-floating-action-bar
+  [selectedCount]="selectedCount()"
+  singularLabel="docente"
+  pluralLabel="docentes"
+  [actions]="floatingActions()"
+  [disabled]="isSubmittingBulk()"
+  [clearOnEscape]="pendingBulkState() == null && !isSummaryModalOpen()"
+  (actionClick)="onFloatingActionClick($event)"
+  (clear)="clearSelection()"
+>
+  <input
+    type="text"
+    aria-label="Comentario opcional para cambio masivo"
+    class="h-8 w-full min-w-0 flex-1 rounded-lg border border-gray-300 bg-gray-50 px-2.5 text-xs text-gray-800 placeholder:text-gray-400 transition focus:border-brand-400 focus:bg-white focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:bg-gray-900"
+    placeholder="Comentario opcional para las cargas seleccionadas..."
+    [value]="bulkComment()"
+    [disabled]="isSubmittingBulk()"
+    (input)="onBulkCommentInput($event)"
+  />
+  @if (!commonNextStates().length) {
+    <span class="text-xs font-medium text-warning-700 dark:text-warning-300">
+      Sin estado destino común.
+    </span>
+  }
+</app-floating-action-bar>
+
+<app-new-modal
+  [isOpen]="pendingBulkState() != null"
+  variant="info"
+  [title]="confirmModalTitle()"
+  [message]="confirmModalMessage()"
+  buttonText="Confirmar"
+  cancelButtonText="Cancelar"
+  [showCancelButton]="true"
+  (confirm)="confirmBulkStateChange()"
+  (close)="cancelBulkConfirmation()"
+/>
+
+<app-professor-summary-modal
+  [isOpen]="isSummaryModalOpen()"
+  [professor]="summaryProfessor()"
+  [linkageLabel]="summaryLinkageTypeLabel()"
+  [coordinationLabel]="coordination().descripcion || coordination().nombre"
+  [convocatoriaLabel]="coordination().convocatoriaNombre"
+  [periodLabel]="coordination().periodoUniversidad"
+  (close)="closeSummaryModal()"
+  (loadStateChanged)="onLoadStateChanged()"
+/>

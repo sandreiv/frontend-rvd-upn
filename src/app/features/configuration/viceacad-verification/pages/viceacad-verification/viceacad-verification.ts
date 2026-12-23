@@ -18,8 +18,8 @@ import {
   UniversityPeriodItem,
   toUniversityPeriodSelectOption,
 } from '../../../preload-call/model/preload-call.model';
-import { DeanCoordinationTable } from '../../../dean-verification/components/dean-coordination-table/dean-coordination-table';
-import { DeanDetail } from '../../../dean-verification/components/dean-detail/dean-detail';
+import { CoordinationTreeTable } from '../../../shared/components/coordination-tree-table/coordination-tree-table';
+import { VerificationDetail } from '../../../shared/components/verification-detail/verification-detail';
 import { COORDINATION_VIEW_API } from '../../../shared/coordination-view.api';
 import { VERIFICATION_API } from '../../../shared/verification-api.token';
 import {
@@ -28,9 +28,19 @@ import {
 } from '../../../professor-preload/model/coordination.model';
 import { ViceacadVerificationService } from '../../data/viceacad-verification.service';
 
+const EMPTY_NO_RESULTS_MESSAGE = 'No hay coordinaciones para mostrar.';
+const EMPTY_SELECT_PERIOD_MESSAGE = 'Seleccione un periodo y pulse Filtrar.';
+const EMPTY_SELECT_CALL_MESSAGE = 'Seleccione una convocatoria y pulse Filtrar.';
+
 @Component({
   selector: 'app-viceacad-verification',
-  imports: [Button, Select, SectionFrame, DeanCoordinationTable, DeanDetail],
+  imports: [
+    Button,
+    Select,
+    SectionFrame,
+    CoordinationTreeTable,
+    VerificationDetail,
+  ],
   templateUrl: './viceacad-verification.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
@@ -50,7 +60,6 @@ export class ViceacadVerification implements OnInit {
 
   readonly selectedPreloadCallId = signal('');
   readonly appliedFilterPreloadCallId = signal<string | null>(null);
-  readonly selectedCoordinationIds = signal<string[]>([]);
   readonly selectedCoordination = signal<CoordinationItem | null>(null);
   readonly showDetail = signal(false);
 
@@ -75,12 +84,7 @@ export class ViceacadVerification implements OnInit {
       const filterId = this.appliedFilterPreloadCallId();
       const idConvocatoria = Number(filterId);
 
-      if (
-        idPeriodoUniversidad == null ||
-        filterId == null ||
-        filterId === '' ||
-        Number.isNaN(idConvocatoria)
-      ) {
+      if (idPeriodoUniversidad == null || filterId == null || filterId === '' || Number.isNaN(idConvocatoria)) {
         return undefined;
       }
 
@@ -98,14 +102,22 @@ export class ViceacadVerification implements OnInit {
     this.universityPeriods().map(toUniversityPeriodSelectOption),
   );
 
-  readonly preloadCallOptions = computed<SelectOption[]>(() =>
-    this.activePreloadCallsResource.value().map((item) => ({
+  readonly preloadCallOptions = computed<SelectOption[]>(() => {
+    const calls = this.activePreloadCallsResource.hasValue()
+      ? this.activePreloadCallsResource.value()
+      : [];
+
+    return calls.map((item) => ({
       value: String(item.id),
       label: item.nombre,
-    })),
-  );
+    }));
+  });
 
-  readonly coordinations = computed(() => this.coordinationsResource.value());
+  readonly coordinations = computed<CoordinationItem[]>(() =>
+    this.coordinationsResource.hasValue()
+      ? this.coordinationsResource.value()
+      : [],
+  );
 
   readonly isLoadingPreloadCalls = computed(() =>
     this.activePreloadCallsResource.isLoading(),
@@ -123,14 +135,14 @@ export class ViceacadVerification implements OnInit {
 
   readonly tableEmptyMessage = computed(() => {
     if (this.hasAppliedFilter()) {
-      return 'No hay coordinaciones para mostrar.';
+      return EMPTY_NO_RESULTS_MESSAGE;
     }
 
     if (!this.selectedPeriodId()) {
-      return 'Seleccione un periodo y pulse Filtrar.';
+      return EMPTY_SELECT_PERIOD_MESSAGE;
     }
 
-    return 'Seleccione una convocatoria y pulse Filtrar.';
+    return EMPTY_SELECT_CALL_MESSAGE;
   });
 
   ngOnInit(): void {
@@ -152,7 +164,6 @@ export class ViceacadVerification implements OnInit {
     if (!periodId) {
       this.appliedPeriodId.set(null);
       this.appliedFilterPreloadCallId.set(null);
-      this.selectedCoordinationIds.set([]);
       this.closeDetail();
       return;
     }
@@ -161,17 +172,12 @@ export class ViceacadVerification implements OnInit {
     const nextPeriodId = Number(periodId);
     const idConvocatoria = Number(preloadCallId);
 
-    if (
-      !preloadCallId ||
-      Number.isNaN(nextPeriodId) ||
-      Number.isNaN(idConvocatoria)
-    ) {
+    if (!preloadCallId || Number.isNaN(nextPeriodId) || Number.isNaN(idConvocatoria)) {
       return;
     }
 
     this.appliedPeriodId.set(nextPeriodId);
-    this.appliedFilterPreloadCallId.set(this.selectedPreloadCallId());
-    this.selectedCoordinationIds.set([]);
+    this.appliedFilterPreloadCallId.set(preloadCallId);
     this.closeDetail();
   }
 
@@ -209,7 +215,6 @@ export class ViceacadVerification implements OnInit {
 
     this.selectedPreloadCallId.set(filterId);
     this.appliedFilterPreloadCallId.set(filterId);
-    this.selectedCoordinationIds.set([String(coordination.id)]);
     this.coordinationsResource.reload();
   }
 

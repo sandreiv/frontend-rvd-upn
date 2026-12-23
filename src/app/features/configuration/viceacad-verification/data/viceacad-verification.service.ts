@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { WebRequestService } from '../../../../core/service/web-request-service';
 import { UniversityPeriodItem } from '../../preload-call/model/preload-call.model';
@@ -14,6 +14,7 @@ import {
   LinkageTypeWithProfessorsListResponse,
 } from '../../professor-preload/model/linkage-type.model';
 import {
+  BulkChangeProfessorLoadStateRequest,
   ChangeProfessorLoadStateRequest,
   ProfessorLoadState,
 } from '../../professor-preload/model/professor-load.model';
@@ -30,9 +31,7 @@ export class ViceacadVerificationService implements VerificationApi {
   /**
    * Obtiene las convocatorias activas del periodo universitario.
    */
-  getActivePreloadCall(
-    idPeriodoUniversidad: number,
-  ): Observable<CoordinationPreloadCallApi[]> {
+  getActivePreloadCall(idPeriodoUniversidad: number): Observable<CoordinationPreloadCallApi[]> {
     return this.webRequestService.get<CoordinationPreloadCallApi[]>(
       `${this.endpoint}/list-active-calls`,
       { idPeriodoUniversidad },
@@ -51,10 +50,7 @@ export class ViceacadVerificationService implements VerificationApi {
   /**
    * Lista las coordinaciones disponibles para verificación viceacadémica.
    */
-  getCoordinations(
-    idPeriodoUniversidad: number,
-    idConvocatoria: number,
-  ): Observable<CoordinationItem[]> {
+  getCoordinations(idPeriodoUniversidad: number, idConvocatoria: number): Observable<CoordinationItem[]> {
     return this.webRequestService
       .get<CoordinationApiItem[]>(`${this.endpoint}/list`, {
         idPeriodoUniversidad,
@@ -93,9 +89,7 @@ export class ViceacadVerificationService implements VerificationApi {
   /**
    * Obtiene el resumen de una carga docente visible para Viceacadémica.
    */
-  getProfessorLoadSummary(
-    idCargaDocente: number,
-  ): Observable<ProfessorLoadSummary> {
+  getProfessorLoadSummary(idCargaDocente: number): Observable<ProfessorLoadSummary> {
     return this.webRequestService.get<ProfessorLoadSummary>(
       `${this.endpoint}/professor-load-summary`,
       { idCargaDocente },
@@ -106,20 +100,27 @@ export class ViceacadVerificationService implements VerificationApi {
    * Lista los estados siguientes configurados para el perfil Viceacadémica.
    */
   listNextLoadStates(idEstado: number): Observable<ProfessorLoadState[]> {
-    return this.webRequestService.get<ProfessorLoadState[]>(
-      `${this.endpoint}/next-states`,
-      { idEstado },
-    );
+    return this.webRequestService.get<ProfessorLoadState[]>(`${this.endpoint}/next-states`, {
+      idEstado,
+    });
   }
 
   /**
    * Cambia el estado de una carga docente visible para Viceacadémica.
    */
-  changeProfessorLoadState(
-    request: ChangeProfessorLoadStateRequest,
-  ): Observable<void> {
+  changeProfessorLoadState(request: ChangeProfessorLoadStateRequest): Observable<void> {
     return this.webRequestService.post<void>(
       `${this.endpoint}/change-professor-load-state`,
+      request,
+    );
+  }
+
+  /**
+   * Cambia el estado de múltiples cargas docentes en una sola transacción atómica.
+   */
+  changeProfessorLoadStateBulk(request: BulkChangeProfessorLoadStateRequest): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/change-professor-load-state-bulk`,
       request,
     );
   }

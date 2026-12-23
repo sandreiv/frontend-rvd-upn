@@ -2,9 +2,9 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  HostListener,
   computed,
   effect,
+  HostListener,
   inject,
   input,
   model,
@@ -57,6 +57,9 @@ export class TreeTable<T> {
   showSearchInput = input(true);
   showAddButton = input(true);
   showRefreshButton = input(true);
+  showExpandCollapseButtons = input(false);
+  showChildrenCount = input(false);
+  inlineSingleAction = input(false);
   canAdd = input(true);
   defaultExpanded = input(true);
 
@@ -115,7 +118,12 @@ export class TreeTable<T> {
 
     const roots: InternalTreeNode<T>[] = [];
     nodeMap.forEach((node) => {
-      if (node.parentId != null && nodeMap.has(node.parentId)) {
+      if (
+        node.parentId != null &&
+        node.parentId !== node.id &&
+        nodeMap.has(node.parentId) &&
+        !this.createsCycle(node.id, node.parentId, nodeMap)
+      ) {
         nodeMap.get(node.parentId)!.children.push(node);
       } else {
         roots.push(node);
@@ -125,6 +133,33 @@ export class TreeTable<T> {
     return { roots, nodeMap };
   });
 
+  readonly hasExpandableNodes = computed(() => {
+    const { nodeMap } = this.treeHierarchy();
+    for (const node of nodeMap.values()) {
+      if (node.children.length > 0) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  readonly areAllNodesExpanded = computed(() => {
+    const { nodeMap } = this.treeHierarchy();
+    const expanded = this.expandedNodeIds();
+    let expandableCount = 0;
+
+    for (const node of nodeMap.values()) {
+      if (node.children.length > 0) {
+        expandableCount++;
+        if (!expanded.has(node.id)) {
+          return false;
+        }
+      }
+    }
+
+    return expandableCount > 0;
+  });
+
   readonly visibleNodes = computed<TreeTableNode<T>[]>(() => {
     const { roots } = this.treeHierarchy();
     const query = this.searchTerm().trim().toLowerCase();
@@ -132,8 +167,14 @@ export class TreeTable<T> {
     const result: TreeTableNode<T>[] = [];
 
     if (!query) {
+      const visited = new Set<string | number>();
       const flatten = (nodes: InternalTreeNode<T>[], level: number) => {
         for (const node of nodes) {
+          if (visited.has(node.id)) {
+            continue;
+          }
+          visited.add(node.id);
+
           const isExpanded = expanded.has(node.id);
           const hasChildren = node.children.length > 0;
           result.push({
@@ -156,9 +197,20 @@ export class TreeTable<T> {
       return result;
     }
 
-    const matchMap = new Map<string | number, { selfMatch: boolean; anyDescendantMatch: boolean }>();
+    const matchMap = new Map<
+      string | number,
+      { selfMatch: boolean; anyDescendantMatch: boolean }
+    >();
+    const checked = new Set<string | number>();
 
-    const checkMatches = (node: InternalTreeNode<T>): { selfMatch: boolean; anyDescendantMatch: boolean } => {
+    const checkMatches = (
+      node: InternalTreeNode<T>,
+    ): { selfMatch: boolean; anyDescendantMatch: boolean } => {
+      if (checked.has(node.id)) {
+        return matchMap.get(node.id) ?? { selfMatch: false, anyDescendantMatch: false };
+      }
+      checked.add(node.id);
+
       const selfMatch = this.matchesSearch(node.data, query);
       let anyDescendantMatch = false;
 
@@ -176,8 +228,14 @@ export class TreeTable<T> {
 
     roots.forEach((root) => checkMatches(root));
 
+    const visitedSearch = new Set<string | number>();
     const flattenWithSearch = (nodes: InternalTreeNode<T>[], level: number) => {
       for (const node of nodes) {
+        if (visitedSearch.has(node.id)) {
+          continue;
+        }
+        visitedSearch.add(node.id);
+
         const matchInfo = matchMap.get(node.id);
         if (!matchInfo || (!matchInfo.selfMatch && !matchInfo.anyDescendantMatch)) {
           continue;
@@ -230,6 +288,15 @@ export class TreeTable<T> {
 
   collapseAll(): void {
     this.expandedNodeIds.set(new Set());
+  }
+
+  toggleExpandAll(): void {
+    if (this.areAllNodesExpanded()) {
+      this.collapseAll();
+      return;
+    }
+
+    this.expandAll();
   }
 
   onSearchInput(event: Event): void {
@@ -291,7 +358,9 @@ export class TreeTable<T> {
     } else if (actionId === 'add') {
       this.add.emit();
     } else if (actionId === 'deleteAll') {
-      const ids = this.selectedRowKeys().map((k) => Number(k)).filter((n) => Number.isFinite(n));
+      const ids = this.selectedRowKeys()
+        .map((k) => Number(k))
+        .filter((n) => Number.isFinite(n));
       this.deleteAll.emit(ids);
     }
 
@@ -312,12 +381,7 @@ export class TreeTable<T> {
     return this.activeRowMenuKey === rowKey;
   }
 
-  openRowMenu(
-    rowKey: string | number,
-    row: T,
-    rowIndex: number,
-    event: MouseEvent,
-  ): void {
+  openRowMenu(rowKey: string | number, row: T, rowIndex: number, event: MouseEvent): void {
     event.stopPropagation();
 
     if (this.activeRowMenuKey === rowKey) {
@@ -383,25 +447,15 @@ export class TreeTable<T> {
     let top = openUp ? triggerRect.top - menuRect.height - spacing : triggerRect.bottom + spacing;
     let left = triggerRect.right - menuRect.width;
 
-    top = Math.max(
-      spacing,
-      Math.min(top, viewportHeight - menuRect.height - spacing),
-    );
-    left = Math.max(
-      spacing,
-      Math.min(left, viewportWidth - menuRect.width - spacing),
-    );
+    top = Math.max(spacing, Math.min(top, viewportHeight - menuRect.height - spacing));
+    left = Math.max(spacing, Math.min(left, viewportWidth - menuRect.width - spacing));
 
     this.rowMenuTop = top;
     this.rowMenuLeft = left;
     this.cdr.detectChanges();
   }
 
-  onRowActionItemClick(
-    action: TreeTableRowAction<T>,
-    row: T,
-    _rowIndex: number,
-  ): void {
+  onRowActionItemClick(action: TreeTableRowAction<T>, row: T, _rowIndex: number): void {
     if (this.isActionDisabled(action, row)) {
       return;
     }
@@ -428,6 +482,10 @@ export class TreeTable<T> {
     return action.visible ? action.visible(row) : true;
   }
 
+  visibleActionsForRow(row: T): TreeTableRowAction<T>[] {
+    return this.rowActions().filter((action) => this.isActionVisible(action, row));
+  }
+
   isActionDisabled(action: TreeTableRowAction<T>, row: T): boolean {
     return action.disabled ? action.disabled(row) : false;
   }
@@ -452,5 +510,24 @@ export class TreeTable<T> {
       const value = String(col.cell(row) ?? '').toLowerCase();
       return value.includes(query);
     });
+  }
+
+  private createsCycle(
+    nodeId: string | number,
+    parentId: string | number,
+    nodeMap: Map<string | number, InternalTreeNode<T>>,
+  ): boolean {
+    const visited = new Set<string | number>([nodeId]);
+    let currentId: string | number | null = parentId;
+
+    while (currentId != null) {
+      if (visited.has(currentId)) {
+        return true;
+      }
+      visited.add(currentId);
+      currentId = nodeMap.get(currentId)?.parentId ?? null;
+    }
+
+    return false;
   }
 }
