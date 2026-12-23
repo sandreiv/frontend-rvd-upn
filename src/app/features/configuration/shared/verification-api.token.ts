@@ -20,37 +20,21 @@ import { CoordinationViewApi } from './coordination-view.api';
  * Cada feature provee su servicio asociado al endpoint de su perfil.
  */
 export interface VerificationApi extends CoordinationViewApi {
-  getActivePreloadCall(
-    idPeriodoUniversidad: number,
-  ): Observable<CoordinationPreloadCallApi[]>;
+  getActivePreloadCall(idPeriodoUniversidad: number): Observable<CoordinationPreloadCallApi[]>;
 
   getUniversityPeriod(): Observable<UniversityPeriodItem[]>;
 
-  getCoordinations(
-    idPeriodoUniversidad: number,
-    idConvocatoria: number,
-  ): Observable<CoordinationItem[]>;
+  getCoordinations(idPeriodoUniversidad: number, idConvocatoria: number): Observable<CoordinationItem[]>;
 
-  listLinkageTypesWithProfessors(
-    idConvocatoria: number,
-    idCoordinacion?: number,
-  ): Observable<LinkageTypeWithProfessorsItem[]>;
+  listLinkageTypesWithProfessors(idConvocatoria: number, idCoordinacion?: number): Observable<LinkageTypeWithProfessorsItem[]>;
 
-  getProfessorLoadSummary(
-    idCargaDocente: number,
-  ): Observable<ProfessorLoadSummary>;
+  getProfessorLoadSummary(idCargaDocente: number): Observable<ProfessorLoadSummary>;
 
   listNextLoadStates(idEstado: number): Observable<ProfessorLoadState[]>;
 
-  changeProfessorLoadState(
-    request: ChangeProfessorLoadStateRequest,
-  ): Observable<void>;
+  changeProfessorLoadState(request: ChangeProfessorLoadStateRequest): Observable<void>;
 
-  changeProfessorLoadStateBulk?(
-    request: BulkChangeProfessorLoadStateRequest,
-  ): Observable<void>;
+  changeProfessorLoadStateBulk?(request: BulkChangeProfessorLoadStateRequest): Observable<void>;
 }
 
-export const VERIFICATION_API = new InjectionToken<VerificationApi>(
-  'VERIFICATION_API',
-);
+export const VERIFICATION_API = new InjectionToken<VerificationApi>('VERIFICATION_API');

@@ -77,179 +77,23 @@
           Cargando docentes...
         </p>
       } @else if (filteredProfessors().length) {
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          @for (professor of filteredProfessors(); track professor.idCargaDocente) {
-            @let selected = isProfessorSelected(professor);
-            @let selectable = isProfessorSelectable(professor);
-            @let hoursInfo = professorHoursInfo(professor);
-            @let category = professorCategory(professor);
-            @let dateRange = professorDateRangeLabel(professor);
-            @let activityBlocks = professorActivityBlocks(professor);
-            @let statusBadge = professorStatusBadge(professor);
-            @let actBadge = activitiesBadge(professor);
-            @let onceMeses = onceMesesBadge(professor);
-
-            <article
-              class="flex flex-col gap-2 rounded-xl border bg-white p-3 transition dark:bg-white/3"
-              [class.border-brand-400]="selected"
-              [class.ring-1]="selected"
-              [class.ring-brand-400/30]="selected"
-              [class.border-gray-200]="!selected"
-              [class.dark:border-white/10]="!selected"
-              [class.hover:border-gray-300]="!selected"
-              [class.dark:hover:border-white/20]="!selected"
-            >
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex min-w-0 flex-1 items-start gap-2">
-                  @if (supportsBulkActions()) {
-                    <div class="pt-0.5">
-                      <app-checkbox
-                        [checked]="selected"
-                        [disabled]="!selectable || isSubmittingBulk()"
-                        (checkedChange)="onToggleProfessorSelection(professor, $event)"
-                      />
-                    </div>
-                  }
-
-                  <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90" [title]="professorDisplayName(professor)">
-                      {{ professorDisplayName(professor) }}
-                    </p>
-                    @if (category) {
-                      <p class="truncate text-xs leading-tight text-gray-500 dark:text-gray-400" [title]="category">
-                        {{ category }}
-                      </p>
-                    }
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
-                  [title]="'Ver resumen de ' + professorDisplayName(professor)"
-                  [attr.aria-label]="
-                    'Ver resumen de ' + professorDisplayName(professor)
-                  "
-                  (click)="openSummaryModal(professor)"
-                >
-                  <app-icon name="eye" size="sm" />
-                </button>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-1.5">
-                @if (statusBadge) {
-                  <span [class]="statusBadge.badgeClass">
-                    <span
-                      [class]="statusBadge.dotClass"
-                      aria-hidden="true"
-                    ></span>
-                    {{ statusBadge.label }}
-                  </span>
-                }
-                <span [class]="actBadge.badgeClass">
-                  <span [class]="actBadge.dotClass" aria-hidden="true"></span>
-                  {{ actBadge.label }}
-                </span>
-                @if (onceMeses) {
-                  <span [class]="onceMeses.badgeClass">
-                    <span
-                      [class]="onceMeses.dotClass"
-                      aria-hidden="true"
-                    ></span>
-                    {{ onceMeses.label }}
-                  </span>
-                }
-                @if (hoursInfo.isOutOfRange) {
-                  <span
-                    class="inline-flex items-center gap-1.5 rounded-full bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-warning-400"
-                  >
-                    <span
-                      class="size-1.5 rounded-full bg-warning-500"
-                      aria-hidden="true"
-                    ></span>
-                    Fuera de rango
-                  </span>
-                }
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <div class="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-white/5">
-                  <p
-                    class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400"
-                  >
-                    Horas asignadas
-                  </p>
-                  <div class="mt-0.5 flex flex-wrap items-baseline gap-1 leading-tight">
-                    <span
-                      class="text-sm font-semibold"
-                      [class.text-warning-700]="hoursInfo.isOutOfRange"
-                      [class.dark:text-warning-400]="hoursInfo.isOutOfRange"
-                      [class.text-gray-900]="!hoursInfo.isOutOfRange"
-                      [class.dark:text-white/90]="!hoursInfo.isOutOfRange"
-                    >
-                      {{ hoursInfo.valueLabel }}
-                    </span>
-                    @if (hoursInfo.rangeLabel) {
-                      <span class="text-[11px] text-gray-400">
-                        / {{ hoursInfo.rangeLabel }}
-                      </span>
-                    }
-                  </div>
-                </div>
-
-                <div class="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-white/5">
-                  <p
-                    class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400"
-                  >
-                    Total contrato
-                  </p>
-                  <p
-                    class="mt-0.5 truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
-                    [title]="professorContractLabel(professor)"
-                  >
-                    {{ professorContractLabel(professor) }}
-                  </p>
-                </div>
-              </div>
-
-              @if (dateRange) {
-                <div
-                  class="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400"
-                >
-                  <app-icon name="calendar" size="xs" />
-                  <span class="truncate">{{ dateRange }}</span>
-                </div>
-              }
-
-              @if (activityBlocks.length) {
-                <div
-                  class="flex flex-wrap gap-1 border-t border-gray-100 pt-1.5 dark:border-white/5"
-                >
-                  @for (block of activityBlocks; track block.key) {
-                    <span
-                      class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-[11px] text-gray-700 dark:bg-white/5 dark:text-gray-300"
-                    >
-                      <span>{{ block.label }}:</span>
-                      <span class="font-semibold">{{ block.hoursLabel }}</span>
-                    </span>
-                  }
-                </div>
-              }
-
-              @if (professor.ultimoComentario) {
-                <div
-                  class="flex items-start gap-1.5 rounded-lg border border-gray-200/80 bg-gray-50/80 px-2.5 py-1.5 text-[11px] text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
-                  [title]="professor.ultimoComentario"
-                >
-                  <span class="mt-0.5 shrink-0 text-gray-400">
-                    <app-icon name="chatBubbleBottomCenterText" size="xs" />
-                  </span>
-                  <p class="line-clamp-2 min-w-0 flex-1">
-                    {{ professor.ultimoComentario }}
-                  </p>
-                </div>
-              }
-            </article>
+        <div
+          class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+        >
+          @for (
+            professor of filteredProfessors();
+            track professor.idCargaDocente
+          ) {
+            <app-verification-professor-card
+              [professor]="professor"
+              [linkageType]="selectedLinkageType()"
+              [selected]="isProfessorSelected(professor)"
+              [selectable]="isProfessorSelectable(professor)"
+              [showCheckbox]="supportsBulkActions()"
+              [disabled]="isSubmittingBulk()"
+              (selectionChange)="onToggleProfessorSelection(professor, $event)"
+              (viewSummary)="openSummaryModal(professor)"
+            />
           }
         </div>
       } @else if (currentProfessors().length) {

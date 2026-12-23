@@ -62,10 +62,7 @@ export class ViceacadVerificationService implements VerificationApi {
   /**
    * Obtiene el total de la carga de una coordinación en una convocatoria.
    */
-  getCoordinationLoadTotal(
-    idCoordinacion: number,
-    idConvocatoria: number,
-  ): Observable<CoordinationLoadTotal> {
+  getCoordinationLoadTotal(idCoordinacion: number, idConvocatoria: number): Observable<CoordinationLoadTotal> {
     return this.webRequestService.get<CoordinationLoadTotal>(
       `${this.endpoint}/total-coordination`,
       { idCoordinacion, idConvocatoria },
@@ -76,14 +73,8 @@ export class ViceacadVerificationService implements VerificationApi {
    * Lista tipos de vinculación de la convocatoria con sus docentes del perfil Viceacadémica,
    * filtrados directamente por coordinación en el backend cuando se indica.
    */
-  listLinkageTypesWithProfessors(
-    idConvocatoria: number,
-    idCoordinacion?: number,
-  ): Observable<LinkageTypeWithProfessorsItem[]> {
-    const params =
-      idCoordinacion != null
-        ? { idConvocatoria, idCoordinacion }
-        : { idConvocatoria };
+  listLinkageTypesWithProfessors(idConvocatoria: number, idCoordinacion?: number): Observable<LinkageTypeWithProfessorsItem[]> {
+    const params = idCoordinacion != null ? { idConvocatoria, idCoordinacion } : { idConvocatoria };
 
     return this.webRequestService
       .get<LinkageTypeWithProfessorsListResponse>(

@@ -90,11 +90,17 @@ export class DeanVerificationService implements VerificationApi {
    */
   listLinkageTypesWithProfessors(
     idConvocatoria: number,
+    idCoordinacion?: number,
   ): Observable<LinkageTypeWithProfessorsItem[]> {
+    const params =
+      idCoordinacion != null
+        ? { idConvocatoria, idCoordinacion }
+        : { idConvocatoria };
+
     return this.webRequestService
       .get<LinkageTypeWithProfessorsListResponse>(
         `${this.endpoint}/list-linkage-types-with-professors`,
-        { idConvocatoria },
+        params,
       )
       .pipe(map((response) => response.tipoVinculaciones ?? []));
   }
