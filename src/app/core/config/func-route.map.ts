@@ -43,6 +43,10 @@ export const FUNC_ROUTE_MAP: Record<string, FuncRouteItem> = {
     path: '/rvd/proyectos',
     icon: 'briefcase',
   },
+  '08': {
+    path: '/rvd/resoluciones',
+    icon: 'award',
+  },
 };
 
 export function resolveFuncCodigoFromUrl(url: string): string | null {

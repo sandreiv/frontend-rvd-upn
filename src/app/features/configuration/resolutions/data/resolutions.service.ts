@@ -1,0 +1,119 @@
+import { inject, Injectable } from "@angular/core";
+import { WebRequestService } from "../../../../core/service/web-request-service";
+import { map, Observable } from "rxjs";
+import { CoordinationApiItem, CoordinationItem, CoordinationPreloadCallApi, normalizeCoordinationItem } from "../../professor-preload/model/coordination.model";
+import { UniversityPeriodItem } from "../../preload-call/model/preload-call.model";
+import { ProfessorLoadSummary } from "../../dean-verification/model/professor-load-summary.model";
+import { ChangeProfessorLoadStateRequest, ProfessorLoadState } from "../../professor-preload/model/professor-load.model";
+import { LinkageTypeWithProfessorsItem, LinkageTypeWithProfessorsListResponse } from "../../professor-preload/model/linkage-type.model";
+import { ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
+
+@Injectable({
+  providedIn: 'root',
+})
+export class ResolutionsService {
+  private readonly webRequestService = inject(WebRequestService);
+  private readonly endpoint = '/configuration/resolutions';
+
+  /**
+   * Lista los periodos universitarios disponibles.
+   */
+  getUniversityPeriod(): Observable<UniversityPeriodItem[]> {
+    return this.webRequestService.get<UniversityPeriodItem[]>(
+      `${this.endpoint}/list-university-period`,
+    );
+  }
+  
+  /**
+   * Obtiene las convocatorias activas del periodo universitario.
+   */
+  getActivePreloadCall(
+    idPeriodoUniversidad: number,
+  ): Observable<CoordinationPreloadCallApi[]> {
+    return this.webRequestService.get<CoordinationPreloadCallApi[]>(
+      `${this.endpoint}/list-active-calls`,
+      { idPeriodoUniversidad },
+    );
+  }
+
+  /**
+   * Lista las coordinaciones padres (facultades)
+   */
+  getFaculties(
+    idPeriodoUniversidad: number,
+    idConvocatoria: number,
+  ): Observable<CoordinationItem[]> {
+    return this.webRequestService
+      .get<CoordinationApiItem[]>(`${this.endpoint}/list-faculties`, {
+        idPeriodoUniversidad,
+        idConvocatoria,
+      })
+      .pipe(map((items) => items.map(normalizeCoordinationItem)));
+  }
+
+  /**
+   * Lista tipos de vinculación de la convocatoria con sus docentes del perfil Admin resoluciones.
+   * El backend filtra por PERFILESTADO y evita el N+1 de tipos más docentes.
+   *
+   * @param idConvocatoria Identificador de la convocatoria.
+   * @param idConvocatoria Identificador de la coordinación padre.
+   * @returns Observable con los tipos y sus docentes. Lista vacía si el perfil no tiene estados.
+   */
+  listLinkageTypesWithProfessors(
+    idConvocatoria: number,
+    idCoordinacion: number,
+  ): Observable<ResolutionLinkageTypeWithProfessorsItem[]> {
+    return this.webRequestService
+      .get<ResolutionLinkageTypesListResponse>(
+        `${this.endpoint}/list-linkage-types-with-professors`,
+        { idConvocatoria, idCoordinacion },
+      )
+      .pipe(map((response) => response.tipoVinculaciones ?? []));
+  }
+
+  /**
+   * Obtiene el resumen de una carga docente visible para el administrador de resoluciones.
+   * Incluye contratación, horas por actividad y centros de costo.
+   *
+   * @param idCargaDocente Identificador de la carga docente.
+   * @returns Observable con el resumen. 404 si no existe y 403 si no es del administrador.
+   */
+  getProfessorLoadSummary(idCargaDocente: number): Observable<ProfessorLoadSummary> {
+    return this.webRequestService.get<ProfessorLoadSummary>(
+      `${this.endpoint}/professor-load-summary`,
+      { idCargaDocente },
+    );
+  }
+
+  /**
+   * Lista los estados siguientes del estado actual de la carga.
+   * El backend usa el perfil Admin resoluciones y la persona autenticada.
+   * Si no hay transiciones, o la persona no tiene ese perfil, la lista llega vacía.
+   *
+   * @param idEstado Identificador del estado actual de la carga.
+   * @returns Observable con los estados siguientes.
+   */
+  listNextLoadStates(idEstado: number): Observable<ProfessorLoadState[]> {
+    return this.webRequestService.get<ProfessorLoadState[]>(
+      `${this.endpoint}/next-states`,
+      { idEstado },
+    );
+  }
+
+  /**
+   * Cambia el estado de una carga docente visible para el administrador de resoluciones.
+   * El estado enviado debe ser el que la pantalla está viendo.
+   * comentario es opcional y se guarda en el historial.
+   *
+   * @param request Carga, estado actual y destino elegido.
+   * @returns Observable sin contenido cuando el cambio finaliza.
+   */
+  changeProfessorLoadState(
+    request: ChangeProfessorLoadStateRequest,
+  ): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/change-professor-load-state`,
+      request,
+    );
+  }
+}
