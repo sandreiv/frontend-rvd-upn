@@ -463,13 +463,7 @@ export class Subject {
       : { minimo: null, maximo: null },
   );
 
-  readonly canEditHours = computed<boolean>(() => {
-    const subject = this.selectedSubject();
-    return (
-      subject != null &&
-      (this.isEducationalPractice() || subject.esCompartida === true)
-    );
-  });
+  readonly canEditHours = computed<boolean>(() => !this.readOnly());
 
   readonly hoursMinAttr = computed<number | undefined>(() => {
     if (!this.canEditHours()) {
