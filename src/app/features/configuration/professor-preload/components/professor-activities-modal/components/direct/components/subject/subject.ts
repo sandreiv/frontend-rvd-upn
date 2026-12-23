@@ -140,7 +140,9 @@ export class Subject {
     idClaseSemanal: new FormControl<string[]>([], { nonNullable: true }),
     creditos: new FormControl<number | null>({ value: null, disabled: true }),
     cupoMaximo: new FormControl<number | null>({ value: null, disabled: true }),
-    horasTotales: new FormControl<number | null>({ value: null, disabled: true }),
+    horasTotales: new FormControl<number | null>(null, {
+      validators: [Validators.required, Validators.min(0.01)],
+    }),
     horasExtras: new FormControl(false, { nonNullable: true }),
   });
 
@@ -834,7 +836,6 @@ export class Subject {
     });
     this.form.controls.creditos.disable({ emitEvent: false });
     this.form.controls.cupoMaximo.disable({ emitEvent: false });
-    this.form.controls.horasTotales.disable({ emitEvent: false });
     this.selectedProgramId.set(null);
     this.selectedPensumId.set(null);
     this.selectedSubjectCode.set(null);
@@ -869,7 +870,7 @@ export class Subject {
     const value = this.form.getRawValue();
     const idPrograma = this.toId(value.idPrograma);
     const idGrupo = this.toId(value.idGrupo);
-    const horas = value.horasTotales;
+    const horas = Number(value.horasTotales);
 
     if (
       idCargaDocente == null ||
@@ -878,7 +879,8 @@ export class Subject {
       subject == null ||
       idPrograma == null ||
       idGrupo == null ||
-      horas == null
+      !Number.isFinite(horas) ||
+      horas <= 0
     ) {
       return null;
     }

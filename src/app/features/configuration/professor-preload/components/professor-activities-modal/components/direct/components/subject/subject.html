@@ -102,7 +102,12 @@
         </div>
         <div>
           <app-label>Horas</app-label>
-          <app-input-field type="number" formControlName="horasTotales" [disabled]="true" />
+          <app-input-field
+            type="number"
+            formControlName="horasTotales"
+            min="0"
+            [step]="0.5"
+          />
         </div>
       </div>
 
