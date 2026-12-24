@@ -21,7 +21,7 @@
         <div class="inline-flex w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-900 sm:w-auto">
           <button
             type="button"
-            (click)="resolutionFilter.set('CON_RESOLUCION')"
+            (click)="onResolutionFilterChange('CON_RESOLUCION')"
             [class]="
               resolutionFilter() === 'CON_RESOLUCION'
                 ? 'flex-1 rounded-md bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 shadow-theme-xs dark:bg-brand-500/15 dark:text-brand-400 sm:flex-none'
@@ -33,7 +33,7 @@
 
           <button
             type="button"
-            (click)="resolutionFilter.set('SIN_RESOLUCION')"
+            (click)="onResolutionFilterChange('SIN_RESOLUCION')"
             [class]="
               resolutionFilter() === 'SIN_RESOLUCION'
                 ? 'flex-1 rounded-md bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 shadow-theme-xs dark:bg-brand-500/15 dark:text-brand-400 sm:flex-none'
@@ -42,6 +42,33 @@
           >
             Sin resolución
           </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          @if (currentProfessors().length) {
+            <label
+              class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 select-none dark:text-gray-200"
+            >
+              <app-checkbox
+                [checked]="areAllVisibleSelectableSelected()"
+                [disabled]="!selectableVisibleProfessors().length || isSubmittingBulk()"
+                (checkedChange)="onToggleSelectAllVisible($event)"
+              />
+
+              <span>
+                Seleccionar todos ({{ selectableVisibleProfessors().length }})
+              </span>
+            </label>
+          }
+
+          @if (selectedCount() > 0) {
+            <span
+              class="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
+            >
+              {{ selectedCount() }}
+              {{ selectedCount() === 1 ? 'seleccionado' : 'seleccionados' }}
+            </span>
+          }
         </div>
 
         <div class="relative w-full sm:w-72 lg:w-80">
@@ -70,14 +97,31 @@
       } @else if (filteredProfessors().length) {
         <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           @for (professor of filteredProfessors(); track professor.idCargaDocente) {
-            <article class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 transition hover:border-brand-300 hover:shadow-theme-xs dark:border-white/10 dark:bg-white/3 dark:hover:border-brand-500/30">
-              <div class="flex min-w-0 items-center justify-between gap-2">
-                <p
-                  class="min-w-0 truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
-                  [title]="professorDisplayName(professor)"
-                >
-                  {{ professorDisplayName(professor) }}
-                </p>
+            <article
+              class="flex flex-col gap-3 rounded-xl border bg-white p-3 transition dark:bg-white/3"
+              [class.border-brand-400]="isProfessorSelected(professor)"
+              [class.ring-1]="isProfessorSelected(professor)"
+              [class.ring-brand-400/30]="isProfessorSelected(professor)"
+              [class.border-gray-200]="!isProfessorSelected(professor)"
+              [class.dark:border-white/10]="!isProfessorSelected(professor)"
+            >
+              <div class="flex min-w-0 items-start justify-between gap-2">
+                <div class="flex min-w-0 flex-1 items-start gap-2">
+                  <div class="pt-0.5">
+                    <app-checkbox
+                      [checked]="isProfessorSelected(professor)"
+                      [disabled]="isSubmittingBulk() || professor.idCargaDocente == null"
+                      (checkedChange)="onToggleProfessorSelection(professor, $event)"
+                    />
+                  </div>
+
+                  <p
+                    class="min-w-0 truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
+                    [title]="professorDisplayName(professor)"
+                  >
+                    {{ professorDisplayName(professor) }}
+                  </p>
+                </div>
 
                 <div class="relative shrink-0">
                   <button
@@ -191,6 +235,40 @@
       }
     </div>
   }
+
+  @if (selectedCount() > 0) {
+  <div class="mt-5 flex flex-wrap items-center justify-end gap-3">
+    @if (!canAssignResolution() && !canGenerateResolution()) {
+      <span class="mr-auto text-xs text-warning-700 dark:text-warning-400">
+        La selección no cumple las condiciones para realizar una operación.
+      </span>
+    }
+
+    @if (canAssignResolution()) {
+      <app-button
+        type="button"
+        [disabled]="!canAssignResolution() || isSubmittingBulk()"
+        (btnClick)="assignResolutions()"
+      >
+        Asignar resolución
+      </app-button>
+    }
+
+    @for (state of nextStates(); track state.id) {
+      <app-button
+        type="button"
+        [disabled]="!canGenerateResolution() || isSubmittingBulk()"
+        (btnClick)="changeResolutionState(state)"
+      >
+        {{
+          isSubmittingBulk()
+            ? 'Procesando...'
+            : (state.nombre || 'Generar resolución')
+        }}
+      </app-button>
+    }
+  </div>
+}
 </section>
 
 <app-resolutions-professor-summary-modal
