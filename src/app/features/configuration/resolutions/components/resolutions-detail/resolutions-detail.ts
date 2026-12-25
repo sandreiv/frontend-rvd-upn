@@ -16,7 +16,7 @@ import { ResolutionsLinkageType } from '../resolutions-linkage-type/resolutions-
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResolutionsDetail {
-  coordination = input.required<CoordinationItem>();
+  coordinations = input.required<CoordinationItem[]>();
 
   back = output<void>();
 }

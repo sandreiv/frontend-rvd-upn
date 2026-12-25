@@ -28,7 +28,7 @@ export class Resolutions implements OnInit {
   readonly appliedFilterPreloadCallId = signal<string | null>(null);
 
   readonly selectedCoordinationIds = signal<string[]>([]);
-  readonly selectedCoordination = signal<CoordinationItem | null>(null);
+  readonly selectedCoordinations = signal<CoordinationItem[]>([]);
   readonly showResolutionDetail = signal(false);
 
   readonly activePreloadCallsResource = rxResource({
@@ -164,8 +164,8 @@ export class Resolutions implements OnInit {
     this.coordinationsResource.reload();
   }
 
-  onStartResolution(coordination: CoordinationItem): void {
-    this.selectedCoordination.set(coordination);
+  onStartResolution(coordinations: CoordinationItem[]): void {
+    this.selectedCoordinations.set(coordinations);
     this.showResolutionDetail.set(true);
   }
 
@@ -175,7 +175,7 @@ export class Resolutions implements OnInit {
 
   private closeResolutionDetail(): void {
     this.showResolutionDetail.set(false);
-    this.selectedCoordination.set(null);
+    this.selectedCoordinations.set([]);
   }
 
   private resolveSelectedPeriodId(): number | null {

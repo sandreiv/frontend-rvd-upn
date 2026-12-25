@@ -43,7 +43,7 @@ export class ResolutionsCoordinationTable {
   showActionButton = input(true);
 
   @Output() refreshCoordination = new EventEmitter<void>();
-  @Output() startResolution = new EventEmitter<CoordinationItem>();
+  @Output() startResolution = new EventEmitter<CoordinationItem[]>();
 
   readonly rowIdentity = (row: CoordinationItem): string =>
     String(row.id);
@@ -96,26 +96,24 @@ export class ResolutionsCoordinationTable {
   onSelectedCoordinationIdsChange(
     keys: Array<string | number>,
   ): void {
-    const nextKeys = keys.length
-      ? [String(keys[keys.length - 1])]
-      : [];
-
-    this.selectedCoordinationIds.set(nextKeys);
+    this.selectedCoordinationIds.set(
+      keys.map(String),
+    );
   }
 
   onStartResolution(): void {
-    const selectedId = this.selectedCoordinationIds()[0];
+    const selectedIds = this.selectedCoordinationIds();
 
-    if (!selectedId) {
+    if (!selectedIds.length) {
       return;
     }
 
-    const coordination = this.coordinations().find(
-      (item) => String(item.id) === selectedId,
+    const selectedCoordinations = this.coordinations().filter(
+      (item) => selectedIds.includes(String(item.id)),
     );
 
-    if (coordination) {
-      this.startResolution.emit(coordination);
+    if (selectedCoordinations.length) {
+      this.startResolution.emit(selectedCoordinations);
     }
   }
 }

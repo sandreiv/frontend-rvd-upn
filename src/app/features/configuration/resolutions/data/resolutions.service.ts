@@ -60,12 +60,12 @@ export class ResolutionsService {
    */
   listLinkageTypesWithProfessors(
     idConvocatoria: number,
-    idCoordinacion: number,
+    idsCoordinacion: number[],
   ): Observable<ResolutionLinkageTypeWithProfessorsItem[]> {
     return this.webRequestService
       .get<ResolutionLinkageTypesListResponse>(
         `${this.endpoint}/list-linkage-types-with-professors`,
-        { idConvocatoria, idCoordinacion },
+        { idConvocatoria, idsCoordinacion },
       )
       .pipe(map((response) => response.tipoVinculaciones ?? []));
   }

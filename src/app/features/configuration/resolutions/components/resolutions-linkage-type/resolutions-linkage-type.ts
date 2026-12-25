@@ -122,7 +122,10 @@ export class ResolutionsLinkageType {
   private readonly resolutionsService = inject(ResolutionsService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly coordination = input.required<CoordinationItem>();
+  readonly coordinations = input.required<CoordinationItem[]>();
+  readonly coordinationIds = computed(() =>
+    this.coordinations().map((item) => item.id),
+  );
 
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
 
@@ -155,24 +158,28 @@ export class ResolutionsLinkageType {
 
   readonly linkageBundleResource = rxResource({
     params: () => {
-      const coordination = this.coordination();
+      const coordinations = this.coordinations();
+      const idsCoordinacion = this.coordinationIds();
+      const idConvocatoria = coordinations[0]?.idConvocatoria;
+    
 
       if (
-        coordination.idConvocatoria == null ||
-        coordination.id == null
+        idConvocatoria == null ||
+        !idsCoordinacion.length ||
+        idsCoordinacion.some((id) => id == null)
       ) {
         return undefined;
       }
 
       return {
-        idConvocatoria: coordination.idConvocatoria,
-        idCoordinacion: coordination.id,
+        idConvocatoria,
+        idsCoordinacion
       };
     },
     stream: ({ params }) =>
       this.resolutionsService.listLinkageTypesWithProfessors(
         params.idConvocatoria,
-        params.idCoordinacion,
+        params.idsCoordinacion,
       ),
     defaultValue: [] as ResolutionLinkageTypeWithProfessorsItem[],
   });
@@ -220,6 +227,16 @@ export class ResolutionsLinkageType {
     }
 
     return this.professorsByLinkageType()[Number(selectedId)] ?? [];
+  });
+
+  readonly summaryCoordinationName = computed(() => {
+    const professor = this.summaryProfessor();
+
+    if (professor?.idCoordinacion == null) {
+      return '';
+    }
+
+    return professor.nombreCoordinacion || '';
   });
 
   readonly summaryLinkageTypeLabel = computed(() => {
@@ -424,6 +441,7 @@ export class ResolutionsLinkageType {
   onLinkageTypeChange(linkageTypeId: TabBarId | null): void {
     this.selectedLinkageTypeId.set(linkageTypeId);
     this.professorSearchTerm.set('');
+    this.clearSelection();
     this.closeProfessorMenu();
   }
 

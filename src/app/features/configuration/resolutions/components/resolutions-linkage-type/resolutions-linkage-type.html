@@ -276,9 +276,9 @@
   [idCargaDocente]="summaryProfessor()?.idCargaDocente ?? null"
   [professorName]="summaryProfessor() ? professorDisplayName(summaryProfessor()!) : ''"
   [linkageLabel]="summaryLinkageTypeLabel()"
-  [coordinationLabel]="coordination().descripcion || coordination().nombre"
-  [convocatoriaLabel]="coordination().convocatoriaNombre"
-  [periodLabel]="coordination().periodoUniversidad"
+  [coordinationLabel]="summaryCoordinationName()"
+  [convocatoriaLabel]="coordinations()[0].convocatoriaNombre"
+  [periodLabel]="coordinations()[0].periodoUniversidad"
   (close)="closeSummaryModal()"
 />
 

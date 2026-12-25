@@ -70,9 +70,9 @@
           (refreshCoordination)="onRefreshCoordinations()"
         />
       </app-section-frame>
-    } @else if (selectedCoordination(); as coordination) {
+    } @else if (selectedCoordinations().length) {
       <app-resolutions-detail
-        [coordination]="coordination"
+        [coordinations]="selectedCoordinations()"
         (back)="onBackToCoordinationList()"
       />
     }
