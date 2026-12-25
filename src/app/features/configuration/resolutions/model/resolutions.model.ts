@@ -3,6 +3,8 @@ import { ProfessorLoadItem } from "../../professor-preload/model/professor-load.
 
 
 export interface ResolutionProfessorLoadItem extends ProfessorLoadItem {
+  idDocumentoContrato: number | null;
+  idDocumentoVinculacion: number | null;
   numeroResolucion: string | null;
 }
 

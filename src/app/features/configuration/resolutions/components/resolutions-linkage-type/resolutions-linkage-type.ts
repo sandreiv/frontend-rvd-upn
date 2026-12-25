@@ -52,7 +52,7 @@ import { Button } from '../../../../../shared/ui/button/button';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
-type ResolutionFilter = 'CON_RESOLUCION' | 'SIN_RESOLUCION';
+type ResolutionFilter = 'SIN_RESOLUCION' | 'CON_RESOLUCION' | 'DOCUMENTO_GENERADO';
 
 interface StatusBadge {
   label: string;
@@ -199,6 +199,26 @@ export class ResolutionsLinkageType {
     defaultValue: [] as ProfessorLoadState[],
   });
 
+  readonly menuNextStatesResource = rxResource({
+    params: () => {
+      const professor = this.menuProfessor();
+
+      if (
+        !professor?.numeroResolucion?.trim() ||
+        professor.idDocumentoVinculacion == null
+      ) {
+        return undefined;
+      }
+
+      const idEstado = this.professorCurrentStateId(professor);
+
+      return idEstado == null ? undefined : { idEstado };
+    },
+    stream: ({ params }) =>
+      this.resolutionsService.listNextLoadStates(params.idEstado),
+    defaultValue: [] as ProfessorLoadState[],
+  });
+
   readonly linkageTypes = computed(() =>
     this.linkageBundleResource.value(),
   );
@@ -217,6 +237,12 @@ export class ResolutionsLinkageType {
     this.nextStatesResource.isLoading()
       ? []
       : this.nextStatesResource.value(),
+  );
+
+  readonly menuNextStates = computed(() =>
+    this.menuNextStatesResource.isLoading()
+      ? []
+      : this.menuNextStatesResource.value(),
   );
 
   readonly currentProfessors = computed(() => {
@@ -302,11 +328,14 @@ export class ResolutionsLinkageType {
 
     return professors.filter((professor) => {
       const hasResolution = !!professor.numeroResolucion?.trim();
+      const hasLinkageDocument = professor.idDocumentoVinculacion != null;
 
-      const matchesResolution =
-        filter === 'CON_RESOLUCION'
-          ? hasResolution
-          : !hasResolution;
+      const matchesFilter =
+        filter === 'SIN_RESOLUCION'
+          ? !hasResolution
+          : filter === 'CON_RESOLUCION'
+            ? hasResolution && !hasLinkageDocument
+            : hasResolution && hasLinkageDocument;
 
       const matchesSearch =
         !searchTerm ||
@@ -317,7 +346,7 @@ export class ResolutionsLinkageType {
           String(value ?? '').toLowerCase().includes(searchTerm),
         );
 
-      return matchesResolution && matchesSearch;
+      return matchesFilter && matchesSearch;
     });
   });
 
@@ -359,6 +388,10 @@ export class ResolutionsLinkageType {
     );
   });
 
+  readonly canUseBulkSelection = computed(
+    () => this.resolutionFilter() !== 'DOCUMENTO_GENERADO',
+  );
+
   readonly canAssignResolution = computed(() => {
     const selected = this.selectedProfessors();
 
@@ -376,7 +409,7 @@ export class ResolutionsLinkageType {
     return (
       selected.length > 0 &&
       selected.every(
-        (professor) => !!professor.numeroResolucion?.trim(),
+        (professor) => !!professor.numeroResolucion?.trim() && professor.idDocumentoVinculacion == null,
       )
     );
   });
@@ -399,6 +432,21 @@ export class ResolutionsLinkageType {
     const uniqueIds = new Set(stateIds);
 
     return uniqueIds.size === 1 ? stateIds[0] : null;
+  });
+
+  readonly menuProfessor = computed(() => {
+    const menuKey = this.openMenuKey();
+
+    if (!menuKey) {
+      return null;
+    }
+
+    return (
+      Object.values(this.professorsByLinkageType())
+        .flat()
+        .find((professor) => this.professorMenuKey(professor) === menuKey) ??
+      null
+    );
   });
 
   readonly deleteModalTitle = computed(() => '¿Eliminar resolución?');
@@ -430,8 +478,12 @@ export class ResolutionsLinkageType {
     });
   }
 
-  async changeResolutionState(destino: ProfessorLoadState): Promise<void> {
+  async changeResolutionState(): Promise<void> {
     
+  }
+
+  changeProfessorResolutionState(): void {
+
   }
 
   assignResolutions(): void {
@@ -485,7 +537,7 @@ export class ResolutionsLinkageType {
         break;
 
       case 'eliminar-resolucion':
-        if (!professor.numeroResolucion?.trim()) {
+        if (!professor.numeroResolucion?.trim() || professor.idDocumentoVinculacion != null) {
           return;
         }
 
@@ -543,7 +595,7 @@ export class ResolutionsLinkageType {
   onToggleProfessorSelection(professor: ResolutionProfessorLoadItem, checked: boolean): void {
     const id = professor.idCargaDocente;
 
-    if (id == null || this.isSubmittingBulk()) {
+    if (id == null || !this.canUseBulkSelection() || this.isSubmittingBulk()) {
       return;
     }
 
@@ -565,7 +617,7 @@ export class ResolutionsLinkageType {
   }
 
   onToggleSelectAllVisible(checked: boolean): void {
-    if (this.isSubmittingBulk()) {
+    if (this.isSubmittingBulk() || !this.canUseBulkSelection()) {
       return;
     }
 

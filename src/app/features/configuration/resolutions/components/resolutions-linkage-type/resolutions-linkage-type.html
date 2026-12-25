@@ -18,7 +18,19 @@
   @if (hasAnyLinkageType()) {
     <div class="mt-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="inline-flex w-full rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-900 sm:w-auto">
+        <div class="inline-flex w-full flex-wrap rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-900 sm:w-auto">
+          <button
+            type="button"
+            (click)="onResolutionFilterChange('SIN_RESOLUCION')"
+            [class]="
+              resolutionFilter() === 'SIN_RESOLUCION'
+                ? 'flex-1 rounded-md bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 shadow-theme-xs dark:bg-brand-500/15 dark:text-brand-400 sm:flex-none'
+                : 'flex-1 rounded-md px-3 py-2 text-xs font-medium text-gray-500 transition hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 sm:flex-none'
+            "
+          >
+            Sin resolución
+          </button>
+          
           <button
             type="button"
             (click)="onResolutionFilterChange('CON_RESOLUCION')"
@@ -33,25 +45,25 @@
 
           <button
             type="button"
-            (click)="onResolutionFilterChange('SIN_RESOLUCION')"
+            (click)="onResolutionFilterChange('DOCUMENTO_GENERADO')"
             [class]="
-              resolutionFilter() === 'SIN_RESOLUCION'
+              resolutionFilter() === 'DOCUMENTO_GENERADO'
                 ? 'flex-1 rounded-md bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 shadow-theme-xs dark:bg-brand-500/15 dark:text-brand-400 sm:flex-none'
                 : 'flex-1 rounded-md px-3 py-2 text-xs font-medium text-gray-500 transition hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 sm:flex-none'
             "
           >
-            Sin resolución
+            Documento generado
           </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-          @if (currentProfessors().length) {
+          @if (currentProfessors().length && canUseBulkSelection()) {
             <label
               class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 select-none dark:text-gray-200"
             >
               <app-checkbox
                 [checked]="areAllVisibleSelectableSelected()"
-                [disabled]="!selectableVisibleProfessors().length || isSubmittingBulk()"
+                [disabled]="!canUseBulkSelection() || !selectableVisibleProfessors().length || isSubmittingBulk()"
                 (checkedChange)="onToggleSelectAllVisible($event)"
               />
 
@@ -110,7 +122,7 @@
                   <div class="pt-0.5">
                     <app-checkbox
                       [checked]="isProfessorSelected(professor)"
-                      [disabled]="isSubmittingBulk() || professor.idCargaDocente == null"
+                      [disabled]="!canUseBulkSelection() || isSubmittingBulk() || professor.idCargaDocente == null"
                       (checkedChange)="onToggleProfessorSelection(professor, $event)"
                     />
                   </div>
@@ -144,7 +156,11 @@
                     (close)="closeProfessorMenu()"
                   >
                     @for (action of professorMenuActions; track action.id) {
-                      @if (action.id === 'resumen' || professor.numeroResolucion?.trim()) {
+                      @if (action.id === 'resumen' || (
+                            action.id === 'eliminar-resolucion' &&
+                            professor.numeroResolucion?.trim() &&
+                            professor.idDocumentoVinculacion == null
+                          )) {
                         <app-item (itemClick)="onProfessorMenuAction(action.id, professor)">
                           <span
                             class="inline-flex items-center gap-2"
@@ -152,6 +168,20 @@
                           >
                             <app-icon [name]="action.icon" size="xs" />
                             {{ action.label }}
+                          </span>
+                        </app-item>
+                      }
+                    }
+
+                    @if (professor.numeroResolucion?.trim() && professor.idDocumentoVinculacion != null) {
+                      @for (state of menuNextStates(); track state.id) {
+                        <app-item (itemClick)="changeProfessorResolutionState()">
+                          <span
+                            class="inline-flex items-center gap-2"
+                            [class]="'text-error-600 dark:text-error-400'"
+                          >
+                            <app-icon name="arrowUturnLeft" size="xs" />
+                            Volver a "{{ state.nombre }}"
                           </span>
                         </app-item>
                       }
@@ -258,7 +288,7 @@
       <app-button
         type="button"
         [disabled]="!canGenerateResolution() || isSubmittingBulk()"
-        (btnClick)="changeResolutionState(state)"
+        (btnClick)="changeResolutionState()"
       >
         {{
           isSubmittingBulk()
