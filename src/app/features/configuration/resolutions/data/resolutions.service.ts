@@ -5,7 +5,7 @@ import { CoordinationApiItem, CoordinationItem, CoordinationPreloadCallApi, norm
 import { UniversityPeriodItem } from "../../preload-call/model/preload-call.model";
 import { ProfessorLoadSummary } from "../../dean-verification/model/professor-load-summary.model";
 import { ChangeProfessorLoadStateRequest, ProfessorLoadState } from "../../professor-preload/model/professor-load.model";
-import { ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
+import { AssignResolutionPayload, ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
 
 @Injectable({
   providedIn: 'root',
@@ -81,6 +81,19 @@ export class ResolutionsService {
     return this.webRequestService.get<ProfessorLoadSummary>(
       `${this.endpoint}/professor-load-summary`,
       { idCargaDocente },
+    );
+  }
+
+  /**
+   * Asigna números de resolución con fechas comunes a los docentes seleccionados
+   * 
+   * @param payload Información de la resolución y los docentes asociados.
+   * @returns Observable sin contenido cuando la actualización finaliza correctamente.
+   */
+  assignResolutionsNumbers(payload: AssignResolutionPayload): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/assign-resolutions-number`,
+      payload
     );
   }
 

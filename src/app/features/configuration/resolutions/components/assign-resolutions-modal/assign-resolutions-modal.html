@@ -1,0 +1,173 @@
+
+<app-modal
+  [isOpen]="isOpen()"
+  className="mx-4 w-full max-w-6xl p-0"
+  (close)="onClose()"
+>
+  <form
+    [formGroup]="form"
+    class="flex max-h-[85vh] flex-col"
+    (ngSubmit)="onSubmit()"
+  >
+    <header class="shrink-0 px-6 pb-5 pt-6 sm:px-8 sm:pt-8">
+      <div class="flex items-start gap-3 pr-10">
+        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+          <app-icon name="award" size="sm" />
+        </span>
+
+        <div>
+          <h3 class="text-xl font-semibold text-gray-800 dark:text-white">
+            Asignar resolución
+          </h3>
+
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Configura las fechas y el número de resolución para los docentes
+            seleccionados.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto border-t border-gray-200 px-6 py-5 sm:px-8 dark:border-white/10">
+      <section class="rounded-xl border border-gray-200 p-4 dark:border-white/10">
+        <h4 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">
+          Información de la resolución
+        </h4>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <app-date-picker
+            id="fechaExpedicion"
+            label="Fecha de expedición"
+            placeholder="Seleccionar fecha de expedición"
+            formControlName="fechaExpedicion"
+          />
+
+          <app-date-range-picker
+            [formGroup]="form"
+            startControlName="fechaInicio"
+            endControlName="fechaFin"
+            [showLabels]="true"
+            startLabel="Fecha de inicio"
+            endLabel="Fecha de finalización"
+          />
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <app-label>Número de resolución</app-label>
+            <app-input-field
+              label="Número de resolución"
+              placeholder="Ej. 125"
+              formControlName="numeroGeneral"
+            />
+
+            @if (applyToAll() && form.controls.numeroGeneral.touched && form.controls.numeroGeneral.invalid) {
+              <p class="mt-1 text-xs text-error-600 dark:text-error-400">
+                El número de resolución es obligatorio.
+              </p>
+            }
+          </div>
+
+          <div class="flex items-center pt-6">
+            <app-checkbox
+              label="Aplicar a todos"
+              [checked]="applyToAll()"
+              (checkedChange)="onApplyToAllChange($event)"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+              Docentes seleccionados
+            </h4>
+
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              Verifica la información y el número de resolución de cada docente.
+            </p>
+          </div>
+
+          <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-400">
+            {{ professors().length }} docentes
+          </span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10">
+          <table class="w-full min-w-[850px] text-left text-sm">
+            <thead class="bg-gray-50 text-xs font-semibold uppercase text-gray-500 dark:bg-white/5 dark:text-gray-400">
+              <tr>
+                <th class="px-4 py-3">Docente</th>
+                <th class="px-4 py-3">Documento</th>
+                <th class="px-4 py-3">Dedicación docente</th>
+                <th class="px-4 py-3">Clasificación docente</th>
+                <th class="w-56 px-4 py-3">Número de resolución</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+              @for (row of professorRows(); track row.professor.idCargaDocente; let i = $index) {
+                <tr class="hover:bg-gray-50 dark:hover:bg-white/2">
+                  <td class="px-4 py-3 font-medium text-gray-900 dark:text-white/90">
+                    {{ professorDisplayName(row.professor) || 'NN' }}
+                  </td>
+
+                  <td class="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    {{ row.professor.documentoIdentidad || '-' }}
+                  </td>
+
+                  <td class="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    {{ row.dedicacion }}
+                  </td>
+
+                  <td class="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    {{ row.clasificacion }}
+                  </td>
+
+                  <td class="px-4 py-3">
+                    <app-input-field
+                      placeholder="Número de resolución"
+                      [formControl]="individualNumbers.at(i)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (applyToAll()) {
+          <p class="flex items-center text-xs text-amber-500 dark:text-amber-400">
+            <app-icon name="exclamationSolid" size="xs" />
+            Los números individuales están bloqueados porque se utilizará
+            el número general.
+          </p>
+        } @else {
+          <p class="flex items-center text-xs text-amber-500 dark:text-amber-400">
+            <app-icon name="exclamationSolid" size="xs" />
+            Debes ingresar un número de resolución para cada docente.
+          </p>
+        }
+      </section>
+    </div>
+
+    <footer class="flex shrink-0 justify-end gap-3 border-t border-gray-200 px-6 py-5 sm:px-8 dark:border-white/10">
+      <app-button
+        type="button"
+        variant="outline"
+        (btnClick)="onClose()"
+      >
+        Cancelar
+      </app-button>
+
+      <app-button
+        type="submit"
+        [disabled]="!isValid || isSubmitting()"
+      >
+        Aceptar
+      </app-button>
+    </footer>
+  </form>
+</app-modal>

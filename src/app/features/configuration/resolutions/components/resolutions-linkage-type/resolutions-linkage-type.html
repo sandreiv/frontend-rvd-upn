@@ -175,7 +175,7 @@
 
                     @if (professor.numeroResolucion?.trim() && professor.idDocumentoVinculacion != null) {
                       @for (state of menuNextStates(); track state.id) {
-                        <app-item (itemClick)="changeProfessorResolutionState()">
+                        <app-item (itemClick)="confirmDeleteNorm()">
                           <span
                             class="inline-flex items-center gap-2"
                             [class]="'text-error-600 dark:text-error-400'"
@@ -288,7 +288,7 @@
       <app-button
         type="button"
         [disabled]="!canGenerateResolution() || isSubmittingBulk()"
-        (btnClick)="changeResolutionState()"
+        (btnClick)="generateResolutionDocument()"
       >
         {{
           isSubmittingBulk()
@@ -319,6 +319,14 @@
   buttonText="Sí, eliminar"
   [showCancelButton]="true"
   cancelButtonText="No, cancelar"
-  (confirm)="confirmDelete()"
+  (confirm)="confirmDeleteResolution()"
   (close)="closeDeleteModal()"
+/>
+
+<app-assign-resolutions-modal
+  [isOpen]="isAssignResolutionModalOpen()"
+  [professors]="selectedProfessors()"
+  [linkageTypes]="linkageTypes()"
+  (accept)="onAssignResolutions($event)"
+  (close)="isAssignResolutionModalOpen.set(false)"
 />

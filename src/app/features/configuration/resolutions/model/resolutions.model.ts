@@ -15,3 +15,13 @@ export interface ResolutionLinkageTypeWithProfessorsItem extends LinkageTypeItem
 export interface ResolutionLinkageTypesListResponse {
   tipoVinculaciones: ResolutionLinkageTypeWithProfessorsItem[];
 }
+
+export interface AssignResolutionPayload {
+  fechaExpedicion: string;
+  fechaInicio: string;
+  fechaFin: string;
+  docentes: {
+    idCargaDocente: number;
+    numeroResolucion: string;
+  }[];
+}

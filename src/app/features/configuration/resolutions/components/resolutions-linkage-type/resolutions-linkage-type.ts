@@ -25,6 +25,7 @@ import { forNext } from '../../../../../core/utils/for-next.function';
 import { CoordinationItem } from '../../../professor-preload/model/coordination.model';
 
 import {
+  AssignResolutionPayload,
   ResolutionLinkageTypeWithProfessorsItem,
   ResolutionProfessorLoadItem,
 } from '../../model/resolutions.model';
@@ -49,6 +50,7 @@ import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { finalize } from 'rxjs';
 import { Checkbox } from '../../../../../shared/components/form/input/checkbox';
 import { Button } from '../../../../../shared/ui/button/button';
+import { AssignResolutionsModal } from '../assign-resolutions-modal/assign-resolutions-modal';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
@@ -114,7 +116,7 @@ const ON_REGISTER_STATE = '0';
 
 @Component({
   selector: 'app-resolutions-linkage-type',
-  imports: [TabBar, Icon, ResolutionsProfessorSummaryModal, NewModal, Dropdown, Item, Checkbox, Button],
+  imports: [TabBar, Icon, ResolutionsProfessorSummaryModal, NewModal, Dropdown, Item, Checkbox, Button, AssignResolutionsModal],
   templateUrl: './resolutions-linkage-type.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -135,6 +137,7 @@ export class ResolutionsLinkageType {
   readonly showDeleteModal = signal(false);
   readonly professorToDelete = signal<ResolutionProfessorLoadItem | null>(null);
   readonly isRemovingResolution = signal(false);
+  readonly isAssignResolutionModalOpen = signal(false);
 
   readonly professorSearchTerm = signal('');
   readonly resolutionFilter = signal<ResolutionFilter>('SIN_RESOLUCION');
@@ -478,16 +481,67 @@ export class ResolutionsLinkageType {
     });
   }
 
-  async changeResolutionState(): Promise<void> {
-    
-  }
-
-  changeProfessorResolutionState(): void {
-
-  }
-
   assignResolutions(): void {
+    if (!this.canAssignResolution()) {
+      return;
+    }
+
+    this.isAssignResolutionModalOpen.set(true);
+  }
+
+  onAssignResolutions(payload: AssignResolutionPayload): void {
+    if (this.isSubmittingBulk()) {
+      return;
+    }
+
+    this.isSubmittingBulk.set(true);
+
+    this.resolutionsService
+      .assignResolutionsNumbers(payload)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSubmittingBulk.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.isAssignResolutionModalOpen.set(false);
+          this.clearSelection();
+          this.linkageBundleResource.reload();
+        },
+      });
+  }
+
+  confirmDeleteResolution(): void {
+    const professor = this.professorToDelete();
+
+    if (!professor?.idCargaDocente || this.isRemovingResolution()) {
+      return;
+    }
+
+    this.isRemovingResolution.set(true);
+
+    this.resolutionsService
+      .removeResolutionNumber(professor.idCargaDocente)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isRemovingResolution.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.closeDeleteModal();
+          this.clearSelection();
+          this.linkageBundleResource.reload();
+        },
+      });
+  }
+
+  generateResolutionDocument(): void {
     
+  }
+
+  // Eliminar documento generado y norma
+  confirmDeleteNorm(): void {
+
   }
 
   onLinkageTypeChange(linkageTypeId: TabBarId | null): void {
@@ -555,30 +609,6 @@ export class ResolutionsLinkageType {
   closeDeleteModal(): void {
     this.showDeleteModal.set(false);
     this.professorToDelete.set(null);
-  }
-
-  confirmDelete(): void {
-    const professor = this.professorToDelete();
-
-    if (!professor?.idCargaDocente || this.isRemovingResolution()) {
-      return;
-    }
-
-    this.isRemovingResolution.set(true);
-
-    this.resolutionsService
-      .removeResolutionNumber(professor.idCargaDocente)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isRemovingResolution.set(false)),
-      )
-      .subscribe({
-        next: () => {
-          this.closeDeleteModal();
-          this.clearSelection();
-          this.linkageBundleResource.reload();
-        },
-      });
   }
 
   professorDisplayName(professor: ResolutionProfessorLoadItem): string {
