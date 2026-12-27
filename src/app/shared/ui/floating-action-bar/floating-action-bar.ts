@@ -53,6 +53,7 @@ export class FloatingActionBar {
 
   readonly selectedCount = input(0);
   readonly selectionPrefix = input(DEFAULT_SELECTION_PREFIX);
+  readonly selectionMeta = input<string | null>(null);
   readonly singularLabel = input(DEFAULT_SINGULAR_LABEL);
   readonly pluralLabel = input(DEFAULT_PLURAL_LABEL);
   readonly actions = input<FloatingActionItem[]>([]);

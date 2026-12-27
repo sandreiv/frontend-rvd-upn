@@ -8,6 +8,13 @@
 
 import { Option } from '../../../../shared/components/form/select/select';
 import { formatSentenceValue } from '../../../../shared/utils/normalized-text.util';
+import {
+  buildSubjectGroupSelectOptions,
+  formatSubjectGroupName,
+  formatSubjectGroupPeriod,
+  formatSubjectGroupRegionalUnit,
+  toSubjectGroupSelectOption,
+} from '../../../../shared/utils/subject-group-option.util';
 
 export interface ProjectLookup {
   id: number;
@@ -295,15 +302,7 @@ export interface ProjectStudentFormData {
   idEstudiantePensum?: number | null;
 }
 
-const GROUP_LABEL_SEPARATOR = ' | ';
-const GROUP_PERIOD_SEPARATOR = '-';
 const CODE_NAME_SEPARATOR = ' - ';
-const GROUP_PREFIX_PATTERN = /^grupo\b/i;
-const GROUP_NAME_PREFIX = 'Grupo ';
-const GROUP_PERIOD_PREFIX = 'Periodo ';
-const GROUP_CAPACITY_PREFIX = 'Cupo: ';
-const FALLBACK_REGIONAL_UNIT_GROUP = 'Sin unidad regional';
-const ES_CO_LOCALE = 'es-CO';
 
 export function formatCodeAndName(
   code: string | null | undefined,
@@ -347,97 +346,31 @@ export function formatParticularSubjectGroupName(
   nombre: string | null | undefined,
   id: number,
 ): string {
-  const cleanName = nombre?.trim() || String(id);
-  return GROUP_PREFIX_PATTERN.test(cleanName)
-    ? cleanName
-    : `${GROUP_NAME_PREFIX}${cleanName}`;
+  return formatSubjectGroupName(nombre, id);
 }
 
 export function formatParticularSubjectGroupPeriod(
   periodo: ParticularSubjectGroupPeriod | null | undefined,
 ): string {
-  if (periodo?.anio == null) {
-    return '';
-  }
-  const cleanPeriod = periodo.periodo?.trim() ?? '';
-  const base = cleanPeriod
-    ? `${GROUP_PERIOD_PREFIX}${periodo.anio}${GROUP_PERIOD_SEPARATOR}${cleanPeriod}`
-    : `${GROUP_PERIOD_PREFIX}${periodo.anio}`;
-  const cleanType = periodo.tipoPeriodo?.trim() ?? '';
-  if (!cleanType) {
-    return base;
-  }
-  return `${base}${GROUP_LABEL_SEPARATOR}${formatSentenceValue(cleanType)}`;
+  return formatSubjectGroupPeriod(periodo);
 }
 
 export function formatParticularSubjectRegionalUnit(
   unidadRegional: ParticularSubjectGroupRegionalUnit | null | undefined,
 ): string {
-  const rawName = unidadRegional?.nombre?.trim() ?? '';
-  return rawName ? formatSentenceValue(rawName) : '';
+  return formatSubjectGroupRegionalUnit(unidadRegional);
 }
 
 export function toParticularSubjectGroupSelectOption(
   group: ParticularSubjectGroupOption,
 ): Option {
-  const displayName = formatParticularSubjectGroupName(group.nombre, group.id);
-  const periodLabel = formatParticularSubjectGroupPeriod(group.periodo);
-  const regionalUnitLabel = formatParticularSubjectRegionalUnit(group.unidadRegional);
-  const capacityBadge =
-    group.capacidad != null ? `${GROUP_CAPACITY_PREFIX}${group.capacidad}` : undefined;
-
-  return {
-    value: String(group.id),
-    label: displayName,
-    description: periodLabel || undefined,
-    badge: capacityBadge,
-    group: regionalUnitLabel || FALLBACK_REGIONAL_UNIT_GROUP,
-  };
+  return toSubjectGroupSelectOption(group);
 }
 
 export function buildParticularSubjectGroupOptions(
   groups: ParticularSubjectGroupOption[] | null | undefined,
 ): Option[] {
-  if (!groups || groups.length === 0) {
-    return [];
-  }
-
-  return [...groups]
-    .sort((left, right) => {
-      const leftUnit = formatParticularSubjectRegionalUnit(left.unidadRegional);
-      const rightUnit = formatParticularSubjectRegionalUnit(right.unidadRegional);
-      const unitCompare = (leftUnit || FALLBACK_REGIONAL_UNIT_GROUP).localeCompare(
-        rightUnit || FALLBACK_REGIONAL_UNIT_GROUP,
-        ES_CO_LOCALE,
-      );
-      if (unitCompare !== 0) {
-        return unitCompare;
-      }
-
-      const yearDiff = (right.periodo?.anio ?? 0) - (left.periodo?.anio ?? 0);
-      if (yearDiff !== 0) {
-        return yearDiff;
-      }
-
-      const periodCompare = (right.periodo?.periodo ?? '').localeCompare(
-        left.periodo?.periodo ?? '',
-        ES_CO_LOCALE,
-      );
-      if (periodCompare !== 0) {
-        return periodCompare;
-      }
-
-      const nameCompare = (left.nombre ?? '').localeCompare(right.nombre ?? '', ES_CO_LOCALE);
-      if (nameCompare !== 0) {
-        return nameCompare;
-      }
-
-      return (left.periodo?.tipoPeriodo ?? '').localeCompare(
-        right.periodo?.tipoPeriodo ?? '',
-        ES_CO_LOCALE,
-      );
-    })
-    .map(toParticularSubjectGroupSelectOption);
+  return buildSubjectGroupSelectOptions(groups);
 }
 
 export function resolveProjectLookupName(

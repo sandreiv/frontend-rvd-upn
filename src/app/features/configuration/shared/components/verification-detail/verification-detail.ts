@@ -23,5 +23,6 @@ import { VerificationLinkageType } from '../verification-linkage-type/verificati
 })
 export class VerificationDetail {
   readonly coordination = input.required<CoordinationItem>();
+  readonly showSelectionBudget = input(false);
   readonly back = output<void>();
 }

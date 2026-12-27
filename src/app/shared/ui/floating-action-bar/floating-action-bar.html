@@ -26,6 +26,15 @@
           }
         </div>
 
+        @if (selectionMeta(); as meta) {
+          <span
+            class="inline-flex h-8 shrink-0 items-center rounded-lg border border-success-200/80 bg-success-50 px-2.5 text-xs font-semibold tabular-nums whitespace-nowrap text-success-700 dark:border-success-500/30 dark:bg-success-500/15 dark:text-success-300"
+            title="Impacto presupuestal de la selección"
+          >
+            {{ meta }}
+          </span>
+        }
+
         <span
           class="hidden h-5 w-px bg-gray-200 sm:inline-block dark:bg-gray-700"
           aria-hidden="true"

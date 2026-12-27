@@ -40,6 +40,8 @@
             </button>
           }
 
+          <ng-content select="[treeTableToolbarExtra]" />
+
           @if (showDeleteButton() && (enableSelection() || enableBulkActions())) {
             <button
               type="button"
@@ -116,8 +118,7 @@
           @for (column of columns(); track column.id) {
             <th
               scope="col"
-              class="px-4 py-2.5 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400"
-              [class]="column.headerClassName"
+              [class]="headerClass(column)"
             >
               <span>{{ column.header }}</span>
             </th>
@@ -148,8 +149,7 @@
 
               @for (column of columns(); track column.id; let first = $first) {
                 <td
-                  class="px-4 py-2 text-start text-theme-sm text-gray-600 dark:text-gray-300"
-                  [class]="column.cellClassName"
+                  [class]="cellClass(column)"
                 >
                   @if (first) {
                     <div

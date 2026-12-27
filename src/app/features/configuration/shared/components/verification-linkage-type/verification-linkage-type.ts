@@ -35,13 +35,16 @@ import {
   ProfessorLoadState,
   professorLoadStatus,
 } from '../../../professor-preload/model/professor-load.model';
+import { formatCurrencyValue } from '../../../../../shared/utils/currency.util';
 import { VERIFICATION_API, VerificationApi } from '../../verification-api.token';
 import { VerificationProfessorCard } from './components/verification-professor-card/verification-professor-card';
 import {
   EMPTY_PLACEHOLDER,
   intersectNextStates,
+  isPlantLinkageType,
   professorCategorySubtitle,
   resolveProfessorCurrentStateId,
+  sumSelectedProfessorsBudget,
 } from './verification-card.model';
 
 const DEFAULT_FALLBACK_STATE_LABEL = 'Cambiar estado';
@@ -69,6 +72,7 @@ export class VerificationLinkageType {
     inject(VERIFICATION_API, { optional: true }) ?? inject(DeanVerificationService);
 
   readonly coordination = input.required<CoordinationItem>();
+  readonly showSelectionBudget = input(false);
   readonly loadsChanged = output<void>();
 
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
@@ -171,6 +175,22 @@ export class VerificationLinkageType {
 
   readonly selectedCount = computed(() => this.selectedProfessors().length);
 
+  readonly selectedBudgetTotal = computed(() =>
+    sumSelectedProfessorsBudget(this.selectedProfessors()),
+  );
+
+  readonly selectedBudgetLabel = computed<string | null>(() => {
+    if (
+      !this.showSelectionBudget() ||
+      isPlantLinkageType(this.selectedLinkageType())
+    ) {
+      return null;
+    }
+
+    const total = this.selectedBudgetTotal();
+    return total > 0 ? formatCurrencyValue(total) : null;
+  });
+
   readonly areAllVisibleSelectableSelected = computed(() => {
     const selectable = this.selectableVisibleProfessors();
     if (!selectable.length) {
@@ -213,11 +233,13 @@ export class VerificationLinkageType {
     const count = this.selectedCount();
     const destino = this.pendingBulkState()?.nombre?.trim() || DEFAULT_FALLBACK_STATE_LABEL;
     const noun = count === 1 ? SINGULAR_PROFESSOR_LABEL : PLURAL_PROFESSOR_LABEL;
+    const budgetLabel = this.selectedBudgetLabel();
+    const budgetNote = budgetLabel ? ` por un total de ${budgetLabel}` : '';
     const commentNote = this.bulkComment().trim()
       ? ' Se adjuntará el comentario escrito al historial de cada carga.'
       : '';
 
-    return `¿Deseas cambiar el estado de ${count} ${noun} a "${destino}"?${commentNote}`;
+    return `¿Deseas cambiar el estado de ${count} ${noun}${budgetNote} a "${destino}"?${commentNote}`;
   });
 
   readonly linkageTypeTabs = computed<TabBarItem[]>(() => {

@@ -24,6 +24,14 @@ import {
   TreeTableToolbarActionId,
 } from './tree-table.types';
 
+const TABLE_HEADER_BASE_CLASS =
+  'px-4 py-2.5 text-theme-xs font-medium text-gray-500 dark:text-gray-400';
+const TABLE_CELL_BASE_CLASS =
+  'px-4 py-2 text-theme-sm text-gray-600 dark:text-gray-300';
+const DEFAULT_TEXT_ALIGNMENT_CLASS = 'text-start';
+const TEXT_ALIGNMENT_CLASS_PATTERN = /\btext-(start|center|end|left|right)\b/;
+const HTML_TAG_PATTERN = /<[^>]*>/g;
+
 interface InternalTreeNode<T> {
   data: T;
   id: string | number;
@@ -497,6 +505,14 @@ export class TreeTable<T> {
     return action.tooltip || action.label;
   }
 
+  headerClass(column: TreeTableColumn<T>): string {
+    return this.mergeColumnClass(TABLE_HEADER_BASE_CLASS, column.headerClassName);
+  }
+
+  cellClass(column: TreeTableColumn<T>): string {
+    return this.mergeColumnClass(TABLE_CELL_BASE_CLASS, column.cellClassName);
+  }
+
   resolveCell(column: TreeTableColumn<T>, row: T): string {
     const raw = column.cell(row);
     if (column.formatAsSentence && !column.allowHtml) {
@@ -505,10 +521,21 @@ export class TreeTable<T> {
     return raw ?? '-';
   }
 
+  private mergeColumnClass(baseClass: string, customClass?: string): string {
+    const custom = customClass?.trim() ?? '';
+    const alignment = TEXT_ALIGNMENT_CLASS_PATTERN.test(custom)
+      ? ''
+      : DEFAULT_TEXT_ALIGNMENT_CLASS;
+    return [baseClass, alignment, custom].filter(Boolean).join(' ');
+  }
+
   private matchesSearch(row: T, query: string): boolean {
     return this.columns().some((col) => {
-      const value = String(col.cell(row) ?? '').toLowerCase();
-      return value.includes(query);
+      const raw = String(col.cell(row) ?? '');
+      const searchable = col.allowHtml
+        ? raw.replace(HTML_TAG_PATTERN, ' ')
+        : raw;
+      return searchable.toLowerCase().includes(query);
     });
   }
 

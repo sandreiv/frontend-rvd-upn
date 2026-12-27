@@ -87,6 +87,42 @@ export class Support {
     defaultValue: [] as ProfessorSubjectLoadItem[],
   });
 
+  readonly registeredSubjectKeys = computed<Set<string>>(() => {
+    const activityId = this.activity().id;
+    const hidden = new Set(this.hiddenDetailIds());
+    const keys = new Set<string>();
+
+    forNext(this.savedDetails(), (detail) => {
+      if (
+        detail.idDetalleCargaDocente != null &&
+        hidden.has(detail.idDetalleCargaDocente)
+      ) {
+        return;
+      }
+
+      forNext(detail.detalles, (item) => {
+        if (item.tipoActividad?.id !== activityId) {
+          return;
+        }
+
+        const code = subjectCodeText(item.materia?.codigoMateria);
+        const programId = item.programa?.id;
+        if (!code || programId == null) {
+          return;
+        }
+
+        const groupId = item.grupo?.id;
+        keys.add(
+          groupId != null
+            ? `${code}|${programId}|${groupId}`
+            : `${code}|${programId}`,
+        );
+      });
+    });
+
+    return keys;
+  });
+
   readonly subjectOptions = computed<Option[]>(() => this.buildOptions());
 
   readonly chips = computed(() => {
@@ -118,11 +154,10 @@ export class Support {
 
   constructor() {
     effect(() => {
-      const catalog = this.subjectsResource.value();
       const details = this.savedDetails();
       untracked(() => {
         const hidden = new Set(this.hiddenDetailIds());
-        const rows = this.withoutHidden(this.rowsFromDetails(details, catalog), hidden);
+        const rows = this.withoutHidden(this.rowsFromDetails(details), hidden);
         this.rows.set(rows);
       });
     });
@@ -365,7 +400,6 @@ export class Support {
 
   private rowsFromDetails(
     details: ProfessorLoadDetailItem[],
-    catalog: ProfessorSubjectLoadItem[],
   ): SupportProgramRow[] {
     const rows: SupportProgramRow[] = [];
     forNext(details, (detail) => {
@@ -375,64 +409,30 @@ export class Support {
           return;
         }
 
-        const name =
-          item.materia?.nombre?.trim() || subjectCodeText(item.materia?.codigoMateria) || '';
+        const code = subjectCodeText(item.materia?.codigoMateria);
+        const name = item.materia?.nombre?.trim() || code || '';
         if (!name) {
           return;
         }
 
         const horas = this.toHours(item.horas);
-        const savedGroup = item.grupo?.nombre?.trim() ?? '';
-        const labels = savedGroup
-          ? [savedGroup]
-          : (() => {
-              const grupos = this.groupNames(
-                catalog,
-                subjectCodeText(item.materia?.codigoMateria),
-                program.id,
-              );
-              return grupos.length > 0 ? grupos : [''];
-            })();
-        forNext(labels, (grupo) => {
-          this.pushSubject(
-            rows,
-            program.id,
-            program.nombre,
-            name,
-            grupo,
-            horas,
-            detail.idDetalleCargaDocente,
-            detail.idCoordinacion ?? null,
-            detail.nombreCoordinacion ?? null,
-          );
-        });
+        const grupo = item.grupo?.nombre?.trim() ?? '';
+        this.pushSubject(
+          rows,
+          program.id,
+          program.nombre,
+          name,
+          grupo,
+          horas,
+          detail.idDetalleCargaDocente,
+          code,
+          item.grupo?.id ?? null,
+          detail.idCoordinacion ?? null,
+          detail.nombreCoordinacion ?? null,
+        );
       });
     });
     return rows;
-  }
-
-  private groupNames(
-    catalog: ProfessorSubjectLoadItem[],
-    codigo: string | null | undefined,
-    idPrograma: number,
-  ): string[] {
-    const code = subjectCodeText(codigo) ?? '';
-    const grupos: string[] = [];
-    if (!code) {
-      return grupos;
-    }
-
-    forNext(catalog, (item) => {
-      const sameSubject = subjectCodeText(item.materia?.codigoMateria) === code;
-      const sameProgram = item.programa?.id === idPrograma;
-      const grupo = item.grupo?.nombre?.trim() ?? '';
-      if (!sameSubject || !sameProgram || !grupo || grupos.includes(grupo)) {
-        return;
-      }
-
-      grupos.push(grupo);
-    });
-    return grupos;
   }
 
   private pushSubject(
@@ -443,14 +443,18 @@ export class Support {
     grupo: string,
     horas: number | null,
     idDetalleCargaDocente: number | null,
+    codigoMateria: string | null,
+    idGrupo: number | null,
     idCoordinacion: number | null,
     nombreCoordinacion: string | null,
   ): void {
-    const entry = {
+    const entry: SupportSubjectEntry = {
       nombre,
       grupo,
       horas,
       idDetalleCargaDocente,
+      codigoMateria,
+      idGrupo,
       idCoordinacion,
       nombreCoordinacion,
     };
@@ -464,9 +468,18 @@ export class Support {
       return;
     }
 
-    const existing = current.materias.find(
-      (materia) => materia.nombre === nombre && materia.grupo === grupo,
-    );
+    const existing =
+      idDetalleCargaDocente != null
+        ? current.materias.find(
+            (materia) => materia.idDetalleCargaDocente === idDetalleCargaDocente,
+          )
+        : current.materias.find(
+            (materia) =>
+              materia.idDetalleCargaDocente == null &&
+              materia.nombre === nombre &&
+              materia.grupo === grupo &&
+              materia.idGrupo === idGrupo,
+          );
     if (!existing) {
       current.materias.push(entry);
       return;
@@ -474,10 +487,6 @@ export class Support {
 
     if (horas != null) {
       existing.horas = horas;
-    }
-
-    if (idDetalleCargaDocente != null) {
-      existing.idDetalleCargaDocente = idDetalleCargaDocente;
     }
   }
 
@@ -492,7 +501,11 @@ export class Support {
 
       forNext(row.materias, (materia) => {
         const existing = found.materias.find(
-          (item) => item.nombre === materia.nombre && item.grupo === materia.grupo,
+          (item) =>
+            item.idDetalleCargaDocente == null &&
+            item.nombre === materia.nombre &&
+            item.grupo === materia.grupo &&
+            item.idGrupo === materia.idGrupo,
         );
         if (!existing) {
           found.materias.push(materia);
@@ -501,10 +514,6 @@ export class Support {
 
         if (materia.horas != null) {
           existing.horas = materia.horas;
-        }
-
-        if (materia.idDetalleCargaDocente != null) {
-          existing.idDetalleCargaDocente = materia.idDetalleCargaDocente;
         }
       });
     });
@@ -555,9 +564,14 @@ export class Support {
   private buildOptions(): Option[] {
     const options: Option[] = [];
     const seen = new Set<string>();
-    forNext(this.subjectsResource.value(), (item) => {
+    const registered = this.registeredSubjectKeys();
+    const subjects = this.subjectsResource.hasValue()
+      ? this.subjectsResource.value()
+      : [];
+
+    forNext(subjects, (item) => {
       const value = professorSubjectKey(item);
-      if (!value || seen.has(value)) {
+      if (!value || seen.has(value) || registered.has(value)) {
         return;
       }
 

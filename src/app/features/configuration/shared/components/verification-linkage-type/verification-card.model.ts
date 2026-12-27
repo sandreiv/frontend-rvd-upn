@@ -41,6 +41,7 @@ export const POINTS_UNIT_SUFFIX = 'pts';
 
 const PLANT_FLAG_VALUE = 1;
 const HAS_ACTIVITIES_VALUE = 1;
+const DECIMAL_PRECISION_FACTOR = 100;
 const BADGE_BASE_CLASS =
   'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium';
 const DOT_BASE_CLASS = 'size-1.5 rounded-full';
@@ -219,6 +220,27 @@ export function mapActivityBlockBadges(
       label: formatSentenceValue(block.nombre?.trim() || EMPTY_PLACEHOLDER),
       hoursLabel: `${summaryHours(block.horas)} ${HOURS_UNIT_SUFFIX}`,
     }));
+}
+
+export function isPlantLinkageType(
+  linkageType: LinkageTypeItem | null,
+): boolean {
+  return linkageType?.esPlanta === PLANT_FLAG_VALUE;
+}
+
+export function sumSelectedProfessorsBudget(
+  professors: readonly ProfessorLoadItem[],
+): number {
+  let total = 0;
+
+  for (const professor of professors) {
+    const amount = professor.totalContrato;
+    if (amount != null && Number.isFinite(amount) && amount > 0) {
+      total += amount;
+    }
+  }
+
+  return Math.round(total * DECIMAL_PRECISION_FACTOR) / DECIMAL_PRECISION_FACTOR;
 }
 
 export function intersectNextStates(
