@@ -13,6 +13,7 @@ export interface FuncRouteItem {
  * 01 Convocatoria precarga | 02 Carga docente | 03 Administración
  * 04 Verificación decano | 05 Verificación viceacadémica
  * 06 Verificación talento humano | 07 Proyectos
+ * 08 Resoluciones | 09 Verificación rectoría
  */
 export const FUNC_ROUTE_MAP: Record<string, FuncRouteItem> = {
   '01': {
@@ -42,6 +43,10 @@ export const FUNC_ROUTE_MAP: Record<string, FuncRouteItem> = {
   '07': {
     path: '/rvd/proyectos',
     icon: 'briefcase',
+  },
+  '09': {
+    path: '/rvd/verificacion-rectoria',
+    icon: 'buildingOffice',
   },
 };
 

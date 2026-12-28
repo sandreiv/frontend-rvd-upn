@@ -124,6 +124,8 @@ export interface SupportSubjectEntry {
   grupo: string;
   horas: number | null;
   idDetalleCargaDocente: number | null;
+  codigoMateria?: string | null;
+  idGrupo?: number | null;
   idCoordinacion?: number | null;
   nombreCoordinacion?: string | null;
 }
@@ -173,6 +175,8 @@ export function supportProgramRows(
       grupo: item.grupo?.nombre?.trim() ?? '',
       horas: hoursByKey[key] ?? null,
       idDetalleCargaDocente: null,
+      codigoMateria: subjectCodeText(item.materia?.codigoMateria),
+      idGrupo: item.grupo?.id ?? null,
     };
     const current = rows.find((row) => row.idPrograma === programId);
     if (!current) {

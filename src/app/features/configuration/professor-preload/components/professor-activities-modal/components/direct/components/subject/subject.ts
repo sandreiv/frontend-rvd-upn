@@ -33,6 +33,11 @@ import {
   SUBJECT_CODE_MAX_LENGTH,
   subjectCodeText,
 } from '../../../../../../../../../shared/utils/subject-code.util';
+import {
+  buildSubjectGroupSelectOptions,
+  formatSubjectGroupPeriod,
+  formatSubjectGroupRegionalUnit,
+} from '../../../../../../../../../shared/utils/subject-group-option.util';
 import { ToastService } from '../../../../../../../../../core/service/toastService';
 import { CoordinationService } from '../../../../../../data/coordination.service';
 import { forNext } from '../../../../../../../../../core/utils/for-next.function';
@@ -146,7 +151,9 @@ export class Subject {
     idClaseSemanal: new FormControl<string[]>([], { nonNullable: true }),
     creditos: new FormControl<number | null>({ value: null, disabled: true }),
     cupoMaximo: new FormControl<number | null>({ value: null, disabled: true }),
-    horasTotales: new FormControl<number | null>({ value: null, disabled: true }),
+    horasTotales: new FormControl<number | null>(null, {
+      validators: [Validators.required, Validators.min(0.01)],
+    }),
     horasExtras: new FormControl(false, { nonNullable: true }),
   });
 
@@ -442,16 +449,29 @@ export class Subject {
   });
 
   readonly groupOptions = computed<Option[]>(() => {
-    if (!this.groupSubjectCode() || this.groupsResource.isLoading()) {
+    if (!this.groupSubjectCode() || this.groupsResource.isLoading() || !this.groupsResource.hasValue()) {
       return [];
     }
 
-    return this.groupsResource.value().map((item) => ({
-      value: String(item.id),
-      label: item.nombre?.trim() || 'Grupo',
-      description: `Periodo ${this.groupBadge(item)}`,
-    }));
+    return buildSubjectGroupSelectOptions(this.groupsResource.value());
   });
+
+  readonly selectedGroup = computed<SubjectGroupItem | null>(() => {
+    const groupId = this.selectedGroupId();
+    if (groupId == null || !this.groupsResource.hasValue()) {
+      return null;
+    }
+
+    return this.groupsResource.value().find((item) => item.id === groupId) ?? null;
+  });
+
+  readonly selectedGroupPeriod = computed(() =>
+    formatSubjectGroupPeriod(this.selectedGroup()?.periodo),
+  );
+
+  readonly selectedGroupRegionalUnit = computed(() =>
+    formatSubjectGroupRegionalUnit(this.selectedGroup()?.unidadRegional),
+  );
 
   readonly showComponents = computed(() => this.selectedSubject()?.esElectiva === true);
 
@@ -461,13 +481,7 @@ export class Subject {
       : { minimo: null, maximo: null },
   );
 
-  readonly canEditHours = computed<boolean>(() => {
-    const subject = this.selectedSubject();
-    return (
-      subject != null &&
-      (this.isEducationalPractice() || subject.esCompartida === true)
-    );
-  });
+  readonly canEditHours = computed<boolean>(() => !this.readOnly());
 
   readonly hoursMinAttr = computed<number | undefined>(() => {
     if (!this.canEditHours()) {
@@ -947,7 +961,6 @@ export class Subject {
     });
     this.form.controls.creditos.disable({ emitEvent: false });
     this.form.controls.cupoMaximo.disable({ emitEvent: false });
-    this.form.controls.horasTotales.disable({ emitEvent: false });
     this.selectedProgramId.set(null);
     this.selectedPensumId.set(null);
     this.selectedSubjectCode.set(null);
@@ -1006,7 +1019,7 @@ export class Subject {
     const value = this.form.getRawValue();
     const idPrograma = this.toId(value.idPrograma);
     const idGrupo = this.toId(value.idGrupo);
-    const horas = value.horasTotales;
+    const horas = Number(value.horasTotales);
 
     if (
       idCargaDocente == null ||
@@ -1122,7 +1135,9 @@ export class Subject {
       componente: value.codigoComponente
         ? this.optionLabel(this.componentOptions(), value.codigoComponente)
         : '',
-      grupo: value.idGrupo ? this.optionLabel(this.groupOptions(), value.idGrupo) : '',
+      grupo: value.idGrupo
+        ? (this.selectedGroup()?.nombre?.trim() || this.optionLabel(this.groupOptions(), value.idGrupo))
+        : '',
       creditos: value.creditos,
       cupoMaximo: value.cupoMaximo,
       horasTotales: value.horasTotales,
@@ -1326,12 +1341,6 @@ export class Subject {
         label: resolveLabel(item),
         badge: resolveBadge?.(item),
       }));
-  }
-
-  private groupBadge(group: SubjectGroupItem): string {
-    const anio = group.periodo?.anio ?? '';
-    const periodo = group.periodo?.periodo?.trim() ?? '';
-    return `${anio} - ${periodo}`;
   }
 
   private optionLabel(options: Option[], value: string): string {

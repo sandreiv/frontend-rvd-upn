@@ -1,0 +1,39 @@
+<app-tree-table
+  [columns]="columns()"
+  [rows]="displayedCoordinations()"
+  [rowActions]="rowActions()"
+  [idKey]="idKey"
+  [parentIdKey]="parentIdKey"
+  [enableSelection]="false"
+  [enableBulkActions]="false"
+  [showAddButton]="false"
+  [showDeleteButton]="false"
+  [showRefreshButton]="true"
+  [showExpandCollapseButtons]="true"
+  [showChildrenCount]="true"
+  [inlineSingleAction]="true"
+  [defaultExpanded]="defaultExpanded()"
+  [emptyMessage]="resolvedEmptyMessage()"
+  [searchPlaceholder]="searchPlaceholder()"
+  (action)="onTreeAction($event)"
+  (refresh)="refreshCoordination.emit()"
+>
+  @if (showPendingFilter() && coordinations().length > 0) {
+    <button
+      treeTableToolbarExtra
+      type="button"
+      [class]="pendingFilterButtonClass()"
+      [attr.aria-pressed]="onlyPending()"
+      title="Mostrar únicamente coordinaciones con docentes pendientes"
+      (click)="toggleOnlyPending()"
+    >
+      <span
+        class="size-1.5 rounded-full"
+        [class.bg-warning-500]="onlyPending()"
+        [class.bg-gray-400]="!onlyPending()"
+        aria-hidden="true"
+      ></span>
+      <span>Solo con pendientes</span>
+    </button>
+  }
+</app-tree-table>

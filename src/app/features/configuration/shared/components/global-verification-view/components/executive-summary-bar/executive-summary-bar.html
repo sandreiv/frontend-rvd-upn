@@ -1,0 +1,21 @@
+<div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  @for (card of cards(); track card.id) {
+    <div [class]="containerClass(card.tone)">
+      <span [class]="iconWrapClass(card.tone)" aria-hidden="true">
+        <app-icon [name]="card.icon" size="sm" />
+      </span>
+
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+          {{ card.label }}
+        </p>
+        <p [class]="valueClass(card.tone)" [title]="card.value">
+          {{ card.value }}
+        </p>
+        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+          {{ card.helper }}
+        </p>
+      </div>
+    </div>
+  }
+</div>

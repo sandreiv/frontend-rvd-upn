@@ -47,6 +47,20 @@ export interface CoordinationCentroCosto {
   codigo: string;
 }
 
+export interface CoordinationVerificationSummary {
+  docentesPendientes: number;
+  totalDocentes: number;
+  totalHoras: number;
+  totalCarga: number;
+}
+
+export const EMPTY_COORDINATION_VERIFICATION_SUMMARY: CoordinationVerificationSummary = {
+  docentesPendientes: 0,
+  totalDocentes: 0,
+  totalHoras: 0,
+  totalCarga: 0,
+};
+
 export interface CoordinationPreloadCallApi {
   id: number;
   nombre: string;
@@ -76,6 +90,7 @@ export interface CoordinationApiItem {
   canEditPreassignment?: boolean | string | null;
   editBlockReason?: string | null;
   editionMode?: string | null;
+  resumenVerificacion?: Partial<CoordinationVerificationSummary> | null;
 }
 
 export interface CoordinationItem {
@@ -108,6 +123,7 @@ export interface CoordinationItem {
   canEditPreassignment: boolean;
   editBlockReason: string | null;
   editionMode: string;
+  resumenVerificacion: CoordinationVerificationSummary | null;
 }
 
 export interface ValuePointsPreload {
@@ -181,6 +197,26 @@ function normalizeCanEditPreassignment(
   return value === true || value === '1' || value === 'true';
 }
 
+function normalizeVerificationMetric(value: unknown): number {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : 0;
+}
+
+function normalizeVerificationSummary(
+  summary: Partial<CoordinationVerificationSummary> | null | undefined,
+): CoordinationVerificationSummary | null {
+  if (!summary) {
+    return null;
+  }
+
+  return {
+    docentesPendientes: normalizeVerificationMetric(summary.docentesPendientes),
+    totalDocentes: normalizeVerificationMetric(summary.totalDocentes),
+    totalHoras: normalizeVerificationMetric(summary.totalHoras),
+    totalCarga: normalizeVerificationMetric(summary.totalCarga),
+  };
+}
+
 function resolveConvocatoriaNombre(convocatoria: CoordinationPreloadCallApi | null | undefined): string {
   if (!convocatoria) {
     return '';
@@ -235,6 +271,7 @@ export function normalizeCoordinationItem(item: CoordinationApiItem): Coordinati
     ),
     editBlockReason: item.editBlockReason?.trim() || null,
     editionMode: item.editionMode?.trim() || 'NORMAL_ACTIVE',
+    resumenVerificacion: normalizeVerificationSummary(item.resumenVerificacion),
   };
 }
 

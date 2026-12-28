@@ -14,6 +14,7 @@ export interface TreeTableRowAction<T> {
   id: string;
   label: string;
   icon?: AppIconName;
+  iconOnly?: boolean;
   className?: string;
   visible?: (row: T) => boolean;
   disabled?: (row: T) => boolean;
