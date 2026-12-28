@@ -22,10 +22,11 @@ import {
 
 
 interface SupportDocumentRow {
-    codigo: string;
-    nombre: string;
-    archivos: PublicSupportDocumentFile[];
-    habilitada: boolean;
+  codigo: string;
+  nombre: string;
+  obligatorio: boolean;
+  archivos: PublicSupportDocumentFile[];
+  habilitada: boolean;
 }
 
 export interface SupportDocumentsUploadRequest {
@@ -139,6 +140,9 @@ export class SupportDocuments {
                         nombre:
                             categoria.nombre,
 
+                        obligatorio:
+                            categoria.obligatorio,    
+
                         archivos:
                             registrada?.archivos ?? [],
 
@@ -170,6 +174,9 @@ export class SupportDocuments {
 
                         nombre:
                             categoria.nombre,
+                        
+                        obligatorio:
+                            categoria.obligatorio,    
 
                         archivos:
                             categoria.archivos ?? [],
@@ -198,6 +205,29 @@ export class SupportDocuments {
                 0,
             ),
     );
+
+
+    readonly mandatoryDocumentsMissing = computed(() => {
+
+        if (
+            this.loading() ||
+            this.error() ||
+            this.documents() === null
+        ) {
+            return [];
+        }
+
+        return this.rows()
+            .filter(
+                categoria =>
+                    categoria.habilitada &&
+                    categoria.obligatorio === true &&
+                    categoria.archivos.length === 0,
+            )
+            .map(
+                categoria => categoria.nombre,
+            );
+    });
 
 
 

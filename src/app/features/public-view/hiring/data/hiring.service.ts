@@ -3,18 +3,13 @@ import { Observable } from 'rxjs';
 
 import { WebRequestService } from '../../../../core/service/web-request-service';
 import {
-  PublicAcademicLevel,
-  PublicAcademicTitle,
   PublicBasicInformation,
-  PublicCountry,
   PublicHiringRecord,
-  PublicAcademicTrainingSave,
-  PublicAcademicTraining,
-  PublicActivitySummary,
   PublicActivitiesResponse,
-  PublicDigitalWorkPlan,
   PublicSupportDocumentCategory,
   PublicSupportDocuments,
+  PublicNextState,
+  PublicLoadStateTransition,
 } from '../model/hiring.model';
 
 @Injectable({ providedIn: 'root' })
@@ -35,39 +30,25 @@ export class HiringService {
     );
   }
 
-  getAcademicLevels(): Observable<
-    PublicAcademicLevel[]
-  > {
-    return this.webRequestService.get<
-      PublicAcademicLevel[]
-    >(
-      `${this.endpoint}/academic-training/levels`,
+  listNextStates(
+    idCargaDocente: number,
+  ): Observable<PublicNextState[]> {
+
+    return this.webRequestService.get<PublicNextState[]>(
+      `${this.endpoint}/hiring-records/${idCargaDocente}/next-states`,
     );
+
   }
 
-  getAcademicTitles(
-    academicLevelId: number,
-    query: string,
-  ): Observable<PublicAcademicTitle[]> {
-    return this.webRequestService.get<
-      PublicAcademicTitle[]
-    >(
-      `${this.endpoint}/academic-training/titles`,
-      {
-        academicLevelId,
-        query,
-      },
-    );
-  }
+  changeLoadState(
+    transition: PublicLoadStateTransition,
+  ): Observable<void> {
 
-  getCountries(): Observable<
-    PublicCountry[]
-  > {
-    return this.webRequestService.get<
-      PublicCountry[]
-    >(
-      `${this.endpoint}/academic-training/countries`,
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/hiring-records/change-state`,
+      transition,
     );
+
   }
 
   getBasicInformation(
@@ -80,29 +61,7 @@ export class HiringService {
     );
   }
 
-  saveAcademicTraining(
-    idCargaDocente: number,
-    payload: PublicAcademicTrainingSave,
-    ): Observable<PublicAcademicTraining> {
-    return this.webRequestService.post<
-        PublicAcademicTraining
-    >(
-        `${this.endpoint}/hiring-records/${idCargaDocente}/academic-training`,
-        payload,
-    );
-   }
-
-   getLatestAcademicTraining(
-    idCargaDocente: number,
-    ): Observable<PublicAcademicTraining | null> {
-    return this.webRequestService.get<
-        PublicAcademicTraining | null
-    >(
-        `${this.endpoint}/hiring-records/${idCargaDocente}/academic-training/latest`,
-    );
-   }
-
-   getActivities(
+  getActivities(
     idCargaDocente: number,
     ): Observable<PublicActivitiesResponse> {
     return this.webRequestService.get<
@@ -110,28 +69,9 @@ export class HiringService {
     >(
         `${this.endpoint}/hiring-records/${idCargaDocente}/activities`,
     );
-   }
-
-  decideDigitalWorkPlan(
-    idCargaDocente: number,
-    nuevoEstado: '1' | '2',
-  ): Observable<void> {
-
-    return this.webRequestService.put<void>(
-      `${this.endpoint}/hiring-records/${idCargaDocente}/digital-work-plan/status/${nuevoEstado}`,
-      null,
-    );
   }
 
-   getDigitalWorkPlan(
-    idCargaDocente: number,
-    ): Observable<PublicDigitalWorkPlan | null> {
-    return this.webRequestService.get<
-        PublicDigitalWorkPlan | null
-    >(
-        `${this.endpoint}/hiring-records/${idCargaDocente}/digital-work-plan`,
-    );
-   }
+
 
     getSupportDocumentCategories(): Observable<
     PublicSupportDocumentCategory[]

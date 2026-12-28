@@ -1,0 +1,142 @@
+<ng-template #hoursBadges let-node>
+
+  <div class="flex shrink-0 items-center gap-2">
+
+    <div class="flex flex-col items-center gap-1">
+
+      <span class="text-[10px] uppercase text-gray-400">
+        Rango
+      </span>
+
+      <app-badge
+        variant="neutral"
+        size="xs"
+      >
+        {{ hoursRange(node) || '—' }}
+      </app-badge>
+
+    </div>
+
+    <div class="flex flex-col items-center gap-1">
+
+      <span class="text-[10px] uppercase text-gray-400">
+        Total
+      </span>
+
+      <app-badge
+        variant="brand"
+        size="xs"
+      >
+        {{ assignedHours(node) }}
+      </app-badge>
+
+    </div>
+
+  </div>
+
+</ng-template>
+
+
+<div class="flex flex-col gap-4">
+
+  @for (node of nodes(); track node.id) {
+
+    @if (showAsSection(node)) {
+
+      <section class="flex flex-col gap-4">
+
+        <div class="flex flex-wrap items-center gap-3">
+
+          @if (depth() === 0) {
+
+            <span
+              class="inline-flex size-10 shrink-0
+                     items-center justify-center
+                     rounded-xl bg-brand-50
+                     dark:bg-brand-500/10"
+            >
+              <app-icon
+                name="academicCap"
+                size="sm"
+                classes="text-brand-600 dark:text-brand-400"
+              />
+            </span>
+
+          }
+
+          <h4
+            class="min-w-0 flex-1 text-sm font-semibold
+                   uppercase tracking-wide text-gray-800
+                   dark:text-white/90"
+          >
+            {{ node.nombre }}
+          </h4>
+
+          <ng-container
+            [ngTemplateOutlet]="hoursBadges"
+            [ngTemplateOutletContext]="{ $implicit: node }"
+          />
+
+        </div>
+
+        @if (ownDetails(node.id).length) {
+
+          <app-activity-consultation
+            [savedDetails]="ownDetails(node.id)"
+            [projects]="projects()"
+            [projectsByDetail]="projectsByDetail()"
+          />
+
+        }
+
+        <app-public-activity-tree
+          [nodes]="node.hijos"
+          [depth]="depth() + 1"
+          [activityTree]="activityTree()"
+          [savedDetails]="savedDetails()"
+          [projects]="projects()"
+          [projectsByDetail]="projectsByDetail()"
+        />
+
+      </section>
+
+    } @else {
+
+      <app-collapsible-section
+        class="block"
+        [expanded]="false"
+        contentClassName="flex flex-col gap-4"
+      >
+
+        <span
+          collapsibleSectionHeader
+          class="min-w-0 flex-1 text-sm font-medium
+                 uppercase tracking-wide text-gray-800
+                 dark:text-white/90"
+        >
+          {{ node.nombre }}
+        </span>
+
+        <div collapsibleSectionActions>
+
+          <ng-container
+            [ngTemplateOutlet]="hoursBadges"
+            [ngTemplateOutletContext]="{ $implicit: node }"
+          />
+
+        </div>
+
+        <app-activity-consultation
+          [activity]="node"
+          [savedDetails]="savedDetails()"
+          [projects]="projects()"
+          [projectsByDetail]="projectsByDetail()"
+        />
+
+      </app-collapsible-section>
+
+    }
+
+  }
+
+</div>

@@ -4,115 +4,108 @@
   iconName="briefcase"
   iconVariant="brand"
 >
-  <!-- TABLA DE CONTRATACIONES -->
-  <app-public-hiring-table
-    [records]="hiringRecords()"
-    [emptyMessage]="emptyMessage()"
-    (refreshRecords)="onRefreshRecords()"
-    (startProcess)="onStartProcess($event)"
-  />
 
-  <!-- ACCIONES DEL PLAN DE TRABAJO DIGITAL -->
-  @if (selectedHiringRecord()) {
+  <div
+    [attr.inert]="
+      stateTransitionBusy() ||
+      stateTransitionPending() !== null ||
+      supportDocumentsUploading() ||
+      supportDocumentDeletingFileId() !== null ||
+      supportDocumentPendingDeletion() !== null
+        ? ''
+        : null
+    "
+  >
+
+    <app-public-hiring-table
+      [records]="hiringRecords()"
+      [emptyMessage]="emptyMessage()"
+      [selectedHiringKeys]="selectedHiringKeys()"
+      (selectedHiringKeysChange)="onSelectedHiringKeysChange($event)"
+      (refreshRecords)="onRefreshRecords()"
+      (startProcess)="onStartProcess($event)"
+    />
+
+  </div>
+
+  @if (hiringRecordsRefreshRequired()) {
 
     <div
-      class="mt-4 flex flex-wrap items-center
-             justify-end gap-3"
+      class="mt-4 rounded-xl border border-warning-200
+             bg-warning-50 px-4 py-3 text-sm
+             text-warning-700"
     >
+      Actualiza las contrataciones antes de realizar otra acción.
+    </div>
 
-      <!-- PTD ESTIPULADO -->
-      @if (ptdCanDecide()) {
+  }
 
-        <!-- RECHAZAR PTD -->
-        <app-button
-          type="button"
-          size="sm"
-          variant="error"
-          [disabled]="
-            ptdDecisionSaving() ||
-            savingAcademicTraining() ||
-            supportDocumentsUploading() ||
-            supportDocumentDeletingFileId() !== null
-          "
-          (btnClick)="
-            onRequestPtdDecision('2')
-          "
-        >
-          Rechazar PTD
-        </app-button>
+  @if (selectedHiringRecord(); as record) {
 
-        <!-- APROBAR PTD -->
+  <div
+    class="mt-4 flex flex-wrap items-center
+           justify-end gap-3 border-t
+           border-gray-100 pt-4
+           dark:border-gray-800"
+  >
+
+    @if (stateTransitionBusy()) {
+
+      <span class="text-sm text-gray-500 dark:text-gray-400">
+        Actualizando contratación...
+      </span>
+
+    } @else if (nextStatesResource.isLoading()) {
+
+      <span class="text-sm text-gray-500 dark:text-gray-400">
+        Consultando acciones disponibles...
+      </span>
+
+    } @else if (nextStatesResource.error()) {
+
+      <span class="text-sm text-error-600">
+        No fue posible consultar las acciones disponibles.
+      </span>
+
+    } @else if (!record.puedeGestionar) {
+
+      <span
+        class="rounded-lg bg-gray-100
+               px-3 py-2 text-sm font-medium
+               text-gray-600
+               dark:bg-white/5 dark:text-gray-400"
+      >
+        Solo consulta
+      </span>
+
+    } @else if (nextStates().length === 0) {
+
+      <span class="text-sm text-gray-500 dark:text-gray-400">
+        No hay acciones disponibles.
+        Verifica los documentos obligatorios.
+      </span>
+
+    } @else {
+
+      @for (state of nextStates(); track state.id) {
+
         <app-button
           type="button"
           size="sm"
           variant="primary"
-          [disabled]="
-            ptdDecisionSaving() ||
-            savingAcademicTraining() ||
-            supportDocumentsUploading() ||
-            supportDocumentDeletingFileId() !== null
-          "
-          (btnClick)="
-            onRequestPtdDecision('1')
-          "
+          [disabled]="stateTransitionDisabled()"
+          (btnClick)="onRequestStateTransition(state)"
         >
-          Aprobar PTD
+          {{ state.nombre }}
         </app-button>
 
       }
 
-      <!-- PTD ACEPTADO -->
-      @else if (
-        ptdEstado() === 'aceptado' ||
-        ptdEstado() === '1'
-      ) {
+    }
 
-        <span
-          class="rounded-lg bg-green-50
-                 px-4 py-2 text-sm font-semibold
-                 text-green-700
-                 dark:bg-green-500/10
-                 dark:text-green-400"
-        >
-          PTD aceptado
-        </span>
+  </div>
 
-      }
-
-      <!-- PTD RECHAZADO -->
-      @else if (
-        ptdEstado() === 'rechazado' ||
-        ptdEstado() === '2'
-      ) {
-
-        <span
-          class="rounded-lg bg-red-50
-                 px-4 py-2 text-sm font-semibold
-                 text-red-700
-                 dark:bg-red-500/10
-                 dark:text-red-400"
-        >
-          PTD rechazado
-        </span>
-
-      }
-
-      <!-- SIN PTD DISPONIBLE -->
-      @else {
-
-        <span
-          class="text-sm text-gray-500
-                 dark:text-gray-400"
-        >
-          No hay un PTD estipulado
-          disponible para decidir.
-        </span>
-
-      }
-
-    </div>
-
-  }
+}
 
 </app-section-frame>
 
@@ -120,6 +113,7 @@
   <div class="mt-5">
 
     @if (isLoadingBasicInformation()) {
+
       <div
         class="rounded-2xl border border-dashed border-gray-200
                bg-white px-5 py-8 text-center text-sm text-gray-500
@@ -129,10 +123,12 @@
       </div>
 
     } @else if (basicInformationError()) {
+
       <div
         class="rounded-2xl border border-error-200 bg-error-50
                px-5 py-6 text-sm text-error-600
-               dark:border-error-500/30 dark:bg-error-500/10"
+               dark:border-error-500/30 dark:bg-error-500/10
+               dark:text-error-400"
       >
         No fue posible cargar la información básica del docente.
       </div>
@@ -147,120 +143,53 @@
         <!-- COLUMNA IZQUIERDA -->
         <div class="min-w-0 flex flex-col gap-5">
 
-          <!-- INFORMACIÓN BÁSICA -->
           <app-public-basic-information
             [information]="information"
-          />
-
-          <!-- FORMACIÓN ACADÉMICA -->
-          <app-public-academic-training
-            [academicLevels]="academicLevels()"
-            [academicTitles]="academicTitles()"
-            [countries]="countries()"
-            [titlesLoading]="titlesLoading()"
-            [saving]="savingAcademicTraining()"
-            [readOnly]="ptdEditsBlocked()"
-
-            [latestTraining]="latestAcademicTraining()"
-            [loadingLatest]="academicTrainingLoading()"
-            [latestLoadError]="academicTrainingLoadError()"
-
-            (academicLevelChange)="onAcademicLevelChange($event)"
-            (titleQueryChange)="onTitleQueryChange($event)"
-            (saveTraining)="onSaveAcademicTraining($event)"
           />
 
         </div>
 
         <!-- COLUMNA DERECHA -->
-        <div class="min-w-0 space-y-4">
+        <div class="min-w-0 flex flex-col gap-5">
 
           <!-- ACTIVIDADES -->
           <app-public-activities
             [activities]="activities()"
-            [observation]="activityObservation()"
             [loading]="activitiesLoading()"
             [error]="activitiesLoadError()"
             [expanded]="activitiesExpanded()"
-            (expandedChange)="
-              onActivitiesExpandedChange(
-                $event
-              )
-            "
-          />
-
-          <!-- PLAN DE TRABAJO DIGITAL -->
-          <app-public-digital-work-plan
-            [plan]="digitalWorkPlan()"
-            [loading]="digitalWorkPlanLoading()"
-            [error]="digitalWorkPlanLoadError()"
-            [expanded]="digitalWorkPlanExpanded()"
-
-            (expandedChange)="
-              onDigitalWorkPlanExpandedChange(
-                $event
-              )
-            "
+            (expandedChange)="onActivitiesExpandedChange($event)"
           />
 
           <!-- DOCUMENTOS DE SOPORTE -->
           <app-public-support-documents
             [categories]="supportDocumentCategories()"
             [documents]="supportDocuments()"
-
             [loading]="supportDocumentsLoading()"
             [error]="supportDocumentsLoadError()"
-
             [expanded]="supportDocumentsExpanded()"
-
             [uploading]="supportDocumentsUploading()"
             [uploadProgress]="supportDocumentsUploadProgress()"
-
             [downloadingFileId]="supportDocumentDownloadingFileId()"
-
             [deleting]="supportDocumentDeletingFileId() !== null"
-            [readOnly]="ptdEditsBlocked()"
-
-            (expandedChange)="
-              onSupportDocumentsExpandedChange(
-                $event
-              )
-            "
-
-            (uploadRequested)="
-              onUploadSupportDocuments(
-                $event
-              )
-            "
-
-            (viewRequested)="
-              onViewSupportDocument(
-                $event
-              )
-            "
-
-            (downloadRequested)="
-              onDownloadSupportDocument(
-                $event
-              )
-            "
-
-            (deleteRequested)="
-              onRequestDeleteSupportDocument($event)
-            "
-
+            [readOnly]="documentEditsBlocked()"
+            (expandedChange)="onSupportDocumentsExpandedChange($event)"
+            (uploadRequested)="onUploadSupportDocuments($event)"
+            (viewRequested)="onViewSupportDocument($event)"
+            (downloadRequested)="onDownloadSupportDocument($event)"
+            (deleteRequested)="onRequestDeleteSupportDocument($event)"
           />
 
         </div>
 
       </div>
+
     }
 
   </div>
-
 }
 
-<!-- VISOR DE DOCUMENTOS PTD -->
+<!-- VISOR DE DOCUMENTOS -->
 <app-document-preview
   [isOpen]="supportDocumentPreviewOpen()"
   [autoLoad]="false"
@@ -273,93 +202,62 @@
   (download)="downloadSupportDocumentPreview()"
 />
 
-<!-- CONFIRMACIÓN DE ELIMINACIÓN DOCUMENTAL PTD -->
+<!-- CONFIRMACIÓN DE ELIMINACIÓN DOCUMENTAL -->
 <app-new-modal
-  [isOpen]="
-    supportDocumentPendingDeletion() !== null
-  "
-
+  [isOpen]="supportDocumentPendingDeletion() !== null"
   title="Eliminar documento"
-
   [message]="
     '¿Estás seguro de que deseas eliminar el documento «' +
     (supportDocumentPendingDeletion()?.archivo?.nombre ?? '') +
     '»? Esta acción no se puede deshacer.'
   "
-
   variant="danger"
-
   [buttonText]="
     supportDocumentDeletingFileId() !== null
       ? 'Eliminando...'
       : 'Sí, eliminar'
   "
-
   [showCancelButton]="true"
-
   cancelButtonText="No, cancelar"
-
-  (confirm)="
-    confirmDeleteSupportDocument()
-  "
-
-  (close)="
-    closeSupportDocumentDeleteModal()
-  "
+  (confirm)="confirmDeleteSupportDocument()"
+  (close)="closeSupportDocumentDeleteModal()"
 />
 
-<!--
-  CONFIRMACIÓN DE DECISIÓN DEFINITIVA
-  DEL PLAN DE TRABAJO DIGITAL
--->
-<app-new-modal
+<!-- CONFIRMACIÓN DEL CAMBIO DE ESTADO -->
 
-  [isOpen]="
-    ptdDecisionPending() !== null
-  "
+@if (stateTransitionPending(); as pending) {
 
-  [title]="
-    ptdDecisionPending()?.nuevoEstado === '1'
-      ? 'Aprobar Plan de Trabajo Digital'
-      : 'Rechazar Plan de Trabajo Digital'
-  "
+  <app-new-modal
 
-  [message]="
-    ptdDecisionPending()?.nuevoEstado === '1'
-      ? '¿Confirmas que deseas aprobar este Plan de Trabajo Digital? Después no podrás modificar la información ni los documentos de esta contratación.'
-      : '¿Confirmas que deseas rechazar este Plan de Trabajo Digital? Después no podrás modificar la información ni los documentos de esta contratación.'
-  "
+    [isOpen]="true"
 
-  [variant]="
-    ptdDecisionPending()?.nuevoEstado === '1'
-      ? 'success'
-      : 'danger'
-  "
+    [title]="pending.state.nombre"
 
-  [buttonText]="
-    ptdDecisionSaving()
-      ? 'Guardando...'
-      : (
-          ptdDecisionPending()?.nuevoEstado === '1'
-            ? 'Sí, aprobar'
-            : 'Sí, rechazar'
-        )
-  "
+    [message]="
+      '¿Confirmas que deseas continuar con la acción «'
+      + pending.state.nombre
+      + '»? La contratación cambiará de estado según el flujo configurado.'
+    "
 
-  [showCancelButton]="true"
+    variant="info"
 
-  cancelButtonText="Cancelar"
+    [buttonText]="
+      stateTransitionBusy()
+        ? 'Guardando...'
+        : 'Sí, confirmar'
+    "
 
-  [showCloseButton]="
-    !ptdDecisionSaving()
-  "
+    [showCancelButton]="!stateTransitionBusy()"
 
-  (confirm)="
-    confirmPtdDecision()
-  "
+    cancelButtonText="Cancelar"
 
-  (close)="
-    closePtdDecisionModal()
-  "
+    [showCloseButton]="!stateTransitionBusy()"
 
-/>
+    (confirm)="confirmStateTransition()"
+
+    (close)="closeStateTransitionModal()"
+
+  />
+
+}
+

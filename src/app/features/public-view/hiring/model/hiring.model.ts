@@ -1,24 +1,52 @@
-export interface PublicHiringRecord {
-  idCarga: number;
+import {
+  ActivityTypeNode,
+  ActivityRestrictionItem,
+} from '../../../configuration/professor-preload/model/professor-activities.model';
+
+import {
+  ProfessorLoadDetailItem,
+} from '../../../configuration/professor-preload/model/professor-load-detail.model';
+
+import {
+  ProfessorProjectItem,
+} from '../../../configuration/professor-preload/model/professor-project.model';
+
+export interface PublicNextState {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  tipo: string | null;
+  orden: string | null;
+}
+
+export interface PublicLoadStateTransition {
   idCargaDocente: number;
-  idConvocatoriaPreasignacion: number;
-  idConvocatoriaContratacion: number;
-  idCoordinacion: number;
-  idUnidadRegional: number;
-  idNivelEducativo: number;
-  idModalidadContratacion: number | null;
+  idEstado: number;
+  idEstadoDestino: number;
+  comentario?: string | null;
+}
+
+export interface PublicHiringRecord {
+  idCargaDocente: number;
+  idConvocatoria: number;
+  idTipoVinculacionConvocatoria: number;
+  idTipoVinculacion: number;
+  idCoordinacion: number | null;
+  idUnidadRegional: number | null;
+  idEstado: number;
 
   convocatoria: string | null;
-  nivelEducativo: string | null;
   unidadRegional: string | null;
   coordinacion: string | null;
-  modalidadContratacion: string | null;
+  tipoVinculacion: string | null;
 
   fechaInicio: string | null;
   fechaFin: string | null;
 
   estadoCategorizacion: string | null;
-  estadoPlanTrabajo: string | null;
+  nombreEstado: string | null;
+
+  puedeGestionar: boolean;
 }
 
 export interface PublicBasicInformation {
@@ -122,8 +150,24 @@ export interface PublicActivitySummary {
 }
 
 export interface PublicActivitiesResponse {
+
   actividades: PublicActivitySummary[];
-  observacion: string | null;
+
+  tiposActividades: ActivityTypeNode[];
+
+  restricciones: ActivityRestrictionItem[];
+
+  detalles: ProfessorLoadDetailItem[];
+
+  proyectos: ProfessorProjectItem[];
+
+  proyectosPorDetalle: Record<number, number>;
+
+  minimoHoras: string | null;
+
+  maximoHoras: string | null;
+
+  tipoHoras: string | null;
 }
 
 export interface PublicDigitalWorkPlanItem {
@@ -151,14 +195,15 @@ export interface PublicDigitalWorkPlan {
 export interface PublicSupportDocumentFile {
   id: string;
   nombre: string;
-  path: string;
   extension: string;
   tamano: number;
+  estado: string | null;
 }
 
 export interface PublicSupportDocumentCategory {
   codigo: string;
   nombre: string;
+  obligatorio: boolean;
   archivos: PublicSupportDocumentFile[];
 }
 

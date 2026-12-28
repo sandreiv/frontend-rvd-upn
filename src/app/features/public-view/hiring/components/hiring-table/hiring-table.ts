@@ -39,80 +39,55 @@ export class HiringTable {
   readonly rowIdentity = (
     row: PublicHiringRecord,
   ): string =>
-    `${row.idConvocatoriaContratacion}-${row.idCargaDocente}`;
+    String(row.idCargaDocente);
 
-  readonly columns: DataTableColumn<
-    PublicHiringRecord
-  >[] = [
+  readonly columns: DataTableColumn<PublicHiringRecord>[] = [
     {
       id: 'convocatoria',
       header: 'Convocatoria',
-      cell: (row) =>
-        row.convocatoria || '-',
-      formatAsSentence: true,
-      sortable: true,
-    },
-    {
-      id: 'nivelEducativo',
-      header: 'Nivel educativo',
-      cell: (row) =>
-        row.nivelEducativo || '-',
+      cell: (row) => row.convocatoria || '-',
       formatAsSentence: true,
       sortable: true,
     },
     {
       id: 'unidadRegional',
       header: 'Unidad',
-      cell: (row) =>
-        row.unidadRegional || '-',
+      cell: (row) => row.unidadRegional || '-',
       formatAsSentence: true,
       sortable: true,
     },
     {
       id: 'coordinacion',
       header: 'Coordinación',
-      cell: (row) =>
-        row.coordinacion || '-',
+      cell: (row) => row.coordinacion || '-',
       formatAsSentence: true,
       sortable: true,
     },
     {
-      id: 'modalidadContratacion',
-      header: 'Modalidad de contratación',
-      cell: (row) =>
-        row.modalidadContratacion || '-',
+      id: 'tipoVinculacion',
+      header: 'Tipo de vinculación',
+      cell: (row) => row.tipoVinculacion || '-',
       formatAsSentence: true,
       sortable: true,
     },
     {
       id: 'fechaInicio',
       header: 'Fecha inicio',
-      cell: (row) =>
-        row.fechaInicio || '-',
+      cell: (row) => row.fechaInicio || '-',
       formatAsDate: true,
       sortable: true,
     },
     {
       id: 'fechaFin',
       header: 'Fecha fin',
-      cell: (row) =>
-        row.fechaFin || '-',
+      cell: (row) => row.fechaFin || '-',
       formatAsDate: true,
       sortable: true,
     },
     {
-    id: 'estadoCategorizacion',
-    header: 'Estado categorizado',
-    cell: (row) =>
-        row.estadoCategorizacion || '-',
-    formatAsSentence: true,
-    sortable: true,
-    },
-    {
-      id: 'estadoPlanTrabajo',
-      header: 'Plan de trabajo',
-      cell: (row) =>
-        row.estadoPlanTrabajo || '-',
+      id: 'estadoCategorizacion',
+      header: 'Estado categorizado',
+      cell: (row) => row.estadoCategorizacion || '-',
       formatAsSentence: true,
       sortable: true,
     },
