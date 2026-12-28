@@ -107,146 +107,148 @@
           Cargando docentes...
         </p>
       } @else if (filteredProfessors().length) {
-        <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          @for (professor of filteredProfessors(); track professor.idCargaDocente) {
-            <article
-              class="flex flex-col gap-3 rounded-xl border bg-white p-3 transition dark:bg-white/3"
-              [class.border-brand-400]="isProfessorSelected(professor)"
-              [class.ring-1]="isProfessorSelected(professor)"
-              [class.ring-brand-400/30]="isProfessorSelected(professor)"
-              [class.border-gray-200]="!isProfessorSelected(professor)"
-              [class.dark:border-white/10]="!isProfessorSelected(professor)"
-            >
-              <div class="flex min-w-0 items-start justify-between gap-2">
-                <div class="flex min-w-0 flex-1 items-start gap-2">
-                  <div class="pt-0.5">
-                    <app-checkbox
-                      [checked]="isProfessorSelected(professor)"
-                      [disabled]="!canUseBulkSelection() || isSubmittingBulk() || professor.idCargaDocente == null"
-                      (checkedChange)="onToggleProfessorSelection(professor, $event)"
-                    />
+        <div class="mt-5 max-h-[560px] overflow-y-auto overscroll-contain pr-2">
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            @for (professor of filteredProfessors(); track professor.idCargaDocente) {
+              <article
+                class="flex flex-col gap-3 rounded-xl border bg-white p-3 transition dark:bg-white/3"
+                [class.border-brand-400]="isProfessorSelected(professor)"
+                [class.ring-1]="isProfessorSelected(professor)"
+                [class.ring-brand-400/30]="isProfessorSelected(professor)"
+                [class.border-gray-200]="!isProfessorSelected(professor)"
+                [class.dark:border-white/10]="!isProfessorSelected(professor)"
+              >
+                <div class="flex min-w-0 items-start justify-between gap-2">
+                  <div class="flex min-w-0 flex-1 items-start gap-2">
+                    <div class="pt-0.5">
+                      <app-checkbox
+                        [checked]="isProfessorSelected(professor)"
+                        [disabled]="!canUseBulkSelection() || isSubmittingBulk() || professor.idCargaDocente == null"
+                        (checkedChange)="onToggleProfessorSelection(professor, $event)"
+                      />
+                    </div>
+
+                    <p
+                      class="min-w-0 truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
+                      [title]="professorDisplayName(professor)"
+                    >
+                      {{ professorDisplayName(professor) }}
+                    </p>
                   </div>
 
-                  <p
-                    class="min-w-0 truncate text-sm font-semibold leading-tight text-gray-900 dark:text-white/90"
-                    [title]="professorDisplayName(professor)"
-                  >
-                    {{ professorDisplayName(professor) }}
-                  </p>
-                </div>
+                  <div class="relative shrink-0">
+                    <button
+                      #professorMenuBtn
+                      type="button"
+                      class="dropdown-toggle inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
+                      [class.bg-gray-100]="openMenuKey() === professorMenuKey(professor)"
+                      [class.dark:bg-white/10]="openMenuKey() === professorMenuKey(professor)"
+                      [attr.aria-label]="'Acciones para ' + professorDisplayName(professor)"
+                      [attr.aria-expanded]="openMenuKey() === professorMenuKey(professor)"
+                      (click)="toggleProfessorMenu(professorMenuKey(professor))"
+                    >
+                      <app-icon name="ellipsisVertical" size="sm" />
+                    </button>
 
-                <div class="relative shrink-0">
-                  <button
-                    #professorMenuBtn
-                    type="button"
-                    class="dropdown-toggle inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5"
-                    [class.bg-gray-100]="openMenuKey() === professorMenuKey(professor)"
-                    [class.dark:bg-white/10]="openMenuKey() === professorMenuKey(professor)"
-                    [attr.aria-label]="'Acciones para ' + professorDisplayName(professor)"
-                    [attr.aria-expanded]="openMenuKey() === professorMenuKey(professor)"
-                    (click)="toggleProfessorMenu(professorMenuKey(professor))"
-                  >
-                    <app-icon name="ellipsisVertical" size="sm" />
-                  </button>
-
-                  <app-dropdown
-                    [isOpen]="openMenuKey() === professorMenuKey(professor)"
-                    [anchor]="professorMenuBtn"
-                    className="w-56 p-2"
-                    (close)="closeProfessorMenu()"
-                  >
-                    @for (action of professorMenuActions; track action.id) {
-                      @if (action.id === 'resumen' || (
-                            action.id === 'eliminar-resolucion' &&
-                            professor.numeroResolucion?.trim() &&
-                            professor.idDocumentoVinculacion == null
-                          )) {
-                        <app-item (itemClick)="onProfessorMenuAction(action.id, professor)">
-                          <span
-                            class="inline-flex items-center gap-2"
-                            [class]="action.className ?? ''"
-                          >
-                            <app-icon [name]="action.icon" size="xs" />
-                            {{ action.label }}
-                          </span>
-                        </app-item>
+                    <app-dropdown
+                      [isOpen]="openMenuKey() === professorMenuKey(professor)"
+                      [anchor]="professorMenuBtn"
+                      className="w-56 p-2"
+                      (close)="closeProfessorMenu()"
+                    >
+                      @for (action of professorMenuActions; track action.id) {
+                        @if (action.id === 'resumen' || (
+                              action.id === 'eliminar-resolucion' &&
+                              professor.resolucion.numeroResolucion?.trim() &&
+                              professor.resolucion.idDocumentoVinculacion == null
+                            )) {
+                          <app-item (itemClick)="onProfessorMenuAction(action.id, professor)">
+                            <span
+                              class="inline-flex items-center gap-2"
+                              [class]="action.className ?? ''"
+                            >
+                              <app-icon [name]="action.icon" size="xs" />
+                              {{ action.label }}
+                            </span>
+                          </app-item>
+                        }
                       }
-                    }
 
-                    @if (professor.numeroResolucion?.trim() && professor.idDocumentoVinculacion != null) {
-                      @for (state of menuNextStates(); track state.id) {
-                        <app-item (itemClick)="confirmDeleteNorm()">
-                          <span
-                            class="inline-flex items-center gap-2"
-                            [class]="'text-error-600 dark:text-error-400'"
-                          >
-                            <app-icon name="arrowUturnLeft" size="xs" />
-                            Volver a "{{ state.nombre }}"
-                          </span>
-                        </app-item>
+                      @if (professor.resolucion.numeroResolucion?.trim() && professor.resolucion.idDocumentoVinculacion != null) {
+                        @for (state of menuNextStates(); track state.id) {
+                          <app-item (itemClick)="confirmDeleteNorm()">
+                            <span
+                              class="inline-flex items-center gap-2"
+                              [class]="'text-error-600 dark:text-error-400'"
+                            >
+                              <app-icon name="arrowUturnLeft" size="xs" />
+                              Volver a "{{ state.nombre }}"
+                            </span>
+                          </app-item>
+                        }
                       }
-                    }
-                  </app-dropdown>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
-                  <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
-                    Cédula
-                  </p>
-
-                  <p
-                    class="mt-1 truncate text-xs font-semibold leading-tight text-gray-900 dark:text-white/90"
-                    [title]="professor.documentoIdentidad || 'No disponible'"
-                  >
-                    {{ professor.documentoIdentidad || 'No disponible' }}
-                  </p>
+                    </app-dropdown>
+                  </div>
                 </div>
 
-                <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
-                  <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
-                    Resolución
-                  </p>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
+                    <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
+                      Cédula
+                    </p>
 
-                  <p
-                    class="mt-1 truncate text-xs font-semibold leading-tight text-gray-900 dark:text-white/90"
-                    [title]="professor.numeroResolucion || 'Sin resolución'"
-                  >
-                    {{ professor.numeroResolucion || 'Sin resolución' }}
-                  </p>
+                    <p
+                      class="mt-1 truncate text-xs font-semibold leading-tight text-gray-900 dark:text-white/90"
+                      [title]="professor.documentoIdentidad || 'No disponible'"
+                    >
+                      {{ professor.documentoIdentidad || 'No disponible' }}
+                    </p>
+                  </div>
+
+                  <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
+                    <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
+                      Resolución
+                    </p>
+
+                    <p
+                      class="mt-1 truncate text-xs font-semibold leading-tight text-gray-900 dark:text-white/90"
+                      [title]="professor.resolucion.numeroResolucion || 'Sin resolución'"
+                    >
+                      {{ professor.resolucion.numeroResolucion || 'Sin resolución' }}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div class="grid grid-cols-2 gap-2">
-                <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
-                  <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
-                    Clasificación docente
-                  </p>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
+                    <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
+                      Clasificación docente
+                    </p>
 
-                  <p
-                    class="mt-1 truncate text-xs font-medium leading-tight text-gray-800 dark:text-gray-200"
-                    [title]="selectedLinkageType()?.clasificacionDocente?.descripcion || 'No asignada'"
-                  >
-                    {{ selectedLinkageType()?.clasificacionDocente?.descripcion || 'No asignada' }}
-                  </p>
+                    <p
+                      class="mt-1 truncate text-xs font-medium leading-tight text-gray-800 dark:text-gray-200"
+                      [title]="selectedLinkageType()?.clasificacionDocente?.descripcion || 'No asignada'"
+                    >
+                      {{ selectedLinkageType()?.clasificacionDocente?.descripcion || 'No asignada' }}
+                    </p>
+                  </div>
+
+                  <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
+                    <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
+                      Dedicación docente
+                    </p>
+
+                    <p
+                      class="mt-1 truncate text-xs font-medium leading-tight text-gray-800 dark:text-gray-200"
+                      [title]="selectedLinkageType()?.dedicacionDocente?.descripcion || 'No asignada'"
+                    >
+                      {{ selectedLinkageType()?.dedicacionDocente?.descripcion || 'No asignada' }}
+                    </p>
+                  </div>
                 </div>
-
-                <div class="rounded-lg bg-gray-50 px-2.5 py-2 dark:bg-white/5">
-                  <p class="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">
-                    Dedicación docente
-                  </p>
-
-                  <p
-                    class="mt-1 truncate text-xs font-medium leading-tight text-gray-800 dark:text-gray-200"
-                    [title]="selectedLinkageType()?.dedicacionDocente?.descripcion || 'No asignada'"
-                  >
-                    {{ selectedLinkageType()?.dedicacionDocente?.descripcion || 'No asignada' }}
-                  </p>
-                </div>
-              </div>
-            </article>
-          }
+              </article>
+            }
+          </div>
         </div>
       } @else {
         <p class="mt-4 rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400">
@@ -329,4 +331,12 @@
   [linkageTypes]="linkageTypes()"
   (accept)="onAssignResolutions($event)"
   (close)="isAssignResolutionModalOpen.set(false)"
+/>
+
+<app-generate-resolution-document-modal
+  [isOpen]="isGenerateResolutionModalOpen()"
+  [professors]="selectedProfessors()"
+  [linkageTypes]="linkageTypes()"
+  (accept)="onGenerateResolutionDocument($event)"
+  (close)="isGenerateResolutionModalOpen.set(false)"
 />

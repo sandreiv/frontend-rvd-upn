@@ -5,7 +5,7 @@ import { CoordinationApiItem, CoordinationItem, CoordinationPreloadCallApi, norm
 import { UniversityPeriodItem } from "../../preload-call/model/preload-call.model";
 import { ProfessorLoadSummary } from "../../dean-verification/model/professor-load-summary.model";
 import { ChangeProfessorLoadStateRequest, ProfessorLoadState } from "../../professor-preload/model/professor-load.model";
-import { AssignResolutionPayload, ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
+import { AssignResolutionPayload, GenerateResolutionDocumentPayload, NormCatalogs, ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
 
 @Injectable({
   providedIn: 'root',
@@ -51,6 +51,17 @@ export class ResolutionsService {
   }
 
   /**
+   * Obtiene los catálogos requeridos para administrar la generación de la norma.
+   *
+   * @returns Observable con los catálogos disponibles.
+  */
+  getCatalogs(): Observable<NormCatalogs> {
+    return this.webRequestService.get<NormCatalogs>(
+      `${this.endpoint}/catalogs`,
+    );
+  }
+
+  /**
    * Lista tipos de vinculación de la convocatoria con sus docentes del perfil Admin resoluciones.
    * El backend filtra por PERFILESTADO y evita el N+1 de tipos más docentes.
    *
@@ -88,7 +99,7 @@ export class ResolutionsService {
    * Asigna números de resolución con fechas comunes a los docentes seleccionados
    * 
    * @param payload Información de la resolución y los docentes asociados.
-   * @returns Observable sin contenido cuando la actualización finaliza correctamente.
+   * @returns Observable sin contenido cuando la creación finaliza correctamente.
    */
   assignResolutionsNumbers(payload: AssignResolutionPayload): Observable<void> {
     return this.webRequestService.post<void>(
@@ -106,6 +117,20 @@ export class ResolutionsService {
     return this.webRequestService.put<void>(
       `${this.endpoint}/remove-resolution-number/${idCargaDocente}`,
       { }
+    );
+  }
+
+  /**
+   * Asigna la información general de la norma a los docentes seleccionados, creando diferentes
+   * registros de normas dependiendo de las fechas asignadas a cada docente
+   * 
+   * @param payload Información de la norma y los docentes asociados
+   * @returns Observable sin contenido cuando la creación finaliza correctamente.
+   */
+  generateNormDocument(payload: GenerateResolutionDocumentPayload): Observable<void> {
+    return this.webRequestService.post<void>(
+      `${this.endpoint}/generate-norm-document`,
+      payload
     );
   }
 

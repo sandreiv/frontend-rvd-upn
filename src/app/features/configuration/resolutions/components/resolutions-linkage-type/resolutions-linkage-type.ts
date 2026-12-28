@@ -26,6 +26,7 @@ import { CoordinationItem } from '../../../professor-preload/model/coordination.
 
 import {
   AssignResolutionPayload,
+  GenerateResolutionDocumentPayload,
   ResolutionLinkageTypeWithProfessorsItem,
   ResolutionProfessorLoadItem,
 } from '../../model/resolutions.model';
@@ -51,6 +52,7 @@ import { finalize } from 'rxjs';
 import { Checkbox } from '../../../../../shared/components/form/input/checkbox';
 import { Button } from '../../../../../shared/ui/button/button';
 import { AssignResolutionsModal } from '../assign-resolutions-modal/assign-resolutions-modal';
+import { GenerateResolutionDocumentModal } from '../generate-resolution-document-modal/generate-resolution-document-modal';
 
 type BadgeTone = ProfessorLoadBadgeTone;
 
@@ -116,7 +118,7 @@ const ON_REGISTER_STATE = '0';
 
 @Component({
   selector: 'app-resolutions-linkage-type',
-  imports: [TabBar, Icon, ResolutionsProfessorSummaryModal, NewModal, Dropdown, Item, Checkbox, Button, AssignResolutionsModal],
+  imports: [TabBar, Icon, ResolutionsProfessorSummaryModal, NewModal, Dropdown, Item, Checkbox, Button, AssignResolutionsModal, GenerateResolutionDocumentModal],
   templateUrl: './resolutions-linkage-type.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -138,6 +140,7 @@ export class ResolutionsLinkageType {
   readonly professorToDelete = signal<ResolutionProfessorLoadItem | null>(null);
   readonly isRemovingResolution = signal(false);
   readonly isAssignResolutionModalOpen = signal(false);
+  readonly isGenerateResolutionModalOpen = signal(false);
 
   readonly professorSearchTerm = signal('');
   readonly resolutionFilter = signal<ResolutionFilter>('SIN_RESOLUCION');
@@ -207,8 +210,8 @@ export class ResolutionsLinkageType {
       const professor = this.menuProfessor();
 
       if (
-        !professor?.numeroResolucion?.trim() ||
-        professor.idDocumentoVinculacion == null
+        !professor?.resolucion.numeroResolucion?.trim() ||
+        professor.resolucion.idDocumentoVinculacion == null
       ) {
         return undefined;
       }
@@ -330,8 +333,8 @@ export class ResolutionsLinkageType {
     const filter = this.resolutionFilter();
 
     return professors.filter((professor) => {
-      const hasResolution = !!professor.numeroResolucion?.trim();
-      const hasLinkageDocument = professor.idDocumentoVinculacion != null;
+      const hasResolution = !!professor.resolucion.numeroResolucion?.trim();
+      const hasLinkageDocument = professor.resolucion.idDocumentoVinculacion != null;
 
       const matchesFilter =
         filter === 'SIN_RESOLUCION'
@@ -401,7 +404,7 @@ export class ResolutionsLinkageType {
     return (
       selected.length > 0 &&
       selected.every(
-        (professor) => !professor.numeroResolucion?.trim(),
+        (professor) => !professor.resolucion.numeroResolucion?.trim(),
       )
     );
   });
@@ -412,7 +415,7 @@ export class ResolutionsLinkageType {
     return (
       selected.length > 0 &&
       selected.every(
-        (professor) => !!professor.numeroResolucion?.trim() && professor.idDocumentoVinculacion == null,
+        (professor) => !!professor.resolucion.numeroResolucion?.trim() && professor.resolucion.idDocumentoVinculacion == null,
       )
     );
   });
@@ -460,7 +463,7 @@ export class ResolutionsLinkageType {
       return '';
     }
 
-    return `¿Está seguro de eliminar la resolución ${professor.numeroResolucion} del docente ${this.professorDisplayName(professor)}? Esta acción requiere confirmación.`;
+    return `¿Está seguro de eliminar la resolución ${professor.resolucion.numeroResolucion} del docente ${this.professorDisplayName(professor)}? Esta acción requiere confirmación.`;
   });
 
   constructor() {
@@ -536,7 +539,33 @@ export class ResolutionsLinkageType {
   }
 
   generateResolutionDocument(): void {
-    
+    if (!this.canGenerateResolution()) {
+      return;
+    }
+
+    this.isGenerateResolutionModalOpen.set(true);
+  }
+
+  onGenerateResolutionDocument(payload: GenerateResolutionDocumentPayload): void {
+    if (this.isSubmittingBulk()) {
+      return;
+    }
+
+    this.isSubmittingBulk.set(true);
+
+    this.resolutionsService
+      .generateNormDocument(payload)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSubmittingBulk.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.isGenerateResolutionModalOpen.set(false);
+          this.clearSelection();
+          this.linkageBundleResource.reload();
+        },
+      });
   }
 
   // Eliminar documento generado y norma
@@ -591,7 +620,7 @@ export class ResolutionsLinkageType {
         break;
 
       case 'eliminar-resolucion':
-        if (!professor.numeroResolucion?.trim() || professor.idDocumentoVinculacion != null) {
+        if (!professor.resolucion.numeroResolucion?.trim() || professor.resolucion.idDocumentoVinculacion != null) {
           return;
         }
 
@@ -669,7 +698,7 @@ export class ResolutionsLinkageType {
 
       const selectedHasResolution =
         selected.length > 0
-          ? !!selected[0].numeroResolucion?.trim()
+          ? !!selected[0].resolucion.numeroResolucion?.trim()
           : null;
 
       visible.forEach((professor) => {
@@ -679,7 +708,7 @@ export class ResolutionsLinkageType {
           return;
         }
 
-        const professorHasResolution = !!professor.numeroResolucion?.trim();
+        const professorHasResolution = !!professor.resolucion.numeroResolucion?.trim();
 
         if (
           selectedHasResolution === null ||
@@ -765,8 +794,8 @@ export class ResolutionsLinkageType {
       return true;
     }
 
-    const selectedHaveResolution = !!selected[0].numeroResolucion?.trim();
-    const professorHasResolution = !!professor.numeroResolucion?.trim();
+    const selectedHaveResolution = !!selected[0].resolucion.numeroResolucion?.trim();
+    const professorHasResolution = !!professor.resolucion.numeroResolucion?.trim();
 
     return selectedHaveResolution === professorHasResolution;
   }
