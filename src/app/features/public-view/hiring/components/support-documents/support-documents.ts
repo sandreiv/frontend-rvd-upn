@@ -15,6 +15,10 @@ import {
 } from '../../../../../shared/ui/icon/icon';
 
 import {
+    Badge,
+} from '../../../../../shared/ui/badge/badge';
+
+import {
     PublicSupportDocumentCategory,
     PublicSupportDocumentFile,
     PublicSupportDocuments,
@@ -40,6 +44,7 @@ export interface SupportDocumentsUploadRequest {
     imports: [
         CollapsibleSection,
         Icon,
+        Badge,
     ],
 
     templateUrl: './support-documents.html',

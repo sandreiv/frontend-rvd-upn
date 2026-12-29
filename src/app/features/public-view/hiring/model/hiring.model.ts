@@ -198,6 +198,10 @@ export interface PublicSupportDocumentFile {
   extension: string;
   tamano: number;
   estado: string | null;
+  nombreEstado: string;
+  pendiente: boolean;
+  aprobado: boolean;
+  rechazado: boolean;
 }
 
 export interface PublicSupportDocumentCategory {
