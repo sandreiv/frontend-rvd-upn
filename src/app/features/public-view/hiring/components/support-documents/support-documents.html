@@ -515,7 +515,7 @@
                 class="px-4 py-4 text-center"
               >
 
-                @if (categoria.habilitada && !readOnly()) {
+                @if (canAddFiles(categoria)) {
 
                   <input
                     #documentInput

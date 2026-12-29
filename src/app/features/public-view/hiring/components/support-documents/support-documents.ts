@@ -235,6 +235,22 @@ export class SupportDocuments {
         return archivo.aprobado;
     }
 
+    // Verifica si la categoría permite agregar archivos
+
+    canAddFiles(categoria: SupportDocumentRow): boolean {
+
+        return categoria.habilitada &&
+            !this.readOnly() &&
+            (
+                categoria.archivos.length === 0 ||
+                categoria.archivos.some(
+                    archivo => !archivo.aprobado,
+                )
+            );
+
+    }
+
+
     canDelete(archivo: PublicSupportDocumentFile): boolean {
         return !this.readOnly() && !archivo.aprobado;
     }
@@ -281,14 +297,11 @@ export class SupportDocuments {
             return;
         }
 
-        const categoriaHabilitada =
-            this.categories().some(
-                categoria =>
-                    categoria.codigo ===
-                    codigoCategoria,
-            );
+        const categoria = this.rows().find(
+            fila => fila.codigo === codigoCategoria,
+        );
 
-        if (!categoriaHabilitada) {
+        if (!categoria || !this.canAddFiles(categoria)) {
             return;
         }
 
