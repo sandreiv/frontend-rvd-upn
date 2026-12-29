@@ -1,23 +1,13 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    input,
-    output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+
+import { CollapsibleSection } from '../../../../../shared/components/form/collapsible-section/collapsible-section';
+
+import { Icon } from '../../../../../shared/ui/icon/icon';
 
 import {
-    CollapsibleSection,
-} from '../../../../../shared/components/form/collapsible-section/collapsible-section';
-
-import {
-    Icon,
-} from '../../../../../shared/ui/icon/icon';
-
-import {
-    PublicSupportDocumentCategory,
-    PublicSupportDocumentFile,
-    PublicSupportDocuments,
+  PublicSupportDocumentCategory,
+  PublicSupportDocumentFile,
+  PublicSupportDocuments
 } from '../../model/hiring.model';
 
 
@@ -33,6 +23,8 @@ export interface SupportDocumentsUploadRequest {
     codigoCategoria: string;
     archivos: File[];
 }
+
+const APPROVED_DOCUMENT_STATUS = '1';
 
 @Component({
     selector: 'app-public-support-documents',
@@ -69,8 +61,8 @@ export class SupportDocuments {
         input(false);
 
     readonly deleting =
-        input(false); 
-    
+        input(false);
+
     readonly readOnly =
         input(false);
 
@@ -79,7 +71,7 @@ export class SupportDocuments {
 
     readonly uploadRequested =
         output<SupportDocumentsUploadRequest>();
-    
+
     readonly viewRequested =
     output<PublicSupportDocumentFile>();
 
@@ -90,7 +82,7 @@ export class SupportDocuments {
     output<PublicSupportDocumentFile>();
 
     readonly downloadingFileId =
-    input<string | null>(null);    
+    input<string | null>(null);
 
     readonly expanded =
         input(false);
@@ -141,7 +133,7 @@ export class SupportDocuments {
                             categoria.nombre,
 
                         obligatorio:
-                            categoria.obligatorio,    
+                            categoria.obligatorio,
 
                         archivos:
                             registrada?.archivos ?? [],
@@ -174,9 +166,9 @@ export class SupportDocuments {
 
                         nombre:
                             categoria.nombre,
-                        
+
                         obligatorio:
-                            categoria.obligatorio,    
+                            categoria.obligatorio,
 
                         archivos:
                             categoria.archivos ?? [],
@@ -222,12 +214,29 @@ export class SupportDocuments {
                 categoria =>
                     categoria.habilitada &&
                     categoria.obligatorio === true &&
-                    categoria.archivos.length === 0,
+                    !categoria.archivos.some(
+                        archivo => this.isValidForMandatoryCompliance(archivo),
+                    ),
             )
             .map(
                 categoria => categoria.nombre,
             );
     });
+
+    isApproved(archivo: PublicSupportDocumentFile): boolean {
+        return (archivo.estado ?? '').trim() === APPROVED_DOCUMENT_STATUS;
+    }
+
+    canDelete(archivo: PublicSupportDocumentFile): boolean {
+        return !this.readOnly() && !this.isApproved(archivo);
+    }
+
+    private isValidForMandatoryCompliance(
+        archivo: PublicSupportDocumentFile,
+    ): boolean {
+        const estado = (archivo.estado ?? '').trim();
+        return estado === '' || estado === APPROVED_DOCUMENT_STATUS;
+    }
 
 
 

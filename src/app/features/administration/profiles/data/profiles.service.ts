@@ -6,6 +6,7 @@ import { WebRequestService } from '../../../../core/service/web-request-service'
 import {
   ProfileFormData,
   ProfileItem,
+  ProfileProcessOption,
   ProfileStatesFormData,
   ProfilePermissionItem,
   ProfilePersonItem,
@@ -33,6 +34,12 @@ export class ProfilesService {
 
     return this.webRequestService.get<ProfileItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  listAvailableProcesses(): Observable<ProfileProcessOption[]> {
+    return this.webRequestService.get<ProfileProcessOption[]>(
+      `${this.endpoint}/processes`,
     );
   }
 

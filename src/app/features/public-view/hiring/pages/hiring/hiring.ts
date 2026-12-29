@@ -81,6 +81,8 @@ export class Hiring {
     state: PublicNextState;
   } | null>(null);
 
+  readonly stateTransitionComment = signal('');
+
   readonly stateTransitionBusy = signal(false);
 
   readonly hiringRecordsRefreshRequired = signal(false);
@@ -112,8 +114,10 @@ export class Hiring {
     defaultValue: [] as PublicHiringRecord[],
   });
 
-  readonly hiringRecords = computed(
-    () => this.hiringRecordsResource.value(),
+  readonly hiringRecords = computed(() =>
+    this.hiringRecordsResource.hasValue()
+      ? this.hiringRecordsResource.value()
+      : [],
   );
 
   readonly emptyMessage = computed(() => {
@@ -242,15 +246,19 @@ export class Hiring {
       return [];
     }
 
-    return [...this.nextStatesResource.value()].sort(
+    const states = this.nextStatesResource.hasValue()
+      ? this.nextStatesResource.value()
+      : [];
+
+    return [...states].sort(
       (a, b) =>
         (Number.parseInt(a.orden ?? '', 10) || 0) -
         (Number.parseInt(b.orden ?? '', 10) || 0),
     );
 
   });
-  
-  
+
+
     // ==========================================
   // VISOR DE DOCUMENTOS
   // ==========================================
@@ -477,6 +485,8 @@ export class Hiring {
       return;
     }
 
+    this.stateTransitionComment.set('');
+
     this.stateTransitionPending.set({
       request: {
         idCargaDocente: record.idCargaDocente,
@@ -489,6 +499,11 @@ export class Hiring {
 
   }
 
+  onStateTransitionCommentInput(event: Event): void {
+    const target = event.target as HTMLTextAreaElement;
+    this.stateTransitionComment.set(target.value ?? '');
+  }
+
   closeStateTransitionModal(): void {
 
     if (this.stateTransitionBusy()) {
@@ -496,6 +511,7 @@ export class Hiring {
     }
 
     this.stateTransitionPending.set(null);
+    this.stateTransitionComment.set('');
 
   }
 
@@ -528,10 +544,13 @@ export class Hiring {
 
       try {
 
+        const comentario = this.stateTransitionComment().trim() || null;
+
         await firstValueFrom(
-          this.hiringService.changeLoadState(
-            pending.request,
-          ),
+          this.hiringService.changeLoadState({
+            ...pending.request,
+            comentario,
+          }),
         );
 
         this.notificationService.success(
@@ -549,6 +568,7 @@ export class Hiring {
       }
 
       this.stateTransitionPending.set(null);
+      this.stateTransitionComment.set('');
 
       try {
 
@@ -831,14 +851,14 @@ export class Hiring {
 
       }
 
-      if (isCurrentRequest()) {
-
-        this.notificationService.success(
-          `Se cargaron correctamente ${archivosGuardados} documentos.`,
-          'Documentos de soporte',
-        );
-
-      }
+      // if (isCurrentRequest()) {
+      //
+      //   this.notificationService.success(
+      //     `Se cargaron correctamente ${archivosGuardados} documentos.`,
+      //     'Documentos de soporte',
+      //   );
+      //
+      // }
 
     } catch {
 
@@ -1232,10 +1252,10 @@ export class Hiring {
 
       }
 
-      this.notificationService.success(
-        'El documento fue eliminado correctamente.',
-        'Documentos de soporte',
-      );
+      // this.notificationService.success(
+      //   'El documento fue eliminado correctamente.',
+      //   'Documentos de soporte',
+      // );
 
     } catch {
 

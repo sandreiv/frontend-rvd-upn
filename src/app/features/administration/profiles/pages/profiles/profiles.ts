@@ -32,8 +32,10 @@ import { ProfilesTable } from '../../components/profiles-table/profiles-table';
 import { ProfilesService } from '../../data/profiles.service';
 
 import {
+  isProcessProfile,
   ProfileFormData,
   ProfileItem,
+  ProfileProcessOption,
   ProfileStatesFormData,
   ProfilePersonItem,
   ProfilePermissionItem,
@@ -80,6 +82,9 @@ export class Profiles implements OnInit, OnDestroy {
 
   readonly selectedProfile =
     signal<ProfileItem | null>(null);
+
+  readonly availableProcesses = signal<ProfileProcessOption[]>([]);
+  readonly isLoadingProcesses = signal(false);
   
   readonly currentPage = signal(0);
   readonly pageSize = signal(10);
@@ -258,7 +263,25 @@ export class Profiles implements OnInit, OnDestroy {
         await this.refreshProfiles(0);
       });
 
-    await this.refreshProfiles();
+    await Promise.all([
+      this.refreshProfiles(),
+      this.loadAvailableProcesses(),
+    ]);
+  }
+
+  private async loadAvailableProcesses(): Promise<void> {
+    this.isLoadingProcesses.set(true);
+    try {
+      const processes = await firstValueFrom(
+        this.profilesService.listAvailableProcesses(),
+      );
+      this.availableProcesses.set(processes ?? []);
+    } catch (error) {
+      console.error(error);
+      this.availableProcesses.set([]);
+    } finally {
+      this.isLoadingProcesses.set(false);
+    }
   }
 
   ngOnDestroy(): void {
@@ -282,7 +305,6 @@ export class Profiles implements OnInit, OnDestroy {
    * Abrir formulario de edición.
    */
   openEditForm(profile: ProfileItem): void {
-
     this.errorMessage.set('');
 
     this.selectedProfile.set(profile);
@@ -368,6 +390,10 @@ export class Profiles implements OnInit, OnDestroy {
    * Solicitar eliminación individual.
    */
   requestDeleteProfile(profile: ProfileItem): void {
+    if (isProcessProfile(profile)) {
+      this.errorMessage.set('No se puede eliminar un perfil de proceso.');
+      return;
+    }
 
     this.errorMessage.set('');
 
@@ -384,6 +410,16 @@ export class Profiles implements OnInit, OnDestroy {
   requestBulkDelete(ids: number[]): void {
 
     if (!ids.length) {
+      return;
+    }
+
+    const hasProcessSelected = this.profiles().some(
+      (profile) => ids.includes(profile.id) && isProcessProfile(profile),
+    );
+    if (hasProcessSelected) {
+      this.errorMessage.set(
+        'La selección incluye perfiles de proceso que no se pueden eliminar.',
+      );
       return;
     }
 
@@ -789,6 +825,12 @@ export class Profiles implements OnInit, OnDestroy {
     async openProfilePersonsForm(
     profile: ProfileItem,
     ): Promise<void> {
+    if (isProcessProfile(profile)) {
+      this.errorMessage.set(
+        'Un perfil de proceso no admite asignación de personas.',
+      );
+      return;
+    }
 
     const requestId =
         ++this.profilePersonsRequestId;

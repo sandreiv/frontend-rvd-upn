@@ -28,6 +28,8 @@
 
       <app-profiles-form
         [profile]="selectedProfile()"
+        [availableProcesses]="availableProcesses()"
+        [isLoadingProcesses]="isLoadingProcesses()"
         [isSaving]="isSaving()"
         (cancel)="closeForm()"
         (saveProfile)="onSaveProfile($event)"

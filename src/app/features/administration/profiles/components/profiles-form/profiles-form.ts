@@ -6,6 +6,7 @@ import {
   Output,
   SimpleChanges,
   input,
+  signal,
 } from '@angular/core';
 
 import {
@@ -22,8 +23,11 @@ import { InputField } from '../../../../../shared/components/form/input/input-fi
 import { Button } from '../../../../../shared/ui/button/button';
 
 import {
+  parseProfileProcessCodes,
   ProfileFormData,
   ProfileItem,
+  ProfileProcessOption,
+  serializeProfileProcessCodes,
 } from '../../model/profiles.model';
 
 import { Checkbox } from '../../../../../shared/components/form/input/checkbox';
@@ -45,7 +49,13 @@ export class ProfilesForm implements OnChanges {
 
   profile = input<ProfileItem | null>(null);
 
+  availableProcesses = input<ProfileProcessOption[]>([]);
+
+  isLoadingProcesses = input(false);
+
   isSaving = input(false);
+
+  readonly selectedProcessCodes = signal<string[]>([]);
 
   @Output() cancel = new EventEmitter<void>();
 
@@ -115,6 +125,11 @@ export class ProfilesForm implements OnChanges {
     const item = this.profile();
 
     const esProceso = item?.esProceso === '1';
+    const parsedProcesses = esProceso
+      ? parseProfileProcessCodes(item?.proceso)
+      : [];
+
+    this.selectedProcessCodes.set(parsedProcesses);
 
     this.form.reset({
 
@@ -123,8 +138,8 @@ export class ProfilesForm implements OnChanges {
         descripcion: item?.descripcion ?? '',
 
         proceso: {
-        value: item?.proceso ?? '',
-        disabled: !esProceso,
+          value: serializeProfileProcessCodes(parsedProcesses),
+          disabled: !esProceso,
         },
 
         esProceso: esProceso,
@@ -133,7 +148,26 @@ export class ProfilesForm implements OnChanges {
 
     });
 
+    this.syncProcesoValidators(esProceso);
+
    }
+
+  isProcessSelected(codigo: string): boolean {
+    return this.selectedProcessCodes().includes(codigo.trim().toUpperCase());
+  }
+
+  onToggleProcess(codigo: string, checked: boolean): void {
+    const normalized = codigo.trim().toUpperCase();
+    this.selectedProcessCodes.update((current) => {
+      const next = checked
+        ? [...current, normalized]
+        : current.filter((item) => item !== normalized);
+      const serialized = serializeProfileProcessCodes(next);
+      this.form.controls.proceso.setValue(serialized);
+      this.form.controls.proceso.markAsTouched();
+      return parseProfileProcessCodes(serialized);
+    });
+  }
 
   /**
    * Validar y emitir los datos del formulario.
@@ -181,17 +215,33 @@ export class ProfilesForm implements OnChanges {
     if (checked) {
 
         this.form.controls.proceso.enable({
-        emitEvent: false,
+          emitEvent: false,
         });
+        this.form.controls.proceso.setValue(
+          serializeProfileProcessCodes(this.selectedProcessCodes()),
+          { emitEvent: false },
+        );
 
     } else {
 
+        this.selectedProcessCodes.set([]);
+        this.form.controls.proceso.setValue('', { emitEvent: false });
         this.form.controls.proceso.disable({
-        emitEvent: false,
+          emitEvent: false,
         });
 
     }
 
+    this.syncProcesoValidators(checked);
+
+  }
+
+  private syncProcesoValidators(isProcess: boolean): void {
+    const validators = isProcess
+      ? [Validators.required, Validators.pattern(/\S/), Validators.maxLength(500)]
+      : [Validators.maxLength(500)];
+    this.form.controls.proceso.setValidators(validators);
+    this.form.controls.proceso.updateValueAndValidity({ emitEvent: false });
   }
 
 }

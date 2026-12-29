@@ -49,11 +49,9 @@
 
 
   <!-- TOTAL DE DOCUMENTOS -->
-  @if (
-    !loading() &&
-    !error() &&
-    totalFiles() > 0
-  ) {
+  @if (!loading() &&
+  !error() &&
+  totalFiles() > 0) {
 
     <div
       collapsibleSectionActions
@@ -114,7 +112,7 @@
 
     <!-- TABLA DE DOCUMENTOS -->
 
-    <!-- ALERTA DE DOCUMENTOS OBLIGATORIOS PENDIENTES -->
+      <!-- ALERTA DE DOCUMENTOS OBLIGATORIOS PENDIENTES -->
 
     @if (mandatoryDocumentsMissing().length > 0) {
 
@@ -176,7 +174,7 @@
               @if (!readOnly()) {
 
                 Debes adjuntar al menos un archivo en cada uno
-                antes de aceptar tu plan de trabajo.
+                  antes de aceptar tu plan de trabajo.
 
               }
 
@@ -201,10 +199,8 @@
                       dark:text-amber-400"
               >
 
-                @for (
-                  nombre of mandatoryDocumentsMissing();
-                  track $index
-                ) {
+                @for (nombre of mandatoryDocumentsMissing();
+                  track $index) {
 
                   <li>
                     {{ nombre }}
@@ -233,70 +229,68 @@
       <table
         class="w-full min-w-[800px]
                 table-fixed text-left text-sm"
-        >
+      >
 
         <thead
           class="bg-gray-50
                  dark:bg-white/5"
         >
 
-          <tr>
+        <tr>
 
-                <th
-                    scope="col"
-                    class="w-[30%] px-4 py-3
+          <th
+            scope="col"
+            class="w-[30%] px-4 py-3
                         text-[11px] font-semibold
                         uppercase tracking-wide
                         text-gray-500
                         dark:text-gray-400"
-                >
-                    Documento de soporte
-                </th>
+          >
+            Documento de soporte
+          </th>
 
-                <th
-                    scope="col"
-                    class="w-[40%] px-4 py-3
+          <th
+            scope="col"
+            class="w-[40%] px-4 py-3
                         text-[11px] font-semibold
                         uppercase tracking-wide
                         text-gray-500
                         dark:text-gray-400"
-                >
-                    Archivos registrados
-                </th>
+          >
+            Archivos registrados
+          </th>
 
-                <th
-                    scope="col"
-                    class="w-[10%] px-4 py-3
+          <th
+            scope="col"
+            class="w-[10%] px-4 py-3
                         text-center text-[11px]
                         font-semibold uppercase
                         tracking-wide text-gray-500
                         dark:text-gray-400"
-                >
-                    Cantidad
-                </th>
+          >
+            Cantidad
+          </th>
 
-                <th
-                    scope="col"
-                    class="w-[20%] px-4 py-3
+          <th
+            scope="col"
+            class="w-[20%] px-4 py-3
                         text-center text-[11px]
                         font-semibold uppercase
                         tracking-wide text-gray-500
                         dark:text-gray-400"
-                >
-                    Acciones
-                </th>
+          >
+            Acciones
+          </th>
 
-            </tr>
+        </tr>
 
         </thead>
 
 
         <tbody>
 
-          @for (
-            categoria of rows();
-            track categoria.codigo
-          ) {
+          @for (categoria of rows();
+            track categoria.codigo) {
 
             <tr
               class="border-t border-gray-100
@@ -355,19 +349,15 @@
                 class="min-w-0 px-4 py-4"
               >
 
-                @if (
-                  categoria.archivos.length
-                ) {
+                @if (categoria.archivos.length) {
 
                   <ul
                     class="flex min-w-0
                            flex-col gap-3"
                   >
 
-                    @for (
-                      archivo of categoria.archivos;
-                      track archivo.id
-                    ) {
+                    @for (archivo of categoria.archivos;
+                      track archivo.id) {
 
                       <li
                         class="flex min-w-0
@@ -412,10 +402,10 @@
                           </p>
 
                           <!-- ACCIONES DEL ARCHIVO -->
-                            <div
+                          <div
                             class="mt-2 flex flex-wrap
                                     items-center gap-3"
-                            >
+                          >
 
                             <!-- ESTADO DEL DOCUMENTO -->
 
@@ -452,7 +442,7 @@
                             <!-- VISUALIZAR -->
                             @if (canPreview(archivo)) {
 
-                                <button
+                              <button
                                 type="button"
                                 class="text-xs font-medium
                                         text-brand-600
@@ -463,39 +453,37 @@
                                 (click)="
                                     viewRequested.emit(archivo)
                                 "
-                                >
+                              >
                                 Ver
-                                </button>
+                              </button>
 
                             }
 
                             <!-- DESCARGAR -->
                             <button
-                                type="button"
-                                class="text-xs font-medium
+                              type="button"
+                              class="text-xs font-medium
                                     text-gray-600
                                     hover:underline
                                     disabled:opacity-50
                                     dark:text-gray-300"
-                                [disabled]="
+                              [disabled]="
                                 uploading() ||
                                 downloadingFileId() !== null
                                 "
-                                (click)="
+                              (click)="
                                 downloadRequested.emit(archivo)
                                 "
                             >
-                                {{
+                              {{
                                 downloadingFileId() === archivo.id
-                                    ? 'Descargando...'
-                                    : 'Descargar'
-                                }}
+                                  ? 'Descargando...'
+                                  : 'Descargar'
+                              }}
                             </button>
 
-                              @if (!readOnly() && !archivo.estado?.trim()) {
-
-                                <!-- ELIMINAR -->
-                                <button
+                            @if (canDelete(archivo)) {
+                              <button
                                 type="button"
                                 class="text-xs font-medium
                                         text-error-600
@@ -510,13 +498,12 @@
                                 (click)="
                                     deleteRequested.emit(archivo)
                                 "
-                                >
+                              >
                                 Eliminar
-                                </button>
+                              </button>
+                            }
 
-                              }
-
-                            </div>
+                          </div>
 
                         </div>
 
@@ -563,14 +550,14 @@
               </td>
 
               <!-- ACCIONES -->
-                <td
+              <td
                 class="px-4 py-4 text-center"
-                >
+              >
 
                 @if (categoria.habilitada && !readOnly()) {
 
-                    <!-- Selector múltiple -->
-                    <input
+                  <!-- Selector múltiple -->
+                  <input
                     #documentInput
                     type="file"
                     multiple
@@ -586,10 +573,10 @@
                         categoria.codigo
                         )
                     "
-                    />
+                  />
 
-                    <!-- Botón de carga -->
-                    <button
+                  <!-- Botón de carga -->
+                  <button
                     type="button"
                     class="inline-flex items-center
                             justify-center rounded-lg
@@ -602,25 +589,26 @@
                             disabled:opacity-50"
                     [disabled]="uploading()"
                     (click)="documentInput.click()"
-                    >
-                    {{ uploading()
+                  >
+                    {{
+                      uploading()
                         ? 'Procesando...'
                         : 'Agregar archivos'
                     }}
-                    </button>
+                  </button>
 
                 } @else {
 
-                    <span
+                  <span
                     class="text-xs text-gray-400
                             dark:text-gray-500"
-                    >
+                  >
                     Solo consulta
                     </span>
 
                 }
 
-                </td>
+              </td>
 
             </tr>
 
@@ -635,7 +623,7 @@
     <!-- PROGRESO DE CARGA -->
     @if (uploading()) {
 
-    <div
+      <div
         role="status"
         aria-live="polite"
         class="rounded-xl
@@ -646,14 +634,14 @@
             dark:border-brand-500/30
             dark:bg-brand-500/10
             dark:text-brand-400"
-    >
+      >
 
         {{
-        uploadProgress() ??
-        'Subiendo documentos...'
+          uploadProgress() ??
+          'Subiendo documentos...'
         }}
 
-    </div>
+      </div>
 
     }
 

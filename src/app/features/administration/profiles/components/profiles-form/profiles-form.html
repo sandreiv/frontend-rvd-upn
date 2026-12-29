@@ -45,7 +45,6 @@
 
     </div>
 
-    <!-- Primera fila: Código -->
     <div>
 
         <app-label>Código</app-label>
@@ -104,22 +103,64 @@
 
     </div>
 
-    <!-- Tercera fila: Proceso -->
-    <div>
+    <div class="lg:col-span-2">
 
-        <app-label>Proceso</app-label>
+        <app-label>
+          {{ form.controls.esProceso.value ? 'Procesos del sistema *' : 'Procesos del sistema' }}
+        </app-label>
 
-        <app-input-field
-        formControlName="proceso"
-        placeholder="Ingrese el proceso asociado al perfil"
-        />
+        @if (!form.controls.esProceso.value) {
+          <p class="rounded-lg border border-dashed border-gray-200 px-3 py-2.5 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
+            Marca «Es proceso» para seleccionar los procesos del sistema que atenderá este perfil.
+          </p>
+        } @else if (isLoadingProcesses()) {
+          <p class="rounded-lg border border-dashed border-gray-200 px-3 py-2.5 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
+            Cargando catálogo de procesos...
+          </p>
+        } @else if (!availableProcesses().length) {
+          <p class="rounded-lg border border-dashed border-gray-200 px-3 py-2.5 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
+            No hay procesos configurados en el sistema.
+          </p>
+        } @else {
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            @for (process of availableProcesses(); track process.codigo) {
+              <label
+                class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition"
+                [class.border-brand-300]="isProcessSelected(process.codigo)"
+                [class.bg-brand-50/50]="isProcessSelected(process.codigo)"
+                [class.border-gray-200]="!isProcessSelected(process.codigo)"
+                [class.dark:border-brand-500/40]="isProcessSelected(process.codigo)"
+                [class.dark:bg-brand-500/10]="isProcessSelected(process.codigo)"
+                [class.dark:border-white/10]="!isProcessSelected(process.codigo)"
+              >
+                <app-checkbox
+                  [id]="'process-' + process.codigo"
+                  [checked]="isProcessSelected(process.codigo)"
+                  [disabled]="isSaving()"
+                  (checkedChange)="onToggleProcess(process.codigo, $event)"
+                />
+                <div class="min-w-0 flex-1">
+                  <span
+                    class="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200"
+                  >
+                    {{ process.codigo }}
+                  </span>
+                  <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                    {{ process.descripcion }}
+                  </p>
+                </div>
+              </label>
+            }
+          </div>
+        }
 
         @if (
+        form.controls.esProceso.value &&
         form.controls.proceso.touched &&
         form.controls.proceso.invalid
         ) {
         <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-            El proceso no puede superar los 500 caracteres.
+            Debes seleccionar al menos un proceso del sistema.
         </p>
         }
 
