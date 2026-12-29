@@ -283,10 +283,26 @@
               </td>
               <td class="px-1.5 py-2">
                 <span
-                  class="inline-flex max-w-full whitespace-normal break-words rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium leading-4 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+                  class="inline-flex max-w-full whitespace-normal
+                        break-words rounded-full bg-gray-100
+                        px-1.5 py-0.5 text-[10px] font-medium
+                        leading-4 text-gray-700
+                        dark:bg-gray-800 dark:text-gray-300"
                 >
                   {{ sentence(row.grupo) }}
                 </span>
+
+                @if (row.groupPeriod) {
+
+                  <p
+                    class="mt-0.5 text-[11px] leading-4
+                          text-gray-500 dark:text-gray-400"
+                  >
+                    {{ row.groupPeriod }}
+                  </p>
+
+                }
+
               </td>
               <td class="w-14 px-1 py-2 text-center text-gray-600 dark:text-gray-300">
                 {{ row.creditos ?? '-' }}

@@ -1138,6 +1138,9 @@ export class Subject {
       grupo: value.idGrupo
         ? (this.selectedGroup()?.nombre?.trim() || this.optionLabel(this.groupOptions(), value.idGrupo))
         : '',
+
+      groupPeriod: this.selectedGroupPeriod(),
+
       creditos: value.creditos,
       cupoMaximo: value.cupoMaximo,
       horasTotales: value.horasTotales,

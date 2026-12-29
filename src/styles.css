@@ -660,18 +660,25 @@ layer(base);
 .flatpickr-months > .flatpickr-month {
   background: none !important;
 }
-.flatpickr-month .flatpickr-current-month .flatpickr-monthDropdown-months {
-  background: none !important;
-  appearance: none;
-  background-image: none !important;
+/* Selector desplegable de meses */
+
+.app-date-picker-calendar
+.flatpickr-current-month
+.flatpickr-monthDropdown-months {
+  appearance: auto;
+  cursor: pointer;
+  max-width: 62%;
+  font-size: 16px;
   font-weight: 500;
+  text-transform: capitalize;
+  color: inherit;
 }
 
-.flatpickr-month
+.app-date-picker-calendar
 .flatpickr-current-month
-.flatpickr-monthDropdown-months:focus {
-  outline: none !important;
-  border: 0 !important;
+.flatpickr-monthDropdown-months:focus-visible {
+  outline: 2px solid currentColor;
+  border-radius: 4px;
 }
 .flatpickr-months .flatpickr-prev-month,
 .flatpickr-months .flatpickr-next-month {
