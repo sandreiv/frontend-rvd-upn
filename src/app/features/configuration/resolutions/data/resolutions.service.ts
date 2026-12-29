@@ -177,4 +177,33 @@ export class ResolutionsService {
       request,
     );
   }
+
+  /**
+   * Carga la imagen de firma de una resolución.
+   *
+   * @param archivo Imagen seleccionada.
+   * @returns Ruta relativa del archivo almacenado.
+   */
+  uploadSignatureFile(archivo: File): Observable<{ rutaArchivo: string }> {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+
+    return this.webRequestService.postFormData<{ rutaArchivo: string }>(
+      `${this.endpoint}/signature-file`,
+      formData,
+    );
+  }
+
+  /**
+   * Elimina físicamente la imagen de firma almacenada.
+   *
+   * @param rutaArchivo Ruta relativa devuelta al cargar la imagen.
+   * @returns Observable sin contenido cuando la eliminación finaliza correctamente.
+   */
+  deleteSignatureFile(rutaArchivo: string): Observable<void> {
+    return this.webRequestService.delete<void>(
+      `${this.endpoint}/signature-file`,
+      { rutaArchivo },
+    );
+  }
 }

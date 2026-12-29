@@ -290,7 +290,7 @@
               type="button"
               variant="outline"
               (btnClick)="addSignature()"
-              [disabled]="isSubmitting()"
+              [disabled]="isSubmitting() || isSignatureBusy()"
             >
               <app-icon name="plus" size="xs" />
               Agregar firma
@@ -300,7 +300,9 @@
           <div class="space-y-2">
             @for (signature of signatures.controls; track $index; let i = $index) {
               <div
-                class="grid grid-cols-1 items-start gap-2 rounded-lg border border-gray-200 p-3 dark:border-white/10 md:grid-cols-[1fr_1fr_1fr_auto]"
+                class="grid grid-cols-1 items-start gap-2 rounded-lg border border-gray-200 p-3 dark:border-white/10"
+                [class.md:grid-cols-[1fr_1fr_auto_auto]]="i === 0"
+                [class.md:grid-cols-[1fr_1fr_1fr_auto]]="i !== 0"
                 [formGroup]="signature"
               >
                 <div class="space-y-1">
@@ -331,18 +333,65 @@
                   }
                 </div>
 
-                <div class="space-y-1">
-                  <app-input-field
-                    [id]="'funcion-' + i"
-                    formControlName="funcion"
-                    placeholder="Ej. Aprobó"
-                  />
-                </div>
+                @if (i === 0) {
+                  <div class="flex flex-wrap items-center gap-2">
+                    @if (!signature.controls.rutaArchivo.value) {
+                      <label
+                        for="signature-file"
+                        class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 text-xs font-medium text-gray-600 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-600 dark:border-gray-700 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:bg-brand-500/10"
+                        [class.pointer-events-none]="isSignatureBusy()"
+                        [class.opacity-50]="isSignatureBusy()"
+                      >
+                        <app-icon name="plus" size="xs" />
+                        {{ isUploadingSignature() ? 'Cargando imagen...' : 'Agregar imagen de firma' }}
+
+                        <input
+                          id="signature-file"
+                          type="file"
+                          class="hidden"
+                          accept="image/png,image/jpeg"
+                          [disabled]="isSignatureBusy() || isSubmitting()"
+                          (change)="uploadSignatureFile($event)"
+                        />
+                      </label>
+                    } @else {
+                      <div class="inline-flex h-11 items-center gap-2 rounded-lg border border-success-200 bg-success-50 px-3 dark:border-success-500/20 dark:bg-success-500/10">
+                        <app-icon
+                          name="check"
+                          size="xs"
+                          class="text-success-600 dark:text-success-400"
+                        />
+
+                        <span class="text-xs font-medium text-success-700 dark:text-success-400">
+                          Imagen de firma cargada
+                        </span>
+
+                        <button
+                          type="button"
+                          class="ml-1 inline-flex size-6 items-center justify-center rounded text-error-600 transition hover:bg-error-100 dark:text-error-400 dark:hover:bg-error-500/10"
+                          [disabled]="isSignatureBusy() || isSubmitting()"
+                          aria-label="Eliminar imagen de firma"
+                          (click)="removeSignatureFile()"
+                        >
+                          <app-icon name="delete" size="xs" />
+                        </button>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="space-y-1">
+                    <app-input-field
+                      [id]="'funcion-' + i"
+                      formControlName="funcion"
+                      placeholder="Ej. Aprobó"
+                    />
+                  </div>
+                }
 
                 <button
                   type="button"
                   class="mt-1 inline-flex size-9 items-center justify-center rounded-lg text-gray-400 transition hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/10"
-                  [disabled]="isSubmitting()"
+                  [disabled]="isSignatureBusy() || isSubmitting()"
                   aria-label="Eliminar firma"
                   (click)="removeSignature(i)"
                 >
@@ -646,6 +695,7 @@
         type="button"
         variant="outline"
         (btnClick)="closeModal()"
+        [disabled]="isSubmitting() || isSignatureBusy()"
       >
         Cancelar
       </app-button>
@@ -655,7 +705,6 @@
         [disabled]="!canGenerate() || isSubmitting()"
         (btnClick)="generate()"
       >
-        <app-icon name="paperAirplane" size="xs" />
         Generar
       </app-button>
     </footer>

@@ -41,11 +41,13 @@ import { InputField } from '../../../../../shared/components/form/input/input-fi
 import { DatePicker } from '../../../../../shared/components/form/date-picker/date-picker';
 import { DateRangePicker } from '../../../../../shared/components/form/date-range-picker/date-range-picker';
 import { ResolutionsService } from '../../data/resolutions.service';
+import { firstValueFrom } from 'rxjs';
 
 type SignatureForm = FormGroup<{
   rol: FormControl<string>;
   nombre: FormControl<string>;
   funcion: FormControl<string|null>;
+  rutaArchivo: FormControl<string | null>;
 }>;
 
 type ProfessorDateForm = FormGroup<{
@@ -206,9 +208,13 @@ export class GenerateResolutionDocumentModal {
   readonly areSignaturesValid = signal(false);
   readonly signatures = new FormArray<SignatureForm>([]);
   readonly professorDates = new FormArray<ProfessorDateForm>([]);
+  readonly isSubmitting = signal(false);
 
   readonly expandedProfessorIds = signal<Set<number>>(new Set());
   readonly selectedProfessorIds = signal<Set<number>>(new Set());
+
+  readonly isUploadingSignature = signal(false);
+  readonly isDeletingSignature = signal(false);
 
   readonly selectedCount = computed(
     () => this.selectedProfessorIds().size,
@@ -362,7 +368,9 @@ export class GenerateResolutionDocumentModal {
     );
   });
 
-  readonly isSubmitting = signal(false);
+  readonly isSignatureBusy = computed(
+    () => this.isUploadingSignature() || this.isDeletingSignature(),
+  );
 
   constructor() {
     this.form.statusChanges
@@ -466,6 +474,7 @@ export class GenerateResolutionDocumentModal {
       }),
 
       funcion: new FormControl(funcion),
+      rutaArchivo: new FormControl<string | null>(null),
     });
   }
 
@@ -475,15 +484,6 @@ export class GenerateResolutionDocumentModal {
     }
 
     this.signatures.push(this.createSignatureForm());
-    this.areSignaturesValid.set(this.signatures.valid);
-  }
-
-  removeSignature(index: number): void {
-    if (this.isSubmitting()) {
-      return;
-    }
-
-    this.signatures.removeAt(index);
     this.areSignaturesValid.set(this.signatures.valid);
   }
 
@@ -918,10 +918,11 @@ export class GenerateResolutionDocumentModal {
       };
     });
 
-    const firmas = this.signatures.getRawValue().map((signature) => ({
+    const firmas = this.signatures.getRawValue().map((signature, index) => ({
       rol: signature.rol,
       nombre: signature.nombre.trim(),
       funcion: signature.funcion ? signature.funcion.trim() : null,
+      rutaArchivo: index === 0 ? signature.rutaArchivo : null,
     }));
 
     const payload: GenerateResolutionDocumentPayload = {
@@ -951,11 +952,131 @@ export class GenerateResolutionDocumentModal {
     this.accept.emit(payload);
   }
 
-  closeModal(): void {
-    if (this.isSubmitting()) {
+  async uploadSignatureFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    if (!archivo) {
       return;
     }
 
+    const firstSignature = this.signatures.at(0);
+
+    if (
+      !firstSignature ||
+      firstSignature.controls.rutaArchivo.value ||
+      this.isSubmitting() ||
+      this.isSignatureBusy()
+    ) {
+      input.value = '';
+      return;
+    }
+
+    if (!['image/png', 'image/jpeg'].includes(archivo.type)) {
+      this.validationMessage.set('Solo se permiten imágenes PNG y JPG.');
+      input.value = '';
+      return;
+    }
+
+    if (archivo.size > 1 * 1024 * 1024) {
+      this.validationMessage.set('La imagen no puede superar 1 MB.');
+      input.value = '';
+      return;
+    }
+
+    this.validationMessage.set('');
+    this.isUploadingSignature.set(true);
+
+    try {
+      const response = await firstValueFrom(this.resolutionsService.uploadSignatureFile(archivo));
+
+      firstSignature.controls.rutaArchivo.setValue(response.rutaArchivo);
+      firstSignature.controls.rutaArchivo.markAsDirty();
+    } catch {
+      this.validationMessage.set('No fue posible cargar la imagen de la firma.');
+    } finally {
+      this.isUploadingSignature.set(false);
+      input.value = '';
+    }
+  }
+
+  async removeSignatureFile(): Promise<void> {
+    const firstSignature = this.signatures.at(0);
+    const rutaArchivo = firstSignature?.controls.rutaArchivo.value;
+
+    if (
+      !rutaArchivo ||
+      this.isSubmitting() ||
+      this.isSignatureBusy()
+    ) {
+      return;
+    }
+
+    this.validationMessage.set('');
+    this.isDeletingSignature.set(true);
+
+    try {
+      await firstValueFrom(this.resolutionsService.deleteSignatureFile(rutaArchivo));
+
+      firstSignature.controls.rutaArchivo.setValue(null);
+      firstSignature.controls.rutaArchivo.markAsDirty();
+    } catch {
+      this.validationMessage.set('No fue posible eliminar la imagen de la firma.');
+    } finally {
+      this.isDeletingSignature.set(false);
+    }
+  }
+
+  // Si es la primera y tiene imagen, primero elimina físicamente el archivo
+  async removeSignature(index: number): Promise<void> {
+    if (this.isSubmitting() || this.isSignatureBusy()) {
+      return;
+    }
+
+    const signature = this.signatures.at(index);
+    if (!signature) {
+      return;
+    }
+
+    const rutaArchivo = signature.controls.rutaArchivo.value;
+
+    if (rutaArchivo) {
+      this.isDeletingSignature.set(true);
+
+      try {
+        await firstValueFrom(this.resolutionsService.deleteSignatureFile(rutaArchivo));
+      } catch {
+        this.validationMessage.set('No fue posible eliminar la imagen de la firma.');
+        return;
+      } finally {
+        this.isDeletingSignature.set(false);
+      }
+    }
+
+    this.signatures.removeAt(index);
+    this.areSignaturesValid.set(this.signatures.valid);
+  }
+
+  async closeModal(): Promise<void> {
+    if (this.isSubmitting() || this.isSignatureBusy()) {
+      return;
+    }
+
+    const rutaArchivo = this.signatures.at(0)?.controls.rutaArchivo.value;
+
+    if (rutaArchivo) {
+      this.isDeletingSignature.set(true);
+
+      try {
+        await firstValueFrom(this.resolutionsService.deleteSignatureFile(rutaArchivo));
+      } catch {
+        this.validationMessage.set('No fue posible eliminar la imagen de la firma. Intenta nuevamente antes de cerrar.');
+        return;
+      } finally {
+        this.isDeletingSignature.set(false);
+      }
+    }
+
+    this.signatures.clear();
     this.close.emit();
   }
 
