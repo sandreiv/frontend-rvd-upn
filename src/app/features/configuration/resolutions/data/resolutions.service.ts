@@ -135,6 +135,18 @@ export class ResolutionsService {
   }
 
   /**
+   * Elimina el documento generado y desvincula la norma de la carga docente.
+   * @param idCargaDocente Identificador de la carga docente.
+   * @returns Observable sin contenido cuando la actualización finaliza correctamente.
+   */
+  removeNormDocument(idCargaDocente: number): Observable<void> {
+    return this.webRequestService.put<void>(
+      `${this.endpoint}/remove-norm-document/${idCargaDocente}`,
+      {},
+    );
+  }
+
+  /**
    * Lista los estados siguientes del estado actual de la carga.
    * El backend usa el perfil Admin resoluciones y la persona autenticada.
    * Si no hay transiciones, o la persona no tiene ese perfil, la lista llega vacía.

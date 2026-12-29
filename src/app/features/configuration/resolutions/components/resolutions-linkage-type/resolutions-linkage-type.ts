@@ -136,9 +136,14 @@ export class ResolutionsLinkageType {
   readonly openMenuKey = signal<string | null>(null);
   readonly isSummaryModalOpen = signal(false);
   readonly summaryProfessor = signal<ResolutionProfessorLoadItem | null>(null);
+
   readonly showDeleteModal = signal(false);
+  readonly showDeleteNormModal = signal(false);
   readonly professorToDelete = signal<ResolutionProfessorLoadItem | null>(null);
+  readonly professorToDeleteNorm = signal<ResolutionProfessorLoadItem | null>(null);
   readonly isRemovingResolution = signal(false);
+  readonly isRemovingNorm = signal(false);
+
   readonly isAssignResolutionModalOpen = signal(false);
   readonly isGenerateResolutionModalOpen = signal(false);
 
@@ -456,6 +461,7 @@ export class ResolutionsLinkageType {
   });
 
   readonly deleteModalTitle = computed(() => '¿Eliminar resolución?');
+  readonly deleteNormModalTitle = computed(() => '¿Eliminar documento y norma?');
 
   readonly deleteModalMessage = computed(() => {
     const professor = this.professorToDelete();
@@ -464,6 +470,14 @@ export class ResolutionsLinkageType {
     }
 
     return `¿Está seguro de eliminar la resolución ${professor.resolucion.numeroResolucion} del docente ${this.professorDisplayName(professor)}? Esta acción requiere confirmación.`;
+  });
+  readonly deleteNormModalMessage = computed(() => {
+    const professor = this.professorToDeleteNorm();
+    if (!professor) {
+      return '';
+    }
+
+    return `¿Está seguro de eliminar el documento generado y desvincular la norma del docente ${this.professorDisplayName(professor)}? El número y las fechas de la resolución se conservarán.`;
   });
 
   constructor() {
@@ -568,9 +582,37 @@ export class ResolutionsLinkageType {
       });
   }
 
-  // Eliminar documento generado y norma
-  confirmDeleteNorm(): void {
+  onExecuteDeleteNorm(professor: ResolutionProfessorLoadItem): void {
+    if (!professor.resolucion.numeroResolucion?.trim() || professor.resolucion.idDocumentoVinculacion == null) {
+      return;
+    }
 
+    this.professorToDeleteNorm.set(professor);
+    this.showDeleteNormModal.set(true);
+  }
+
+  confirmDeleteNorm(): void {
+    const professor = this.professorToDeleteNorm();
+
+    if (professor?.idCargaDocente == null || this.isRemovingNorm()) {
+      return;
+    }
+
+    this.isRemovingNorm.set(true);
+
+    this.resolutionsService
+      .removeNormDocument(professor.idCargaDocente)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isRemovingNorm.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.closeDeleteNormModal();
+          this.clearSelection();
+          this.linkageBundleResource.reload();
+        },
+      });
   }
 
   onLinkageTypeChange(linkageTypeId: TabBarId | null): void {
@@ -638,6 +680,11 @@ export class ResolutionsLinkageType {
   closeDeleteModal(): void {
     this.showDeleteModal.set(false);
     this.professorToDelete.set(null);
+  }
+
+  closeDeleteNormModal(): void {
+    this.showDeleteNormModal.set(false);
+    this.professorToDeleteNorm.set(null);
   }
 
   professorDisplayName(professor: ResolutionProfessorLoadItem): string {

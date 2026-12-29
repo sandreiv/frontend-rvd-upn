@@ -176,7 +176,7 @@
 
                       @if (professor.resolucion.numeroResolucion?.trim() && professor.resolucion.idDocumentoVinculacion != null) {
                         @for (state of menuNextStates(); track state.id) {
-                          <app-item (itemClick)="confirmDeleteNorm()">
+                          <app-item (itemClick)="onExecuteDeleteNorm(professor)">
                             <span
                               class="inline-flex items-center gap-2"
                               [class]="'text-error-600 dark:text-error-400'"
@@ -331,6 +331,17 @@
   [linkageTypes]="linkageTypes()"
   (accept)="onAssignResolutions($event)"
   (close)="isAssignResolutionModalOpen.set(false)"
+/>
+
+<app-new-modal
+  [isOpen]="showDeleteNormModal()"
+  [title]="deleteNormModalTitle()"
+  [message]="deleteNormModalMessage()"
+  buttonText="Sí, eliminar"
+  [showCancelButton]="true"
+  cancelButtonText="No, cancelar"
+  (confirm)="confirmDeleteNorm()"
+  (close)="closeDeleteNormModal()"
 />
 
 <app-generate-resolution-document-modal
