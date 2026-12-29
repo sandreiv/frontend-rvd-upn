@@ -5,6 +5,10 @@ import { CollapsibleSection } from '../../../../../shared/components/form/collap
 import { Icon } from '../../../../../shared/ui/icon/icon';
 
 import {
+    Badge,
+} from '../../../../../shared/ui/badge/badge';
+
+import {
   PublicSupportDocumentCategory,
   PublicSupportDocumentFile,
   PublicSupportDocuments
@@ -32,6 +36,7 @@ const APPROVED_DOCUMENT_STATUS = '1';
     imports: [
         CollapsibleSection,
         Icon,
+        Badge,
     ],
 
     templateUrl: './support-documents.html',

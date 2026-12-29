@@ -1,0 +1,446 @@
+@if (!selectedCoordination()) {
+
+  <app-section-frame
+    title="Verificación de Talento Humano"
+    description="Consulta las coordinaciones de la convocatoria."
+    iconName="hiringCall"
+    iconVariant="brand"
+  >
+
+    <div
+      sectionFrameHeaderActions
+      class="flex flex-wrap items-center gap-2"
+    >
+
+      <div class="min-w-0 flex-1 sm:w-40">
+
+        <app-select
+          labelFormat="none"
+          [options]="periodOptions()"
+          [value]="selectedPeriodId()"
+          [disabled]="periodsResource.isLoading()"
+          [clearable]="false"
+          placeholder="Seleccione el periodo"
+          searchPlaceholder="Buscar periodo..."
+          (valueChange)="onPeriodChange($event)"
+        />
+
+      </div>
+
+      <div class="min-w-0 flex-1 sm:w-56">
+
+        <app-select
+          labelFormat="none"
+          [options]="callOptions()"
+          [value]="selectedCallId()"
+          [disabled]="
+            !selectedPeriodId() ||
+            callsResource.isLoading()
+          "
+          [clearable]="false"
+          placeholder="Seleccione la convocatoria"
+          searchPlaceholder="Buscar convocatoria..."
+          (valueChange)="onCallChange($event)"
+        />
+
+      </div>
+
+      <app-button
+        type="button"
+        size="sm"
+        className="h-11 shrink-0"
+        [disabled]="
+          !selectedPeriodId() ||
+          !selectedCallId() ||
+          callsResource.isLoading() ||
+          coordinationsResource.isLoading()
+        "
+        (btnClick)="onFilter()"
+      >
+        Filtrar
+      </app-button>
+
+    </div>
+
+    @if (periodsResource.error() || callsResource.error()) {
+      <p class="mb-4 text-sm text-error-600">
+        No fue posible cargar los filtros.
+      </p>
+    }
+
+    @if (coordinationsResource.error()) {
+      <p class="mb-4 text-sm text-error-600">
+        No fue posible consultar las coordinaciones.
+      </p>
+    }
+
+    <app-th-coordination-table
+      [coordinations]="coordinations()"
+      [loading]="coordinationsResource.isLoading()"
+      [emptyMessage]="
+        coordinationsResource.isLoading()
+          ? 'Cargando coordinaciones...'
+          : appliedCallId() === undefined
+            ? 'Seleccione un periodo y una convocatoria.'
+            : 'No hay coordinaciones disponibles.'
+      "
+      (refresh)="onRefreshCoordinations()"
+      (start)="onStartCoordination($event)"
+    />
+
+  </app-section-frame>
+
+} @else if (selectedCoordination(); as coordination) {
+
+  <div class="grid gap-4">
+
+    <!-- Encabezado -->
+
+    <div
+      class="flex flex-wrap items-center
+             justify-between gap-3"
+    >
+
+      <div>
+        <h2
+          class="text-base font-semibold
+                 text-gray-800 dark:text-white/90"
+        >
+          Contratación docente
+        </h2>
+
+        <p
+          class="mt-1 text-sm text-gray-500
+                 dark:text-gray-400"
+        >
+          Consulte los docentes por tipo de vinculación.
+        </p>
+      </div>
+
+      <app-button
+        type="button"
+        size="sm"
+        variant="outline"
+        (btnClick)="onBackToCoordinationList()"
+      >
+        Volver al listado
+      </app-button>
+
+    </div>
+
+    <!-- Periodo de trabajo -->
+
+    <section
+      class="rounded-2xl border border-gray-200
+             bg-white p-5 lg:p-6
+             dark:border-gray-800 dark:bg-white/3"
+    >
+
+      <h3
+        class="mb-5 text-sm font-semibold uppercase
+               text-gray-500 dark:text-gray-400"
+      >
+        Periodo de trabajo
+      </h3>
+
+      <div
+        class="grid grid-cols-1 gap-4
+               sm:grid-cols-2
+               lg:grid-cols-3
+               xl:grid-cols-5"
+      >
+
+        <!-- Unidad académica -->
+
+        <div
+          class="rounded-xl bg-gray-50 px-3 py-2.5
+                 dark:bg-white/5"
+        >
+          <p
+            class="text-[11px] font-medium uppercase
+                   text-gray-500 dark:text-gray-400"
+          >
+            Unidad académica
+          </p>
+
+          <p
+            class="mt-1 text-sm font-semibold
+                   text-gray-800 dark:text-white/90"
+          >
+            {{ coordination.unidadRegional || '—' }}
+          </p>
+        </div>
+
+        <!-- Facultad -->
+
+        <div
+          class="rounded-xl bg-gray-50 px-3 py-2.5
+                 dark:bg-white/5"
+        >
+          <p
+            class="text-[11px] font-medium uppercase
+                   text-gray-500 dark:text-gray-400"
+          >
+            Facultad
+          </p>
+
+          <p
+            class="mt-1 text-sm font-semibold
+                   text-gray-800 dark:text-white/90"
+          >
+            {{ coordination.unidadAreaPadre || '—' }}
+          </p>
+        </div>
+
+        <!-- Coordinación -->
+
+        <div
+          class="rounded-xl bg-gray-50 px-3 py-2.5
+                 dark:bg-white/5"
+        >
+          <p
+            class="text-[11px] font-medium uppercase
+                   text-gray-500 dark:text-gray-400"
+          >
+            Coordinación
+          </p>
+
+          <p
+            class="mt-1 text-sm font-semibold
+                   text-gray-800 dark:text-white/90"
+          >
+            {{
+              coordination.nombre ||
+              coordination.unidadArea ||
+              '—'
+            }}
+          </p>
+        </div>
+
+        <!-- Periodo académico -->
+
+        <div
+          class="rounded-xl bg-gray-50 px-3 py-2.5
+                 dark:bg-white/5"
+        >
+          <p
+            class="text-[11px] font-medium uppercase
+                   text-gray-500 dark:text-gray-400"
+          >
+            Periodo académico
+          </p>
+
+          <p
+            class="mt-1 text-sm font-semibold
+                   text-gray-800 dark:text-white/90"
+          >
+            {{ coordination.periodoUniversidad || '—' }}
+          </p>
+        </div>
+
+        <!-- Convocatoria -->
+
+        <div
+          class="rounded-xl bg-gray-50 px-3 py-2.5
+                 dark:bg-white/5"
+        >
+          <p
+            class="text-[11px] font-medium uppercase
+                   text-gray-500 dark:text-gray-400"
+          >
+            Convocatoria
+          </p>
+
+          <p
+            class="mt-1 text-sm font-semibold
+                   text-gray-800 dark:text-white/90"
+          >
+            {{ coordination.convocatoriaNombre || '—' }}
+          </p>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Tipos de vinculación y docentes -->
+
+    <section
+      class="min-w-0 rounded-2xl border
+             border-gray-200 bg-white p-5 lg:p-6
+             dark:border-gray-800 dark:bg-white/3"
+    >
+
+      @if (professorsResource.isLoading()) {
+
+        <p class="py-6 text-center text-sm text-gray-500">
+          Cargando docentes...
+        </p>
+
+      } @else if (professorsResource.error()) {
+
+        <p class="py-6 text-center text-sm text-error-600">
+          No fue posible consultar los docentes.
+        </p>
+
+      } @else if (!linkageTabs().length) {
+
+        <p class="py-6 text-center text-sm text-gray-500">
+          No hay docentes disponibles para esta coordinación.
+        </p>
+
+      } @else {
+
+        <!-- Pestañas dinámicas -->
+
+        <app-tab-bar
+          [items]="linkageTabs()"
+          [selectedId]="selectedLinkageId()"
+          (selectedIdChange)="onLinkageChange($event)"
+        />
+
+        <!-- Tarjetas de docentes -->
+
+        <div
+          class="mt-4 grid grid-cols-1 gap-4
+                 sm:grid-cols-2
+                 lg:grid-cols-3
+                 xl:grid-cols-4"
+        >
+
+          @for (
+            professor of visibleProfessors();
+            track professor.idCargaDocente
+          ) {
+
+            <article
+              class="relative flex items-start
+                     justify-between gap-3 rounded-xl
+                     border border-gray-200 bg-white
+                     p-4 transition-colors
+                     hover:border-brand-300
+                     dark:border-gray-700
+                     dark:bg-white/3"
+            >
+
+              <div class="min-w-0 flex-1">
+
+                <h4
+                  class="break-words text-sm font-semibold
+                         text-gray-800 dark:text-white/90"
+                >
+                  {{ professorDisplayName(professor) }}
+                </h4>
+
+                <div class="mt-2 flex flex-wrap gap-2">
+
+                  <app-badge
+                    variant="brand"
+                    size="sm"
+                    [dot]="true"
+                  >
+                    {{
+                      professor.estadoCarga?.nombre ||
+                      'Sin estado'
+                    }}
+                  </app-badge>
+
+                </div>
+
+              </div>
+
+              <!-- Menú de acciones -->
+
+              <button
+                #professorMenuButton
+                type="button"
+                class="dropdown-toggle inline-flex
+                       size-8 shrink-0 items-center
+                       justify-center rounded-lg
+                       text-gray-500 transition
+                       hover:bg-gray-100
+                       dark:text-gray-400
+                       dark:hover:bg-white/5"
+                [disabled]="professor.idCargaDocente == null"
+                [attr.aria-label]="
+                  'Acciones de ' +
+                  professorDisplayName(professor)
+                "
+                [attr.aria-expanded]="
+                  professor.idCargaDocente != null &&
+                  openProfessorMenuId() ===
+                  professor.idCargaDocente
+                "
+                (click)="
+                  toggleProfessorMenu(
+                    professor.idCargaDocente
+                  )
+                "
+              >
+                <app-icon
+                  name="ellipsisVertical"
+                  size="sm"
+                />
+              </button>
+
+              <app-dropdown
+                [isOpen]="
+                  professor.idCargaDocente != null &&
+                  openProfessorMenuId() ===
+                  professor.idCargaDocente
+                "
+                [anchor]="professorMenuButton"
+                className="w-56 p-2"
+                (close)="closeProfessorMenu()"
+              >
+
+                <app-item
+                  (itemClick)="openSupportDocuments(professor)"
+                >
+                  <span class="inline-flex items-center gap-2">
+
+                    <app-icon
+                      name="file"
+                      size="xs"
+                    />
+
+                    Revisar documentos
+
+                  </span>
+                </app-item>
+
+              </app-dropdown>
+
+            </article>
+
+          } @empty {
+
+            <p
+              class="col-span-full py-6 text-center
+                     text-sm text-gray-500"
+            >
+              No hay docentes para este tipo de vinculación.
+            </p>
+
+          }
+
+        </div>
+
+      }
+
+    </section>
+
+  </div>
+
+}
+
+<!-- Modal de documentos existente -->
+
+@if (selectedProfessor(); as professor) {
+
+  <app-support-documents-review
+    [professor]="professor"
+    (close)="closeSupportDocuments()"
+  />
+
+}
