@@ -1,6 +1,7 @@
 import { forNext } from '../../../../core/utils/for-next.function';
 import { CoordinationCentroCosto } from './coordination.model';
 import { GroupScheduleItem } from './subject-catalog.model';
+import {formatSubjectGroupPeriod,} from '../../../../shared/utils/subject-group-option.util';
 
 /** Tipo de actividad de GET /configuration/load/list-detail-professor-load. */
 export interface ProfessorLoadActivityType {
@@ -47,6 +48,7 @@ export interface ProfessorLoadGroupPeriod {
   id: number | null;
   anio: number | null;
   periodo: string | null;
+  tipoPeriodo?: string | null;
 }
 
 /** Grupo que trae el detalle de carga. */
@@ -262,6 +264,7 @@ export interface SubjectActivityRow {
   materia: string;
   componente: string;
   grupo: string;
+  groupPeriod: string;
   creditos: number | null;
   cupoMaximo: number | null;
   horasTotales: number | null;
@@ -314,7 +317,8 @@ function toSubjectRow(
     pensum: item.pensum?.descripcion?.trim() ?? '',
     materia: subjectName(item),
     componente: componentName(item),
-    grupo: groupLabel(item.grupo),
+    grupo: item.grupo?.nombre?.trim() ?? '',
+    groupPeriod: formatSubjectGroupPeriod(item.grupo?.periodo),
     creditos: credits(item),
     cupoMaximo: item.grupo?.capacidad ?? null,
     horasTotales: toHours(item.horas),
@@ -346,21 +350,6 @@ function componentName(item: ProfessorLoadDetailActivity): string {
   }
 
   return item.materia?.nombre?.trim() ?? '';
-}
-
-function groupLabel(group: ProfessorLoadGroup | null): string {
-  const nombre = group?.nombre?.trim() ?? '';
-  if (!nombre) {
-    return '';
-  }
-
-  const anio = group?.periodo?.anio;
-  const periodo = group?.periodo?.periodo?.trim() ?? '';
-  if (anio == null && !periodo) {
-    return nombre;
-  }
-
-  return `${nombre} - ${anio ?? ''} - ${periodo}`;
 }
 
 /**
