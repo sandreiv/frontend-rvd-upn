@@ -1,49 +1,30 @@
 <app-modal
-  [isOpen]="!previewOpen()"
+  [isOpen]="!previewOpen() && pendingAction() === null"
   className="mx-4 max-w-6xl p-0"
-  (close)="close.emit()"
+  (close)="onRequestClose()"
 >
-
   <div class="flex max-h-[88vh] flex-col">
-
-    <!-- CABECERA -->
-
     <header class="shrink-0 px-6 py-5 pr-16">
-
       <div class="flex items-start gap-3">
-
         <span
-          class="inline-flex size-10 shrink-0
-                 items-center justify-center rounded-xl
-                 bg-brand-50 text-brand-600
-                 dark:bg-brand-500/10
-                 dark:text-brand-400"
+          class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
         >
           <app-icon name="file" size="sm" />
         </span>
 
         <div class="min-w-0">
-
-          <h3
-            class="text-lg font-semibold
-                   text-gray-800 dark:text-white/90"
-          >
+          <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">
             Revisión del plan de trabajo
           </h3>
 
-          <p
-            class="mt-1 text-sm text-gray-500
-                   dark:text-gray-400"
-          >
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {{ professorName() }}
-
             @if (professorDocument()) {
               · {{ professorDocument() }}
             }
           </p>
 
           <div class="mt-3 flex flex-wrap gap-2">
-
             <app-badge variant="neutral" size="sm">
               Carga · {{ professor().idCargaDocente }}
             </app-badge>
@@ -55,196 +36,120 @@
             <app-badge variant="neutral" size="sm">
               Horas asignadas · {{ assignedHours() }} h
             </app-badge>
-
           </div>
-
         </div>
-
       </div>
-
     </header>
 
-    <!-- CONTENIDO -->
-
     <div
-      class="min-h-0 flex-1 overflow-y-auto
-             border-y border-gray-200
-             px-6 py-5 dark:border-white/10"
+      class="min-h-0 flex-1 overflow-y-auto border-y border-gray-200 px-6 py-5 dark:border-white/10"
     >
-
       <div class="flex flex-col gap-4">
-
-        <!-- ======================================= -->
-        <!-- DETALLE DE ACTIVIDADES -->
-        <!-- ======================================= -->
+        @if (latestComment()) {
+          <div
+            class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
+          >
+            <p class="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+              Última observación registrada
+            </p>
+            <p class="mt-1 whitespace-pre-line">{{ latestComment() }}</p>
+          </div>
+        }
 
         <app-collapsible-section
           title="Detalle de actividades"
           [expanded]="false"
         >
-
           <span
             collapsibleSectionHeader
-            class="inline-flex size-9 shrink-0
-                   items-center justify-center
-                   rounded-lg bg-brand-50
-                   text-brand-600
-                   dark:bg-brand-500/10
-                   dark:text-brand-400"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
           >
             <app-icon name="academicCap" size="sm" />
           </span>
 
           <div collapsibleSectionActions>
-
             <app-badge variant="neutral" size="sm">
               {{ assignedHours() }} h
             </app-badge>
-
           </div>
 
           @if (activityBlocks().length) {
-
             <div
-              class="overflow-hidden rounded-xl
-                     border border-gray-200
-                     dark:border-white/10"
+              class="overflow-hidden rounded-xl border border-gray-200 dark:border-white/10"
             >
-
               <table class="w-full text-left text-sm">
-
                 <thead class="bg-gray-50 dark:bg-white/5">
-
                   <tr>
-
                     <th
-                      class="px-4 py-3 text-[11px]
-                             font-semibold uppercase
-                             text-gray-500"
+                      class="px-4 py-3 text-[11px] font-semibold uppercase text-gray-500"
                     >
                       Tipo de actividad
                     </th>
-
                     <th
-                      class="px-4 py-3 text-right
-                             text-[11px] font-semibold
-                             uppercase text-gray-500"
+                      class="px-4 py-3 text-right text-[11px] font-semibold uppercase text-gray-500"
                     >
                       Horas asignadas
                     </th>
-
                   </tr>
-
                 </thead>
 
-                <tbody
-                  class="divide-y divide-gray-100
-                         dark:divide-white/5"
-                >
-
-                  @for (
-                    activity of activityBlocks();
-                    track $index
-                  ) {
-
+                <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                  @for (activity of activityBlocks(); track $index) {
                     <tr>
-
                       <td
-                        class="px-4 py-3 font-medium
-                               text-gray-700
-                               dark:text-gray-300"
+                        class="px-4 py-3 font-medium text-gray-700 dark:text-gray-300"
                       >
                         {{ activity.nombre || '—' }}
                       </td>
-
                       <td class="px-4 py-3 text-right">
-
                         <app-badge variant="brand" size="sm">
                           {{ activity.horas ?? 0 }} h
                         </app-badge>
-
                       </td>
-
                     </tr>
-
                   }
-
                 </tbody>
-
               </table>
-
             </div>
 
             <div
-              class="flex items-center justify-between
-                     text-sm text-gray-600
-                     dark:text-gray-300"
+              class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300"
             >
               <span>Total de horas asignadas</span>
-
               <strong>{{ assignedHours() }} h</strong>
             </div>
-
           } @else {
-
-            <p
-              class="py-4 text-center text-sm
-                     text-gray-500"
-            >
+            <p class="py-4 text-center text-sm text-gray-500">
               No hay actividades registradas.
             </p>
-
           }
-
         </app-collapsible-section>
-
-        <!-- ======================================= -->
-        <!-- DOCUMENTOS ADJUNTOS -->
-        <!-- ======================================= -->
 
         <app-collapsible-section
           title="Documentos adjuntos"
           [expanded]="true"
         >
-
           <span
             collapsibleSectionHeader
-            class="inline-flex size-9 shrink-0
-                   items-center justify-center
-                   rounded-lg bg-sky-50
-                   text-sky-600
-                   dark:bg-sky-500/10
-                   dark:text-sky-400"
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400"
           >
             <app-icon name="file" size="sm" />
           </span>
 
           <div collapsibleSectionActions>
-
             <app-badge variant="neutral" size="sm">
               {{ totalFiles() }}
               {{ totalFiles() === 1 ? 'archivo' : 'archivos' }}
             </app-badge>
-
           </div>
 
           @if (documentsResource.isLoading()) {
-
             <p class="py-8 text-center text-sm text-gray-500">
               Cargando documentos...
             </p>
-
           } @else if (documentsResource.error()) {
-
-            <div
-              class="rounded-xl bg-error-50
-                     px-4 py-4 text-sm text-error-600"
-            >
-
-              <p>
-                No fue posible consultar los documentos.
-              </p>
-
+            <div class="rounded-xl bg-error-50 px-4 py-4 text-sm text-error-600">
+              <p>No fue posible consultar los documentos.</p>
               <app-button
                 type="button"
                 size="sm"
@@ -254,222 +159,122 @@
               >
                 Reintentar
               </app-button>
-
             </div>
-
           } @else {
-
-            <!-- RESUMEN DOCUMENTAL -->
-
             <div class="flex flex-wrap items-center gap-2">
-
               @if (pendingFiles() > 0) {
-
-                <app-badge
-                  variant="neutral"
-                  size="sm"
-                  [dot]="true"
-                >
+                <app-badge variant="neutral" size="sm" [dot]="true">
                   En revisión · {{ pendingFiles() }}
                 </app-badge>
-
               }
 
               @if (approvedFiles() > 0) {
-
-                <app-badge
-                  variant="success"
-                  size="sm"
-                  [dot]="true"
-                >
+                <app-badge variant="success" size="sm" [dot]="true">
                   Aprobados · {{ approvedFiles() }}
                 </app-badge>
-
               }
 
               @if (rejectedFiles() > 0) {
-
-                <app-badge
-                  variant="error"
-                  size="sm"
-                  [dot]="true"
-                >
+                <app-badge variant="error" size="sm" [dot]="true">
                   Rechazados · {{ rejectedFiles() }}
                 </app-badge>
-
               }
 
               @if (missingMandatoryDocuments().length > 0) {
-
                 <app-badge variant="warning" size="sm">
-
                   {{ missingMandatoryDocuments().length }}
-
                   {{
                     missingMandatoryDocuments().length === 1
                       ? 'requisito obligatorio pendiente'
                       : 'requisitos obligatorios pendientes'
                   }}
-
                 </app-badge>
-
               }
-
             </div>
 
             @if (downloadError()) {
-
-              <p
-                class="rounded-lg bg-error-50
-                       px-4 py-3 text-sm text-error-600"
-              >
+              <p class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600">
                 {{ downloadError() }}
               </p>
-
             }
 
-            <!-- TABLA DOCUMENTAL -->
-
             @if (categories().length) {
-
               <div
-                class="overflow-x-auto rounded-xl
-                       border border-gray-200
-                       dark:border-white/10"
+                class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10"
               >
-
-                <table
-                  class="w-full min-w-[760px]
-                         table-fixed text-left text-sm"
-                >
-
+                <table class="w-full min-w-[760px] table-fixed text-left text-sm">
                   <thead class="bg-gray-50 dark:bg-white/5">
-
                     <tr>
-
                       <th
-                        class="w-[35%] px-4 py-3
-                               text-[11px] font-semibold
-                               uppercase text-gray-500"
+                        class="w-[35%] px-4 py-3 text-[11px] font-semibold uppercase text-gray-500"
                       >
                         Documento de soporte
                       </th>
-
                       <th
-                        class="w-[41%] px-4 py-3
-                               text-[11px] font-semibold
-                               uppercase text-gray-500"
+                        class="w-[41%] px-4 py-3 text-[11px] font-semibold uppercase text-gray-500"
                       >
                         Archivos registrados
                       </th>
-
                       <th
-                        class="w-[12%] px-4 py-3
-                               text-center text-[11px]
-                               font-semibold uppercase
-                               text-gray-500"
+                        class="w-[12%] px-4 py-3 text-center text-[11px] font-semibold uppercase text-gray-500"
                       >
                         Cantidad
                       </th>
-
                       <th
-                        class="w-[12%] px-4 py-3
-                               text-center text-[11px]
-                               font-semibold uppercase
-                               text-gray-500"
+                        class="w-[12%] px-4 py-3 text-center text-[11px] font-semibold uppercase text-gray-500"
                       >
                         Aprobar
                       </th>
-
                     </tr>
-
                   </thead>
 
-                  @for (
-                    category of categories();
-                    track category.codigo
-                  ) {
-
+                  @for (category of categories(); track category.codigo) {
                     <tbody
-                      class="border-t border-gray-100
-                             dark:border-white/5"
+                      class="border-t border-gray-100 dark:border-white/5"
                     >
-
                       @for (
                         file of category.archivos;
                         track file.id;
                         let first = $first
                       ) {
-
                         <tr class="align-top">
-
-                          <!-- TIPO DOCUMENTAL -->
-
                           @if (first) {
-
                             <td
                               class="px-4 py-4"
                               [attr.rowspan]="category.archivos.length"
                             >
-
-                              <div
-                                class="flex flex-col
-                                       items-start gap-1.5"
-                              >
-
+                              <div class="flex flex-col items-start gap-1.5">
                                 <span
-                                  class="text-sm font-semibold
-                                         text-gray-800
-                                         dark:text-white/90"
+                                  class="text-sm font-semibold text-gray-800 dark:text-white/90"
                                 >
                                   {{ category.nombre }}
                                 </span>
 
-                                @if (category.obligatorio) {
-
-                                  <app-badge
-                                    variant="error"
-                                    size="xs"
-                                  >
-                                    Obligatorio
-                                  </app-badge>
-
-                                } @else {
-
-                                  <app-badge
-                                    variant="neutral"
-                                    size="xs"
-                                  >
-                                    Opcional
-                                  </app-badge>
-
-                                }
-
+                                <app-badge
+                                  [variant]="
+                                    category.obligatorio ? 'error' : 'neutral'
+                                  "
+                                  size="xs"
+                                >
+                                  {{
+                                    category.obligatorio
+                                      ? 'Obligatorio'
+                                      : 'Opcional'
+                                  }}
+                                </app-badge>
                               </div>
-
                             </td>
-
                           }
 
-                          <!-- ARCHIVO -->
-
                           <td class="px-4 py-4">
-
                             <div class="flex items-start gap-2">
-
-                              <span
-                                class="mt-0.5 shrink-0
-                                       text-brand-600"
-                              >
+                              <span class="mt-0.5 shrink-0 text-brand-600">
                                 <app-icon name="file" size="xs" />
                               </span>
 
                               <div class="min-w-0 flex-1">
-
                                 <p
-                                  class="break-words text-sm
-                                         font-medium text-gray-800
-                                         dark:text-white/90"
+                                  class="break-words text-sm font-medium text-gray-800 dark:text-white/90"
                                 >
                                   {{ file.nombre }}
                                 </p>
@@ -479,50 +284,37 @@
                                 </p>
 
                                 <div
-                                  class="mt-2 flex flex-wrap
-                                         items-center gap-3"
+                                  class="mt-2 flex flex-wrap items-center gap-3"
                                 >
-                                <!-- ESTADO DEL DOCUMENTO -->
-
-                                <app-badge
-                                [variant]="
-                                    file.aprobado
-                                    ? 'success'
-                                    : file.rechazado
-                                        ? 'error'
-                                        : 'neutral'
-                                "
-                                size="xs"
-                                [dot]="true"
-                                >
-                                {{ file.nombreEstado }}
-                                </app-badge>
+                                  <app-badge
+                                    [variant]="
+                                      file.aprobado
+                                        ? 'success'
+                                        : file.rechazado
+                                          ? 'error'
+                                          : 'neutral'
+                                    "
+                                    size="xs"
+                                    [dot]="true"
+                                  >
+                                    {{ file.nombreEstado }}
+                                  </app-badge>
 
                                   @if (canPreview(file)) {
-
                                     <button
                                       type="button"
-                                      class="text-xs font-medium
-                                             text-brand-600
-                                             hover:underline"
+                                      class="text-xs font-medium text-brand-600 hover:underline"
                                       [disabled]="previewLoading()"
                                       (click)="viewFile(file)"
                                     >
                                       Ver
                                     </button>
-
                                   }
 
                                   <button
                                     type="button"
-                                    class="text-xs font-medium
-                                           text-gray-600
-                                           hover:underline
-                                           disabled:opacity-50
-                                           dark:text-gray-300"
-                                    [disabled]="
-                                      downloadingFileId() !== null
-                                    "
+                                    class="text-xs font-medium text-gray-600 hover:underline disabled:opacity-50 dark:text-gray-300"
+                                    [disabled]="downloadingFileId() !== null"
                                     (click)="downloadFile(file)"
                                   >
                                     {{
@@ -531,52 +323,30 @@
                                         : 'Descargar'
                                     }}
                                   </button>
-
                                 </div>
-
                               </div>
-
                             </div>
-
                           </td>
 
-                          <!-- CANTIDAD -->
-
                           @if (first) {
-
                             <td
                               class="px-4 py-4 text-center"
                               [attr.rowspan]="category.archivos.length"
                             >
-
-                              <app-badge
-                                variant="neutral"
-                                size="sm"
-                              >
+                              <app-badge variant="neutral" size="sm">
                                 {{ category.archivos.length }}
                               </app-badge>
-
                             </td>
-
                           }
 
-                          <!-- SELECCIÓN DEL ARCHIVO -->
-
                           <td class="px-4 py-4 text-center">
-
                             <input
                               #documentCheckbox
                               type="checkbox"
-                              class="size-5 cursor-pointer
-                                     rounded border-gray-300
-                                     accent-brand-600
-                                     disabled:cursor-not-allowed
-                                     disabled:opacity-60"
-                              [attr.aria-label]="
-                                'Aprobar ' + file.nombre
-                              "
+                              class="size-5 cursor-pointer rounded border-gray-300 accent-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+                              [attr.aria-label]="'Aprobar ' + file.nombre"
                               [checked]="isDocumentSelected(file)"
-                              [disabled]="!file.pendiente"
+                              [disabled]="!file.pendiente || submitting()"
                               (change)="
                                 onDocumentSelectionChange(
                                   file,
@@ -584,37 +354,21 @@
                                 )
                               "
                             />
-
                           </td>
-
                         </tr>
-
                       } @empty {
-
-                        <!-- CATEGORÍA SIN ARCHIVOS -->
-
                         <tr class="align-top">
-
                           <td class="px-4 py-4">
-
-                            <div
-                              class="flex flex-col
-                                     items-start gap-1.5"
-                            >
-
+                            <div class="flex flex-col items-start gap-1.5">
                               <span
-                                class="text-sm font-semibold
-                                       text-gray-800
-                                       dark:text-white/90"
+                                class="text-sm font-semibold text-gray-800 dark:text-white/90"
                               >
                                 {{ category.nombre }}
                               </span>
 
                               <app-badge
                                 [variant]="
-                                  category.obligatorio
-                                    ? 'error'
-                                    : 'neutral'
+                                  category.obligatorio ? 'error' : 'neutral'
                                 "
                                 size="xs"
                               >
@@ -624,100 +378,75 @@
                                     : 'Opcional'
                                 }}
                               </app-badge>
-
                             </div>
-
                           </td>
 
-                          <td
-                            class="px-4 py-4 text-sm
-                                   text-gray-400"
-                          >
+                          <td class="px-4 py-4 text-sm text-gray-400">
                             Sin documentos registrados
                           </td>
 
                           <td class="px-4 py-4 text-center">
-
                             <app-badge variant="neutral" size="sm">
                               0
                             </app-badge>
-
                           </td>
 
                           <td class="px-4 py-4 text-center">
                             <span class="text-gray-300">—</span>
                           </td>
-
                         </tr>
-
                       }
-
                     </tbody>
-
                   }
-
                 </table>
-
               </div>
 
-              <!-- RESUMEN DE SELECCIÓN -->
-
               @if (pendingDocuments().length > 0) {
-
                 <div
-                  class="flex flex-wrap items-center
-                         justify-between gap-3
-                         text-xs text-gray-500"
+                  class="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500"
                 >
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span>
+                      Seleccionados para aprobación:
+                      <strong class="text-brand-600">
+                        {{ selectedDocumentCount() }} de
+                        {{ pendingDocuments().length }}
+                      </strong>
+                    </span>
 
-                  <span>
-                    Seleccionados para aprobación:
-                    <strong class="text-brand-600">
-                      {{ selectedDocumentCount() }}
-                      de
-                      {{ pendingDocuments().length }}
-                    </strong>
-                  </span>
+                    <span>
+                      Sin seleccionar:
+                      <strong>{{ unselectedDocumentCount() }}</strong>
+                    </span>
+                  </div>
 
-                  <span>
-                    Sin seleccionar:
-                    {{ unselectedDocumentCount() }}
-                  </span>
-
+                  <button
+                    type="button"
+                    class="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50"
+                    [disabled]="submitting()"
+                    (click)="toggleSelectAllPending()"
+                  >
+                    {{
+                      allPendingSelected()
+                        ? 'Desmarcar todos'
+                        : 'Seleccionar todos'
+                    }}
+                  </button>
                 </div>
-
               }
-
             } @else {
-
-              <p
-                class="py-6 text-center text-sm
-                       text-gray-500"
-              >
+              <p class="py-6 text-center text-sm text-gray-500">
                 No hay tipos documentales disponibles.
               </p>
-
             }
-
           }
-
         </app-collapsible-section>
 
-        <!-- ======================================= -->
-        <!-- OBSERVACIONES -->
-        <!-- ======================================= -->
-
-        @if (
-          documentsResource.hasValue() &&
-          !documentsResource.error()
-        ) {
-
+        @if (documentsResource.hasValue() && !documentsResource.error()) {
           <div class="flex flex-col gap-2">
-
             <label
               for="reviewObservation"
-              class="text-sm font-medium
-                     text-gray-700 dark:text-gray-300"
+              class="text-sm font-medium text-gray-700 dark:text-gray-300"
             >
               Observaciones
             </label>
@@ -726,57 +455,70 @@
               #observationInput
               id="reviewObservation"
               rows="3"
-              class="w-full resize-y rounded-xl
-                     border border-gray-300
-                     bg-transparent px-4 py-3
-                     text-sm text-gray-800
-                     outline-none
-                     placeholder:text-gray-400
-                     focus:border-brand-500
-                     focus:ring-2 focus:ring-brand-500/10
-                     dark:border-gray-700
-                     dark:text-white/90"
-              placeholder="Escriba una observación. Será obligatoria para rechazar documentos."
+              class="w-full resize-y rounded-xl border border-gray-300 bg-transparent px-4 py-3 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 disabled:opacity-60 dark:border-gray-700 dark:text-white/90"
+              placeholder="Escriba una observación. Será obligatoria para devolver o rechazar documentos."
+              [disabled]="submitting()"
               [value]="reviewObservation()"
-              (input)="
-                onObservationChange(observationInput.value)
-              "
+              (input)="onObservationChange(observationInput.value)"
             ></textarea>
-
           </div>
-
         }
-
       </div>
-
     </div>
 
-    <!-- ACCIONES INFERIORES -->
-
     <footer
-      class="flex shrink-0 items-center
-             justify-end gap-3 px-6 py-4"
+      class="flex shrink-0 flex-wrap items-center justify-between gap-3 px-6 py-4"
     >
+      <div class="min-w-0 flex-1">
+        @if (reviewActionHint(); as hint) {
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ hint }}
+          </p>
+        }
+      </div>
 
-      <app-button
-        type="button"
-        size="sm"
-        variant="outline"
-        (btnClick)="close.emit()"
-      >
-        Cancelar
-      </app-button>
+      <div class="flex flex-wrap items-center justify-end gap-3">
+        <app-button
+          type="button"
+          size="sm"
+          variant="outline"
+          [disabled]="submitting()"
+          (btnClick)="onRequestClose()"
+        >
+          Cancelar
+        </app-button>
 
+        @for (action of reviewActions(); track action.id) {
+          <app-button
+            type="button"
+            size="sm"
+            [variant]="action.variant"
+            [disabled]="action.disabled"
+            (btnClick)="requestReviewAction(action)"
+          >
+            {{ action.label }}
+          </app-button>
+        }
+      </div>
     </footer>
-
   </div>
-
 </app-modal>
 
-<!-- VISOR DE DOCUMENTOS -->
+@if (pendingAction(); as action) {
+  <app-new-modal
+    [isOpen]="true"
+    [title]="action.label"
+    [message]="confirmationMessage()"
+    [variant]="action.isRejection ? 'danger' : 'info'"
+    [buttonText]="submitting() ? 'Guardando...' : 'Sí, confirmar'"
+    [showCancelButton]="!submitting()"
+    cancelButtonText="Cancelar"
+    (confirm)="confirmReviewAction()"
+    (close)="cancelReviewAction()"
+  />
+}
 
 @if (previewOpen()) {
-
   <app-document-preview
     [isOpen]="true"
     [autoLoad]="false"
@@ -784,11 +526,8 @@
     [error]="previewError()"
     [fileName]="previewFileName()"
     [previewUrl]="previewUrl()"
-    [downloadDisabled]="
-      previewLoading() || !previewUrl()
-    "
+    [downloadDisabled]="previewLoading() || !previewUrl()"
     (close)="closePreview()"
     (download)="downloadPreview()"
   />
-
 }

@@ -45,6 +45,7 @@ export interface PublicHiringRecord {
 
   estadoCategorizacion: string | null;
   nombreEstado: string | null;
+  ultimoComentario?: string | null;
 
   puedeGestionar: boolean;
 }

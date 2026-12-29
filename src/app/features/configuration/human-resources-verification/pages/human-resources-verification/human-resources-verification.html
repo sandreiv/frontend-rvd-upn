@@ -93,9 +93,6 @@
 } @else if (selectedCoordination(); as coordination) {
 
   <div class="grid gap-4">
-
-    <!-- Encabezado -->
-
     <div
       class="flex flex-wrap items-center
              justify-between gap-3"
@@ -128,8 +125,6 @@
 
     </div>
 
-    <!-- Periodo de trabajo -->
-
     <section
       class="rounded-2xl border border-gray-200
              bg-white p-5 lg:p-6
@@ -149,9 +144,6 @@
                lg:grid-cols-3
                xl:grid-cols-5"
       >
-
-        <!-- Unidad académica -->
-
         <div
           class="rounded-xl bg-gray-50 px-3 py-2.5
                  dark:bg-white/5"
@@ -171,8 +163,6 @@
           </p>
         </div>
 
-        <!-- Facultad -->
-
         <div
           class="rounded-xl bg-gray-50 px-3 py-2.5
                  dark:bg-white/5"
@@ -191,8 +181,6 @@
             {{ coordination.unidadAreaPadre || '—' }}
           </p>
         </div>
-
-        <!-- Coordinación -->
 
         <div
           class="rounded-xl bg-gray-50 px-3 py-2.5
@@ -217,8 +205,6 @@
           </p>
         </div>
 
-        <!-- Periodo académico -->
-
         <div
           class="rounded-xl bg-gray-50 px-3 py-2.5
                  dark:bg-white/5"
@@ -237,8 +223,6 @@
             {{ coordination.periodoUniversidad || '—' }}
           </p>
         </div>
-
-        <!-- Convocatoria -->
 
         <div
           class="rounded-xl bg-gray-50 px-3 py-2.5
@@ -262,8 +246,6 @@
       </div>
 
     </section>
-
-    <!-- Tipos de vinculación y docentes -->
 
     <section
       class="min-w-0 rounded-2xl border
@@ -290,16 +272,11 @@
         </p>
 
       } @else {
-
-        <!-- Pestañas dinámicas -->
-
         <app-tab-bar
           [items]="linkageTabs()"
           [selectedId]="selectedLinkageId()"
           (selectedIdChange)="onLinkageChange($event)"
         />
-
-        <!-- Tarjetas de docentes -->
 
         <div
           class="mt-4 grid grid-cols-1 gap-4
@@ -348,8 +325,6 @@
                 </div>
 
               </div>
-
-              <!-- Menú de acciones -->
 
               <button
                 #professorMenuButton
@@ -434,13 +409,12 @@
 
 }
 
-<!-- Modal de documentos existente -->
-
 @if (selectedProfessor(); as professor) {
 
   <app-support-documents-review
     [professor]="professor"
     (close)="closeSupportDocuments()"
+    (reviewed)="onDocumentsReviewed()"
   />
 
 }

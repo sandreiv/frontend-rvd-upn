@@ -109,8 +109,19 @@
 
 </app-section-frame>
 
-@if (selectedHiringRecord()) {
+@if (selectedHiringRecord(); as record) {
   <div class="mt-5">
+    @if (record.ultimoComentario?.trim(); as observation) {
+      <div
+        role="note"
+        class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+      >
+        <p class="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+          Observación registrada en el último cambio de estado
+        </p>
+        <p class="mt-1 whitespace-pre-line">{{ observation }}</p>
+      </div>
+    }
 
     @if (isLoadingBasicInformation()) {
 
@@ -139,8 +150,6 @@
         class="grid grid-cols-1 items-start gap-5
                xl:grid-cols-[37%_minmax(0,1fr)]"
       >
-
-        <!-- COLUMNA IZQUIERDA -->
         <div class="min-w-0 flex flex-col gap-5">
 
           <app-public-basic-information
@@ -149,10 +158,8 @@
 
         </div>
 
-        <!-- COLUMNA DERECHA -->
         <div class="min-w-0 flex flex-col gap-5">
 
-          <!-- ACTIVIDADES -->
           <app-public-activities
             [activities]="activities()"
             [loading]="activitiesLoading()"
@@ -161,7 +168,6 @@
             (expandedChange)="onActivitiesExpandedChange($event)"
           />
 
-          <!-- DOCUMENTOS DE SOPORTE -->
           <app-public-support-documents
             [categories]="supportDocumentCategories()"
             [documents]="supportDocuments()"
@@ -189,7 +195,6 @@
   </div>
 }
 
-<!-- VISOR DE DOCUMENTOS -->
 <app-document-preview
   [isOpen]="supportDocumentPreviewOpen()"
   [autoLoad]="false"
@@ -202,7 +207,6 @@
   (download)="downloadSupportDocumentPreview()"
 />
 
-<!-- CONFIRMACIÓN DE ELIMINACIÓN DOCUMENTAL -->
 <app-new-modal
   [isOpen]="supportDocumentPendingDeletion() !== null"
   title="Eliminar documento"
@@ -222,8 +226,6 @@
   (confirm)="confirmDeleteSupportDocument()"
   (close)="closeSupportDocumentDeleteModal()"
 />
-
-<!-- CONFIRMACIÓN DEL CAMBIO DE ESTADO -->
 
 @if (stateTransitionPending(); as pending) {
 

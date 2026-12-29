@@ -366,6 +366,14 @@ export class HumanResourcesVerification {
 
   }
 
+  onDocumentsReviewed(): void {
+
+    this.selectedProfessor.set(null);
+    this.professorsResource.reload();
+    this.coordinationsResource.reload();
+
+  }
+
   private clearResults(): void {
     this.appliedCallId.set(undefined);
     this.selectedCoordination.set(null);

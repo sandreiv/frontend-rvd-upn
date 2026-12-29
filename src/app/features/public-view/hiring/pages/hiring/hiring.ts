@@ -30,7 +30,10 @@ import {
 } from '../../components/support-documents/support-documents';
 
 import { HiringService } from '../../data/hiring.service';
-import { NotificationService } from '../../../../../core/service/notification-service';
+import {
+  expectedPreviewMimeType,
+  triggerBrowserFileDownload,
+} from '../../../../../shared/models/support-document-files.model';
 
 import {
   PublicBasicInformation,
@@ -42,6 +45,9 @@ import {
   PublicNextState,
   PublicLoadStateTransition,
 } from '../../model/hiring.model';
+
+const SUPPORT_DOCUMENT_UPLOAD_BATCH_SIZE = 10;
+const OBJECT_URL_REVOKE_DELAY_MS = 30000;
 
 @Component({
   selector: 'app-hiring',
@@ -61,7 +67,6 @@ import {
 export class Hiring {
 
   private readonly hiringService = inject(HiringService);
-  private readonly notificationService = inject(NotificationService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -317,12 +322,7 @@ export class Hiring {
       await this.refreshHiringRecords();
 
     } catch {
-
-      this.notificationService.warning(
-        'No fue posible actualizar las contrataciones. Intenta nuevamente.',
-        'Contratación docente',
-      );
-
+      this.hiringRecordsRefreshRequired.set(true);
     } finally {
 
       this.stateTransitionBusy.set(false);
@@ -553,18 +553,8 @@ export class Hiring {
           }),
         );
 
-        this.notificationService.success(
-          'El estado de la contratación fue actualizado correctamente.',
-          'Plan de trabajo',
-        );
-
       } catch {
-
-        this.notificationService.warning(
-          'No fue posible confirmar el resultado de la operación. Se consultará nuevamente el estado de la contratación.',
-          'Plan de trabajo',
-        );
-
+        // El interceptor HTTP muestra la notificación de error.
       }
 
       this.stateTransitionPending.set(null);
@@ -575,12 +565,7 @@ export class Hiring {
         await this.refreshHiringRecords();
 
       } catch {
-
-        this.notificationService.warning(
-          'Debes actualizar las contrataciones antes de realizar otra acción.',
-          'Contratación docente',
-        );
-
+        this.hiringRecordsRefreshRequired.set(true);
       }
 
     } finally {
@@ -800,8 +785,6 @@ export class Hiring {
 
     const { codigoCategoria, archivos } = request;
 
-    const BATCH_SIZE = 10;
-
     let archivosGuardados = 0;
 
     const isCurrentRequest = () =>
@@ -819,12 +802,12 @@ export class Hiring {
       for (
         let index = 0;
         index < archivos.length;
-        index += BATCH_SIZE
+        index += SUPPORT_DOCUMENT_UPLOAD_BATCH_SIZE
       ) {
 
         const lote = archivos.slice(
           index,
-          index + BATCH_SIZE,
+          index + SUPPORT_DOCUMENT_UPLOAD_BATCH_SIZE,
         );
 
         const resultado = await firstValueFrom(
@@ -851,15 +834,6 @@ export class Hiring {
 
       }
 
-      // if (isCurrentRequest()) {
-      //
-      //   this.notificationService.success(
-      //     `Se cargaron correctamente ${archivosGuardados} documentos.`,
-      //     'Documentos de soporte',
-      //   );
-      //
-      // }
-
     } catch {
 
       if (isCurrentRequest()) {
@@ -880,17 +854,6 @@ export class Hiring {
 
         } catch {
           // Se conserva la información disponible.
-        }
-
-        if (isCurrentRequest()) {
-
-          this.notificationService.error(
-            archivosGuardados > 0
-              ? `La carga se interrumpió. Se confirmaron ${archivosGuardados} de ${archivos.length} archivos. Revisa los documentos registrados antes de reintentar.`
-              : 'No fue posible completar la carga. Revisa los documentos registrados antes de reintentar.',
-            'Documentos de soporte',
-          );
-
         }
       }
 
@@ -930,21 +893,7 @@ export class Hiring {
     const documentRequestSequence =
       this.supportDocumentsRequestSequence;
 
-    const extension = (archivo.extension ?? '')
-      .replace('.', '')
-      .trim()
-      .toLowerCase();
-
-    const mimeTypes: Record<string, string> = {
-
-      pdf: 'application/pdf',
-      jpg: 'image/jpeg',
-      jpeg: 'image/jpeg',
-      png: 'image/png',
-
-    };
-
-    const expectedMimeType = mimeTypes[extension];
+    const expectedMimeType = expectedPreviewMimeType(archivo.extension);
 
     if (!expectedMimeType) {
       return;
@@ -1087,35 +1036,16 @@ export class Hiring {
 
       const objectUrl = URL.createObjectURL(blob);
 
-      const anchor = document.createElement('a');
-
-      anchor.href = objectUrl;
-
-      anchor.download = archivo.nombre;
-
-      document.body.appendChild(anchor);
-
-      anchor.click();
-
-      anchor.remove();
+      triggerBrowserFileDownload(objectUrl, archivo.nombre);
 
       setTimeout(() => {
 
         URL.revokeObjectURL(objectUrl);
 
-      }, 30000);
+      }, OBJECT_URL_REVOKE_DELAY_MS);
 
     } catch {
-
-      if (isCurrentRequest()) {
-
-        this.notificationService.error(
-          'No fue posible descargar el documento.',
-          'Documentos de soporte',
-        );
-
-      }
-
+      // El interceptor HTTP muestra la notificación de error.
     } finally {
 
       if (isCurrentRequest()) {
@@ -1137,17 +1067,10 @@ export class Hiring {
       return;
     }
 
-    const anchor = document.createElement('a');
-
-    anchor.href = objectUrl;
-
-    anchor.download = this.supportDocumentPreviewFileName();
-
-    document.body.appendChild(anchor);
-
-    anchor.click();
-
-    anchor.remove();
+    triggerBrowserFileDownload(
+      objectUrl,
+      this.supportDocumentPreviewFileName(),
+    );
 
   }
 
@@ -1252,11 +1175,6 @@ export class Hiring {
 
       }
 
-      // this.notificationService.success(
-      //   'El documento fue eliminado correctamente.',
-      //   'Documentos de soporte',
-      // );
-
     } catch {
 
       if (!isCurrentRequest()) {
@@ -1286,15 +1204,6 @@ export class Hiring {
           this.supportDocumentsLoadedForId.set(null);
 
         }
-      }
-
-      if (isCurrentRequest()) {
-
-        this.notificationService.error(
-          'No fue posible confirmar la eliminación. Revisa los documentos registrados antes de intentar nuevamente.',
-          'Documentos de soporte',
-        );
-
       }
 
     } finally {

@@ -22,6 +22,8 @@ import {
   PublicSupportDocuments,
 } from '../../../public-view/hiring/model/hiring.model';
 
+import { ReviewSupportDocumentsRequest } from '../model/support-documents-review.model';
+
 @Injectable({
   providedIn: 'root',
 })
@@ -100,6 +102,16 @@ export class HumanResourcesVerificationService {
         return this.webRequestService.getBlob(
             `${this.endpoint}/hiring-records/${idCargaDocente}/support-documents/${encodeURIComponent(fileId)}/file`,
         );
-    }   
+    }
+
+    reviewSupportDocuments(
+        idCargaDocente: number,
+        payload: ReviewSupportDocumentsRequest,
+    ) {
+        return this.webRequestService.post<void>(
+            `${this.endpoint}/hiring-records/${idCargaDocente}/review-support-documents`,
+            payload,
+        );
+    }
 
 }

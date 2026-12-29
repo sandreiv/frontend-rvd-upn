@@ -5,7 +5,6 @@
   contentClassName="flex flex-col gap-5"
 >
 
-  <!-- CABECERA -->
   <div
     collapsibleSectionHeader
     class="flex min-w-0 flex-1 items-center gap-3"
@@ -48,7 +47,6 @@
   </div>
 
 
-  <!-- TOTAL DE DOCUMENTOS -->
   @if (!loading() &&
   !error() &&
   totalFiles() > 0) {
@@ -76,7 +74,6 @@
   }
 
 
-  <!-- CARGANDO -->
   @if (loading()) {
 
     <p
@@ -94,7 +91,6 @@
 
   } @else if (error()) {
 
-    <!-- ERROR -->
     <p
       class="rounded-xl
              border border-error-200
@@ -110,10 +106,6 @@
 
   } @else if (rows().length) {
 
-    <!-- TABLA DE DOCUMENTOS -->
-
-      <!-- ALERTA DE DOCUMENTOS OBLIGATORIOS PENDIENTES -->
-
     @if (mandatoryDocumentsMissing().length > 0) {
 
       <div
@@ -125,8 +117,6 @@
               dark:border-amber-500/30
               dark:bg-amber-500/10"
       >
-
-        <!-- Encabezado -->
 
         <div class="flex items-start gap-3">
 
@@ -147,8 +137,6 @@
             >
               Documentación obligatoria pendiente
             </p>
-
-            <!-- Cantidad de requisitos pendientes -->
 
             <p
               class="mt-1 text-xs
@@ -179,8 +167,6 @@
               }
 
             </p>
-
-            <!-- Listado de documentos pendientes -->
 
             <div class="mt-2">
 
@@ -298,7 +284,6 @@
                      dark:border-white/5"
             >
 
-              <!-- NOMBRE DE CATEGORÍA -->
               <td
                 class="min-w-0 px-4 py-4"
               >
@@ -344,7 +329,6 @@
               </td>
 
 
-              <!-- ARCHIVOS REGISTRADOS -->
               <td
                 class="min-w-0 px-4 py-4"
               >
@@ -401,13 +385,10 @@
                             }}
                           </p>
 
-                          <!-- ACCIONES DEL ARCHIVO -->
                           <div
                             class="mt-2 flex flex-wrap
                                     items-center gap-3"
                           >
-
-                            <!-- ESTADO DEL DOCUMENTO -->
 
                             <app-badge
                                 [variant]="
@@ -423,7 +404,6 @@
                                 {{ archivo.nombreEstado }}
                             </app-badge>
 
-                            <!-- VISUALIZAR -->
                             @if (canPreview(archivo)) {
 
                               <button
@@ -443,7 +423,6 @@
 
                             }
 
-                            <!-- DESCARGAR -->
                             <button
                               type="button"
                               class="text-xs font-medium
@@ -512,7 +491,6 @@
               </td>
 
 
-              <!-- CANTIDAD -->
               <td
                 class="px-4 py-4 text-center"
               >
@@ -533,14 +511,12 @@
 
               </td>
 
-              <!-- ACCIONES -->
               <td
                 class="px-4 py-4 text-center"
               >
 
                 @if (categoria.habilitada && !readOnly()) {
 
-                  <!-- Selector múltiple -->
                   <input
                     #documentInput
                     type="file"
@@ -559,7 +535,6 @@
                     "
                   />
 
-                  <!-- Botón de carga -->
                   <button
                     type="button"
                     class="inline-flex items-center
@@ -604,7 +579,6 @@
 
     </div>
 
-    <!-- PROGRESO DE CARGA -->
     @if (uploading()) {
 
       <div
@@ -629,7 +603,6 @@
 
     }
 
-    <!-- RESUMEN -->
     <div
       class="flex flex-wrap
              items-center justify-between
@@ -660,7 +633,6 @@
 
   } @else {
 
-    <!-- SIN CATEGORÍAS -->
     <p
       class="rounded-xl
              border border-dashed

@@ -9,6 +9,11 @@ import {
 } from '../../../../../shared/ui/badge/badge';
 
 import {
+    canPreviewSupportDocument,
+    formatSupportDocumentSize,
+} from '../../../../../shared/models/support-document-files.model';
+
+import {
   PublicSupportDocumentCategory,
   PublicSupportDocumentFile,
   PublicSupportDocuments
@@ -27,8 +32,6 @@ export interface SupportDocumentsUploadRequest {
     codigoCategoria: string;
     archivos: File[];
 }
-
-const APPROVED_DOCUMENT_STATUS = '1';
 
 @Component({
     selector: 'app-public-support-documents',
@@ -229,18 +232,17 @@ export class SupportDocuments {
     });
 
     isApproved(archivo: PublicSupportDocumentFile): boolean {
-        return (archivo.estado ?? '').trim() === APPROVED_DOCUMENT_STATUS;
+        return archivo.aprobado;
     }
 
     canDelete(archivo: PublicSupportDocumentFile): boolean {
-        return !this.readOnly() && !this.isApproved(archivo);
+        return !this.readOnly() && !archivo.aprobado;
     }
 
     private isValidForMandatoryCompliance(
         archivo: PublicSupportDocumentFile,
     ): boolean {
-        const estado = (archivo.estado ?? '').trim();
-        return estado === '' || estado === APPROVED_DOCUMENT_STATUS;
+        return !archivo.rechazado;
     }
 
 
@@ -297,53 +299,16 @@ export class SupportDocuments {
     }
 
 
-    /*
-     * Convierte el tamaño del archivo
-     * a una representación legible.
-     */
     formatFileSize(
         bytes: number,
     ): string {
-
-        if (
-            !Number.isFinite(bytes) ||
-            bytes < 0
-        ) {
-            return '—';
-        }
-
-        if (bytes < 1024) {
-            return `${bytes} B`;
-        }
-
-        if (bytes < 1024 * 1024) {
-            return `${(bytes / 1024).toFixed(1)
-                } KB`;
-        }
-
-        return `${(
-                bytes /
-                (1024 * 1024)
-            ).toFixed(1)
-            } MB`;
+        return formatSupportDocumentSize(bytes);
     }
 
     canPreview(
-    archivo: PublicSupportDocumentFile,
+        archivo: PublicSupportDocumentFile,
     ): boolean {
-
-    const extension =
-        (archivo.extension ?? '')
-        .replace('.', '')
-        .trim()
-        .toLowerCase();
-
-    return [
-        'pdf',
-        'jpg',
-        'jpeg',
-        'png',
-    ].includes(extension);
+        return canPreviewSupportDocument(archivo.extension);
     }
 
 }

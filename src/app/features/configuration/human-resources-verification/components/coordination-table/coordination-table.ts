@@ -19,6 +19,9 @@ import {
   CoordinationItem,
 } from '../../../professor-preload/model/coordination.model';
 
+const EMPTY_VALUE_PLACEHOLDER = '—';
+const REFRESH_ACTION_ID = 'refresh';
+
 @Component({
   selector: 'app-th-coordination-table',
   imports: [Button, DataTable],
@@ -54,30 +57,30 @@ export class CoordinationTable {
     {
       id: 'unidadRegional',
       header: 'Unidad',
-      cell: row => row.unidadRegional || '—',
+      cell: row => row.unidadRegional || EMPTY_VALUE_PLACEHOLDER,
       formatAsSentence: true,
     },
     {
       id: 'facultad',
       header: 'Facultad',
-      cell: row => row.unidadAreaPadre || '—',
+      cell: row => row.unidadAreaPadre || EMPTY_VALUE_PLACEHOLDER,
       formatAsSentence: true,
     },
     {
       id: 'coordinacion',
       header: 'Coordinación',
-      cell: row => row.nombre || row.unidadArea || '—',
+      cell: row => row.nombre || row.unidadArea || EMPTY_VALUE_PLACEHOLDER,
       formatAsSentence: true,
     },
     {
       id: 'esAcademica',
       header: 'Es académica',
-      cell: row => row.esAcademica || '—',
+      cell: row => row.esAcademica || EMPTY_VALUE_PLACEHOLDER,
     },
     {
       id: 'periodoUniversidad',
       header: 'Periodo académico',
-      cell: row => row.periodoUniversidad || '—',
+      cell: row => row.periodoUniversidad || EMPTY_VALUE_PLACEHOLDER,
     },
     {
       id: 'docentesPendientes',
@@ -99,7 +102,7 @@ export class CoordinationTable {
   onToolbarAction(
     event: DataTableToolbarActionEvent<CoordinationItem>,
   ): void {
-    if (event.actionId === 'refresh') {
+    if (event.actionId === REFRESH_ACTION_ID) {
       this.selectedKeys.set([]);
       this.refresh.emit();
     }

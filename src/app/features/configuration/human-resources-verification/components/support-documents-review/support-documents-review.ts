@@ -10,44 +10,46 @@ import {
 } from '@angular/core';
 
 import { rxResource } from '@angular/core/rxjs-interop';
-
 import { firstValueFrom } from 'rxjs';
-
-import {
-  DomSanitizer,
-  SafeResourceUrl,
-} from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 import { Modal } from '../../../../../shared/ui/modal/modal';
+import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { Button } from '../../../../../shared/ui/button/button';
 import { Badge } from '../../../../../shared/ui/badge/badge';
 import { Icon } from '../../../../../shared/ui/icon/icon';
-
+import { DocumentPreview } from '../../../../../shared/components/form/document-preview/document-preview';
+import { CollapsibleSection } from '../../../../../shared/components/form/collapsible-section/collapsible-section';
 import {
-  DocumentPreview,
-} from '../../../../../shared/components/form/document-preview/document-preview';
-
-import {
-  CollapsibleSection,
-} from '../../../../../shared/components/form/collapsible-section/collapsible-section';
+  ALLOWED_PREVIEW_MIME_TYPES,
+  canPreviewSupportDocument,
+  formatSupportDocumentSize,
+  triggerBrowserFileDownload,
+} from '../../../../../shared/models/support-document-files.model';
 
 import {
   ProfessorLoadItem,
   professorLoadDisplayName,
 } from '../../../professor-preload/model/professor-load.model';
 
-import {
-  PublicSupportDocumentFile,
-} from '../../../../public-view/hiring/model/hiring.model';
+import { PublicSupportDocumentFile } from '../../../../public-view/hiring/model/hiring.model';
 
+import { HumanResourcesVerificationService } from '../../data/human-resources-verification.service';
 import {
-  HumanResourcesVerificationService,
-} from '../../data/human-resources-verification.service';
+  ReviewStateAction,
+  buildReviewActionHint,
+  buildReviewConfirmationMessage,
+  buildReviewStateActions,
+} from '../../model/support-documents-review.model';
+
+const DEFAULT_STATE_LABEL = 'Sin estado';
+const OBJECT_URL_REVOKE_DELAY_MS = 1000;
 
 @Component({
   selector: 'app-support-documents-review',
   imports: [
     Modal,
+    NewModal,
     Button,
     Badge,
     Icon,
@@ -58,220 +60,320 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SupportDocumentsReview {
-
-  // ==========================================
-  // DEPENDENCIAS
-  // ==========================================
-
-  private readonly service = inject(
-    HumanResourcesVerificationService,
-  );
-
+  private readonly service = inject(HumanResourcesVerificationService);
   private readonly sanitizer = inject(DomSanitizer);
-
   private readonly destroyRef = inject(DestroyRef);
-
-  // ==========================================
-  // ENTRADAS Y SALIDAS
-  // ==========================================
 
   readonly professor = input.required<ProfessorLoadItem>();
 
   readonly close = output<void>();
-
-  // ==========================================
-  // INFORMACIÓN DEL DOCENTE
-  // ==========================================
+  readonly reviewed = output<void>();
 
   readonly professorName = computed(() =>
     professorLoadDisplayName(this.professor()),
   );
 
-  readonly professorDocument = computed(() =>
-    this.professor().documentoIdentidad?.trim() || '',
+  readonly professorDocument = computed(
+    () => this.professor().documentoIdentidad?.trim() || '',
   );
 
-  readonly currentStateName = computed(() =>
-    this.professor().estadoCarga?.nombre?.trim()
-      || 'Sin estado',
+  readonly currentStateName = computed(
+    () => this.professor().estadoCarga?.nombre?.trim() || DEFAULT_STATE_LABEL,
   );
 
-  // ==========================================
-  // CONSULTA DE DOCUMENTOS
-  // ==========================================
+  readonly latestComment = computed(
+    () => this.professor().ultimoComentario?.trim() || '',
+  );
 
   readonly documentsResource = rxResource({
-
-    params: () =>
-      this.professor().idCargaDocente ?? undefined,
-
-    stream: ({ params }) =>
-      this.service.getSupportDocuments(params),
-
+    params: () => this.professor().idCargaDocente ?? undefined,
+    stream: ({ params }) => this.service.getSupportDocuments(params),
   });
 
   readonly categories = computed(() =>
-
     this.documentsResource.hasValue()
       ? this.documentsResource.value().categorias
       : [],
-
   );
 
-  // ==========================================
-  // RESUMEN DOCUMENTAL
-  // ==========================================
-
   readonly totalFiles = computed(() =>
-
     this.categories().reduce(
-      (total, category) =>
-        total + category.archivos.length,
+      (total, category) => total + category.archivos.length,
       0,
     ),
-
   );
 
   readonly missingMandatoryDocuments = computed(() =>
-
-    this.categories().filter(category =>
-      category.obligatorio &&
-      !category.archivos.length,
+    this.categories().filter(
+      category =>
+        category.obligatorio &&
+        !category.archivos.some(file => !file.rechazado),
     ),
-
   );
 
-    // Documentos aprobados
-
-    readonly approvedFiles = computed(() =>
-
+  readonly approvedFiles = computed(() =>
     this.categories()
-        .flatMap(category => category.archivos)
-        .filter(file => file.aprobado)
-        .length,
+      .flatMap(category => category.archivos)
+      .filter(file => file.aprobado).length,
+  );
 
-    );
-
-    // Documentos rechazados
-
-    readonly rejectedFiles = computed(() =>
-
+  readonly rejectedFiles = computed(() =>
     this.categories()
-        .flatMap(category => category.archivos)
-        .filter(file => file.rechazado)
-        .length,
+      .flatMap(category => category.archivos)
+      .filter(file => file.rechazado).length,
+  );
 
+  readonly pendingDocuments = computed(() =>
+    this.categories()
+      .flatMap(category => category.archivos)
+      .filter(file => file.pendiente),
+  );
+
+  readonly pendingFiles = computed(() => this.pendingDocuments().length);
+
+  readonly activityBlocks = computed(
+    () => this.professor().horasPorBloque ?? [],
+  );
+
+  readonly assignedHours = computed(
+    () => this.professor().horasAsignadas ?? 0,
+  );
+
+  readonly selectedDocumentIds = signal<ReadonlySet<string>>(new Set());
+
+  readonly selectedDocumentCount = computed(
+    () =>
+      this.pendingDocuments().filter(file =>
+        this.selectedDocumentIds().has(file.id),
+      ).length,
+  );
+
+  readonly unselectedDocumentCount = computed(
+    () =>
+      this.pendingDocuments().filter(
+        file => !this.selectedDocumentIds().has(file.id),
+      ).length,
+  );
+
+  readonly allPendingSelected = computed(
+    () =>
+      this.pendingDocuments().length > 0 &&
+      this.unselectedDocumentCount() === 0,
+  );
+
+  readonly missingApprovedMandatoryDocuments = computed(() => {
+    const selected = this.selectedDocumentIds();
+    return this.categories().filter(
+      category =>
+        category.obligatorio &&
+        !category.archivos.some(
+          file => file.aprobado || (file.pendiente && selected.has(file.id)),
+        ),
     );
+  });
 
-    // Cantidad de documentos pendientes
-
-    readonly pendingFiles = computed(() =>
-
-    this.pendingDocuments().length,
-
-    );
-
-  // ==========================================
-  // VISUALIZACIÓN DE DOCUMENTOS
-  // ==========================================
+  readonly reviewObservation = signal('');
+  readonly pendingAction = signal<ReviewStateAction | null>(null);
+  readonly submitting = signal(false);
 
   readonly previewOpen = signal(false);
-
   readonly previewLoading = signal(false);
-
   readonly previewError = signal<string | null>(null);
-
   readonly previewFileName = signal('');
-
-  readonly previewUrl =
-    signal<SafeResourceUrl | null>(null);
+  readonly previewUrl = signal<SafeResourceUrl | null>(null);
 
   private previewObjectUrl: string | null = null;
-
   private previewRequestId = 0;
 
-  // ==========================================
-  // DESCARGA DE DOCUMENTOS
-  // ==========================================
+  readonly downloadingFileId = signal<string | null>(null);
+  readonly downloadError = signal<string | null>(null);
 
-  readonly downloadingFileId =
-    signal<string | null>(null);
+  readonly reviewActions = computed<ReviewStateAction[]>(() => {
+    const professor = this.professor();
+    const currentStateId =
+      professor.idEstado ?? professor.estadoCarga?.id ?? null;
 
-  readonly downloadError =
-    signal<string | null>(null);
+    return buildReviewStateActions({
+      estadosSiguientes: professor.estadosSiguientes ?? [],
+      currentOrder: professor.estadoCarga?.orden,
+      ready:
+        !this.submitting() &&
+        currentStateId !== null &&
+        this.documentsResource.hasValue() &&
+        !this.documentsResource.error(),
+      unselectedCount: this.unselectedDocumentCount(),
+      missingApprovedCount: this.missingApprovedMandatoryDocuments().length,
+      hasObservation: this.reviewObservation().trim().length > 0,
+    });
+  });
 
-  // ==========================================
-  // CICLO DE VIDA
-  // ==========================================
+  readonly reviewActionHint = computed<string | null>(() => {
+    if (
+      !this.documentsResource.hasValue() ||
+      this.documentsResource.error() ||
+      this.reviewActions().length === 0
+    ) {
+      return null;
+    }
+
+    return buildReviewActionHint({
+      unselectedCount: this.unselectedDocumentCount(),
+      missingApprovedCount: this.missingApprovedMandatoryDocuments().length,
+      hasObservation: this.reviewObservation().trim().length > 0,
+    });
+  });
+
+  readonly confirmationMessage = computed(() => {
+    const action = this.pendingAction();
+    if (!action) {
+      return '';
+    }
+    return buildReviewConfirmationMessage(
+      action,
+      this.selectedDocumentCount(),
+      this.unselectedDocumentCount(),
+    );
+  });
 
   constructor() {
-
     this.destroyRef.onDestroy(() => {
-
       this.previewRequestId++;
-
       this.revokePreviewUrl();
-
     });
-
   }
 
-  // ==========================================
-  // FORMATO DE ARCHIVOS
-  // ==========================================
-
-  formatFileSize(bytes: number): string {
-
-    if (!Number.isFinite(bytes) || bytes < 0) {
-      return '—';
+  onRequestClose(): void {
+    if (this.submitting()) {
+      return;
     }
-
-    if (bytes < 1024) {
-      return `${bytes} B`;
-    }
-
-    if (bytes < 1024 * 1024) {
-      return `${(bytes / 1024).toFixed(1)} KB`;
-    }
-
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-
+    this.close.emit();
   }
 
-  canPreview(
+  toggleSelectAllPending(): void {
+    if (this.submitting()) {
+      return;
+    }
+
+    if (this.allPendingSelected()) {
+      this.selectedDocumentIds.set(new Set());
+      return;
+    }
+
+    this.selectedDocumentIds.set(
+      new Set(this.pendingDocuments().map(file => file.id)),
+    );
+  }
+
+  isDocumentSelected(file: PublicSupportDocumentFile): boolean {
+    if (file.aprobado) {
+      return true;
+    }
+    if (!file.pendiente) {
+      return false;
+    }
+    return this.selectedDocumentIds().has(file.id);
+  }
+
+  onDocumentSelectionChange(
     file: PublicSupportDocumentFile,
-  ): boolean {
+    checked: boolean,
+  ): void {
+    if (!file.pendiente || this.submitting()) {
+      return;
+    }
 
-    const extension = (file.extension ?? '')
-      .trim()
-      .toLowerCase()
-      .replace(/^\./, '');
-
-    return [
-      'pdf',
-      'png',
-      'jpg',
-      'jpeg',
-    ].includes(extension);
-
+    this.selectedDocumentIds.update(current => {
+      const updated = new Set(current);
+      if (checked) {
+        updated.add(file.id);
+      } else {
+        updated.delete(file.id);
+      }
+      return updated;
+    });
   }
 
-  // ==========================================
-  // ABRIR VISOR DE DOCUMENTOS
-  // ==========================================
+  onObservationChange(value: string): void {
+    this.reviewObservation.set(value);
+  }
 
-  async viewFile(
-    file: PublicSupportDocumentFile,
-  ): Promise<void> {
+  requestReviewAction(action: ReviewStateAction): void {
+    if (action.disabled || this.submitting()) {
+      return;
+    }
+    this.pendingAction.set(action);
+  }
 
-    const idCargaDocente =
-      this.professor().idCargaDocente;
+  cancelReviewAction(): void {
+    if (this.submitting()) {
+      return;
+    }
+    this.pendingAction.set(null);
+  }
+
+  async confirmReviewAction(): Promise<void> {
+    const action = this.pendingAction();
+    const professor = this.professor();
+    const idCargaDocente = professor.idCargaDocente;
+    const idEstado = professor.idEstado ?? professor.estadoCarga?.id ?? null;
 
     if (
-      idCargaDocente == null ||
-      !file.id ||
-      !this.canPreview(file)
+      !action ||
+      this.submitting() ||
+      idCargaDocente === null ||
+      idEstado === null
     ) {
+      return;
+    }
+
+    const idsDocumentosAprobados = this.pendingDocuments()
+      .filter(file => this.selectedDocumentIds().has(file.id))
+      .map(file => Number(file.id))
+      .filter(id => Number.isFinite(id));
+
+    const comentario = this.reviewObservation().trim() || null;
+
+    this.submitting.set(true);
+
+    try {
+      await firstValueFrom(
+        this.service.reviewSupportDocuments(idCargaDocente, {
+          idEstado,
+          idEstadoDestino: action.id,
+          idsDocumentosAprobados,
+          comentario,
+        }),
+      );
+
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+
+      this.pendingAction.set(null);
+      this.reviewed.emit();
+    } catch {
+      if (!this.destroyRef.destroyed) {
+        this.pendingAction.set(null);
+      }
+    } finally {
+      if (!this.destroyRef.destroyed) {
+        this.submitting.set(false);
+      }
+    }
+  }
+
+  formatFileSize(bytes: number): string {
+    return formatSupportDocumentSize(bytes);
+  }
+
+  canPreview(file: PublicSupportDocumentFile): boolean {
+    return canPreviewSupportDocument(file.extension);
+  }
+
+  async viewFile(file: PublicSupportDocumentFile): Promise<void> {
+    const idCargaDocente = this.professor().idCargaDocente;
+
+    if (idCargaDocente == null || !file.id || !this.canPreview(file)) {
       return;
     }
 
@@ -285,118 +387,55 @@ export class SupportDocumentsReview {
     this.previewOpen.set(true);
 
     try {
-
       const blob = await firstValueFrom(
-        this.service.getSupportDocumentFile(
-          idCargaDocente,
-          file.id,
-        ),
+        this.service.getSupportDocumentFile(idCargaDocente, file.id),
       );
 
-      if (
-        requestId !== this.previewRequestId ||
-        this.destroyRef.destroyed
-      ) {
+      if (requestId !== this.previewRequestId || this.destroyRef.destroyed) {
         return;
       }
 
-      const allowedTypes = [
-        'application/pdf',
-        'image/png',
-        'image/jpeg',
-      ];
-
-      if (
-        !blob.size ||
-        !allowedTypes.includes(blob.type)
-      ) {
-
+      if (!blob.size || !ALLOWED_PREVIEW_MIME_TYPES.has(blob.type)) {
         this.previewError.set(
           'El archivo no tiene un formato válido para visualizar.',
         );
-
         return;
       }
 
-      this.previewObjectUrl =
-        URL.createObjectURL(blob);
-
+      this.previewObjectUrl = URL.createObjectURL(blob);
       this.previewUrl.set(
-        this.sanitizer.bypassSecurityTrustResourceUrl(
-          this.previewObjectUrl,
-        ),
+        this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl),
       );
-
     } catch {
-
-      if (
-        requestId === this.previewRequestId &&
-        !this.destroyRef.destroyed
-      ) {
-
-        this.previewError.set(
-          'No fue posible visualizar el documento.',
-        );
-
+      if (requestId === this.previewRequestId && !this.destroyRef.destroyed) {
+        this.previewError.set('No fue posible visualizar el documento.');
       }
-
     } finally {
-
-      if (
-        requestId === this.previewRequestId &&
-        !this.destroyRef.destroyed
-      ) {
-
+      if (requestId === this.previewRequestId && !this.destroyRef.destroyed) {
         this.previewLoading.set(false);
-
       }
-
     }
-
   }
 
-  // ==========================================
-  // CERRAR VISOR
-  // ==========================================
-
   closePreview(): void {
-
     this.previewRequestId++;
-
     this.previewOpen.set(false);
     this.previewLoading.set(false);
     this.previewError.set(null);
     this.previewUrl.set(null);
     this.previewFileName.set('');
-
     this.revokePreviewUrl();
-
   }
 
   private revokePreviewUrl(): void {
-
     if (this.previewObjectUrl) {
-
-      URL.revokeObjectURL(
-        this.previewObjectUrl,
-      );
-
+      URL.revokeObjectURL(this.previewObjectUrl);
       this.previewObjectUrl = null;
-
     }
-
   }
 
-  // ==========================================
-  // DESCARGAR DOCUMENTO
-  // ==========================================
-
-  async downloadFile(
-    file: PublicSupportDocumentFile,
-  ): Promise<void> {
-
-    const idCargaDocente =
-      this.professor().idCargaDocente;
+  async downloadFile(file: PublicSupportDocumentFile): Promise<void> {
+    const idCargaDocente = this.professor().idCargaDocente;
 
     if (
       idCargaDocente == null ||
@@ -410,12 +449,8 @@ export class SupportDocumentsReview {
     this.downloadError.set(null);
 
     try {
-
       const blob = await firstValueFrom(
-        this.service.getSupportDocumentFile(
-          idCargaDocente,
-          file.id,
-        ),
+        this.service.getSupportDocumentFile(idCargaDocente, file.id),
       );
 
       if (this.destroyRef.destroyed) {
@@ -429,174 +464,26 @@ export class SupportDocumentsReview {
       const url = URL.createObjectURL(blob);
 
       try {
-
-        this.saveFile(url, file.nombre);
-
+        triggerBrowserFileDownload(url, file.nombre);
       } finally {
-
-        setTimeout(
-          () => URL.revokeObjectURL(url),
-          1000,
-        );
-
+        setTimeout(() => URL.revokeObjectURL(url), OBJECT_URL_REVOKE_DELAY_MS);
       }
-
     } catch {
-
       if (!this.destroyRef.destroyed) {
-
-        this.downloadError.set(
-          'No fue posible descargar el documento.',
-        );
-
+        this.downloadError.set('No fue posible descargar el documento.');
       }
-
     } finally {
-
       if (!this.destroyRef.destroyed) {
         this.downloadingFileId.set(null);
       }
-
     }
-
   }
 
-  // ==========================================
-  // DESCARGAR DESDE EL VISOR
-  // ==========================================
-
   downloadPreview(): void {
-
-    if (
-      !this.previewObjectUrl ||
-      this.previewLoading()
-    ) {
+    if (!this.previewObjectUrl || this.previewLoading()) {
       return;
     }
 
-    this.saveFile(
-      this.previewObjectUrl,
-      this.previewFileName(),
-    );
-
+    triggerBrowserFileDownload(this.previewObjectUrl, this.previewFileName());
   }
-
-  private saveFile(
-    url: string,
-    fileName: string,
-  ): void {
-
-    const anchor = document.createElement('a');
-
-    anchor.href = url;
-    anchor.download = fileName;
-
-    document.body.appendChild(anchor);
-
-    anchor.click();
-
-    anchor.remove();
-
-  }
-
-  // ==========================================
-// RESUMEN DE ACTIVIDADES
-// ==========================================
-
-readonly activityBlocks = computed(() =>
-  this.professor().horasPorBloque ?? [],
-);
-
-readonly assignedHours = computed(() =>
-  this.professor().horasAsignadas ?? 0,
-);
-
-// ==========================================
-// SELECCIÓN DE DOCUMENTOS
-// ==========================================
-
-readonly selectedDocumentIds =
-  signal<ReadonlySet<string>>(new Set());
-
-readonly selectedDocumentCount = computed(() =>
-  this.selectedDocumentIds().size,
-);
-
-readonly pendingDocuments = computed(() =>
-
-  this.categories()
-    .flatMap(category => category.archivos)
-    .filter(file => file.pendiente),
-
-);
-
-readonly unselectedDocumentCount = computed(() =>
-  this.pendingDocuments().filter(
-    file => !this.selectedDocumentIds().has(file.id),
-  ).length,
-);
-
-// ==========================================
-// OBSERVACIONES
-// ==========================================
-
-readonly reviewObservation = signal('');
-
-
-isDocumentSelected(
-  file: PublicSupportDocumentFile,
-): boolean {
-
-  if (file.aprobado) {
-    return true;
-  }
-
-  if (!file.pendiente) {
-    return false;
-  }
-
-  return this.selectedDocumentIds()
-    .has(file.id);
-
-}
-
-// ==========================================
-// CAMBIAR SELECCIÓN
-// ==========================================
-
-onDocumentSelectionChange(
-  file: PublicSupportDocumentFile,
-  checked: boolean,
-): void {
-
-  if (!file.pendiente) {
-    return;
-  }
-
-  this.selectedDocumentIds.update(current => {
-
-    const updated = new Set(current);
-
-    if (checked) {
-      updated.add(file.id);
-    } else {
-      updated.delete(file.id);
-    }
-
-    return updated;
-
-  });
-
-}
-
-// ==========================================
-// ACTUALIZAR OBSERVACIÓN
-// ==========================================
-
-onObservationChange(value: string): void {
-
-  this.reviewObservation.set(value);
-
-}
-
 }
