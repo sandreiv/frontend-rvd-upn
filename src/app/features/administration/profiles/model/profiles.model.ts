@@ -6,6 +6,11 @@ export interface ProfileProcessOption {
   descripcion: string;
 }
 
+export interface ProfileCodeOption {
+  codigo: string;
+  descripcion: string;
+}
+
 export interface ProfileItem {
   id: number;
   nombre: string;

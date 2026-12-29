@@ -68,7 +68,7 @@ export class States implements OnInit, OnDestroy {
   readonly pageSize = signal(10);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
-  readonly sortBy = signal<string>('');
+  readonly sortBy = signal<string>('orden');
   readonly sortDirection = signal<DataTableSortDirection>('asc');
 
   readonly showForm = signal(false);

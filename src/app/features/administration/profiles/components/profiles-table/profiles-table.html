@@ -1,5 +1,5 @@
 <app-data-table
-  [columns]="columns"
+  [columns]="columns()"
   [rows]="profiles()"
   [rowIdentity]="rowIdentity"
   [rowActions]="rowActions"
@@ -10,13 +10,66 @@
   [sortDirection]="sortDirection()"
   [serverSideSearch]="true"
   emptyMessage="No hay perfiles registrados."
-  searchPlaceholder="Buscar perfil..."
+  searchPlaceholder="Buscar por nombre, código o descripción..."
   (searchChange)="searchChange.emit($event)"
   (toolbarAction)="onToolbarAction($event)"
   (rowAction)="onRowAction($event)"
   (selectedRowKeysChange)="onSelectedIdsChange($event)"
   (sortChange)="sortChange.emit($event)"
 />
+
+<ng-template #profileCellTemplate let-row>
+  <div class="flex min-w-0 flex-col gap-0.5">
+    <span class="font-semibold text-gray-800 dark:text-white/90">
+      {{ row.nombre || emptyPlaceholder }}
+    </span>
+    @if (distinctDescription(row); as description) {
+      <span class="text-xs text-gray-500 dark:text-gray-400">
+        {{ description }}
+      </span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #codeCellTemplate let-row>
+  @if (row.codigo?.trim(); as code) {
+    <div class="flex flex-wrap items-center gap-1.5">
+      <app-badge
+        [variant]="isCatalogCode(code) ? 'brand' : 'warning'"
+        size="sm"
+        shape="rounded"
+        className="font-mono"
+      >
+        {{ code }}
+      </app-badge>
+      @if (!isCatalogCode(code)) {
+        <span class="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+          {{ legacyCodeHint }}
+        </span>
+      }
+    </div>
+  } @else {
+    <span class="text-gray-400">{{ emptyPlaceholder }}</span>
+  }
+</ng-template>
+
+<ng-template #typeCellTemplate let-row>
+  <div class="flex flex-wrap items-center gap-1.5">
+    <app-badge
+      [variant]="isProcess(row) ? 'blue-light' : 'neutral'"
+      size="sm"
+      [dot]="true"
+    >
+      {{ isProcess(row) ? processTypeLabel : userTypeLabel }}
+    </app-badge>
+
+    @for (processCode of processCodes(row); track processCode) {
+      <app-badge variant="neutral" size="xs" shape="rounded" className="font-mono">
+        {{ processCode }}
+      </app-badge>
+    }
+  </div>
+</ng-template>
 
 <app-pagination
   [currentPage]="currentPage()"

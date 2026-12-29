@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { WebRequestService } from '../../../../core/service/web-request-service';
 
 import {
+  ProfileCodeOption,
   ProfileFormData,
   ProfileItem,
   ProfileProcessOption,
@@ -40,6 +41,12 @@ export class ProfilesService {
   listAvailableProcesses(): Observable<ProfileProcessOption[]> {
     return this.webRequestService.get<ProfileProcessOption[]>(
       `${this.endpoint}/processes`,
+    );
+  }
+
+  listAvailableCodes(): Observable<ProfileCodeOption[]> {
+    return this.webRequestService.get<ProfileCodeOption[]>(
+      `${this.endpoint}/codes`,
     );
   }
 

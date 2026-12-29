@@ -28,7 +28,11 @@
   (pageSizeChange)="pageSizeChange.emit($event)"
 />
 
-<!-- Columna Estado siguiente -->
+<ng-template #orderTpl let-row>
+  <app-badge variant="neutral" size="sm" shape="rounded" className="font-mono">
+    {{ row.orden?.trim() || '—' }}
+  </app-badge>
+</ng-template>
 
 <ng-template #nextStatesTpl let-row>
 
@@ -36,8 +40,6 @@
     row.estadosSiguientes &&
     row.estadosSiguientes.length > 0
   ) {
-
-    <!-- Listado horizontal de estados siguientes -->
 
     <div
       class="inline-flex flex-wrap items-center gap-2 cursor-pointer"
@@ -74,8 +76,6 @@
       }
 
     </div>
-
-    <!-- Tooltip con el listado completo -->
 
     <ng-template #nextStatesTooltipTpl>
 

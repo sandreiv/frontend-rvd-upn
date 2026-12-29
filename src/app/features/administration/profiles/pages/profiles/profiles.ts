@@ -33,6 +33,7 @@ import { ProfilesService } from '../../data/profiles.service';
 
 import {
   isProcessProfile,
+  ProfileCodeOption,
   ProfileFormData,
   ProfileItem,
   ProfileProcessOption,
@@ -85,6 +86,10 @@ export class Profiles implements OnInit, OnDestroy {
 
   readonly availableProcesses = signal<ProfileProcessOption[]>([]);
   readonly isLoadingProcesses = signal(false);
+
+  readonly availableCodes = signal<ProfileCodeOption[]>([]);
+  readonly isLoadingCodes = signal(false);
+  readonly allProfileCodesInUse = signal<Record<string, string>>({});
   
   readonly currentPage = signal(0);
   readonly pageSize = signal(10);
@@ -266,6 +271,8 @@ export class Profiles implements OnInit, OnDestroy {
     await Promise.all([
       this.refreshProfiles(),
       this.loadAvailableProcesses(),
+      this.loadAvailableCodes(),
+      this.loadAllProfileCodesInUse(),
     ]);
   }
 
@@ -281,6 +288,38 @@ export class Profiles implements OnInit, OnDestroy {
       this.availableProcesses.set([]);
     } finally {
       this.isLoadingProcesses.set(false);
+    }
+  }
+
+  private async loadAvailableCodes(): Promise<void> {
+    this.isLoadingCodes.set(true);
+    try {
+      const codes = await firstValueFrom(
+        this.profilesService.listAvailableCodes(),
+      );
+      this.availableCodes.set(codes ?? []);
+    } catch (error) {
+      console.error(error);
+      this.availableCodes.set([]);
+    } finally {
+      this.isLoadingCodes.set(false);
+    }
+  }
+
+  private async loadAllProfileCodesInUse(): Promise<void> {
+    try {
+      const items = await firstValueFrom(this.profilesService.listProfiles());
+      const map: Record<string, string> = {};
+      for (const item of items ?? []) {
+        const code = item.codigo?.trim().toUpperCase();
+        if (code) {
+          map[code] = item.nombre?.trim() || code;
+        }
+      }
+      this.allProfileCodesInUse.set(map);
+    } catch (error) {
+      console.error(error);
+      this.allProfileCodesInUse.set({});
     }
   }
 
@@ -370,7 +409,10 @@ export class Profiles implements OnInit, OnDestroy {
 
       this.resetForm();
 
-      await this.refreshProfiles();
+      await Promise.all([
+        this.refreshProfiles(),
+        this.loadAllProfileCodesInUse(),
+      ]);
 
     } catch (error) {
 
@@ -489,7 +531,10 @@ export class Profiles implements OnInit, OnDestroy {
 
       this.resetDeleteModalState();
 
-      await this.refreshProfiles();
+      await Promise.all([
+        this.refreshProfiles(),
+        this.loadAllProfileCodesInUse(),
+      ]);
 
     } catch (error) {
 
