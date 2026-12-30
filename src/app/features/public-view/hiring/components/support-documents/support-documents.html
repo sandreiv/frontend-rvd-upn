@@ -468,6 +468,20 @@
 
                           </div>
 
+                          @if (archivo.observacion) {
+
+                            <p
+                              class="mt-2 whitespace-pre-wrap break-words
+                                    rounded-lg bg-gray-50 p-2 text-xs
+                                    text-gray-700 dark:bg-white/5
+                                    dark:text-gray-300"
+                            >
+                              <strong>Observación de TH · </strong>
+                              {{ archivo.observacion }}
+                            </p>
+
+                          }
+
                         </div>
 
                       </li>

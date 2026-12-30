@@ -172,7 +172,45 @@ export class SupportDocumentsReview {
     );
   });
 
-  readonly reviewObservation = signal('');
+  readonly notes = signal<ReadonlyMap<string, string>>(
+    new Map(),
+    );
+
+    readonly expandedNotes = signal<ReadonlySet<string>>(
+    new Set(),
+    );
+
+    readonly missingNotes = computed(() =>
+    this.pendingDocuments().filter(file =>
+        !this.selectedDocumentIds().has(file.id) &&
+        !this.notes().get(file.id)?.trim()
+    ).length
+    );
+
+    toggleNote(id: string): void {
+
+    this.expandedNotes.update(current => {
+
+        const next = new Set(current);
+
+        if (next.has(id)) {
+        next.delete(id);
+        } else {
+        next.add(id);
+        }
+
+        return next;
+    });
+    }
+
+    updateNote(id: string, value: string): void {
+
+    this.notes.update(current =>
+        new Map(current).set(id, value)
+    );
+    }
+
+  readonly transitionComment = signal('');
   readonly pendingAction = signal<ReviewStateAction | null>(null);
   readonly submitting = signal(false);
 
@@ -189,39 +227,56 @@ export class SupportDocumentsReview {
   readonly downloadError = signal<string | null>(null);
 
   readonly reviewActions = computed<ReviewStateAction[]>(() => {
-    const professor = this.professor();
-    const currentStateId =
-      professor.idEstado ?? professor.estadoCarga?.id ?? null;
 
-    return buildReviewStateActions({
-      estadosSiguientes: professor.estadosSiguientes ?? [],
-      currentOrder: professor.estadoCarga?.orden,
-      ready:
+  const professor = this.professor();
+
+  const currentStateId =
+    professor.idEstado ??
+    professor.estadoCarga?.id ??
+    null;
+
+  return buildReviewStateActions({
+        estadosSiguientes: professor.estadosSiguientes ?? [],
+        currentOrder: professor.estadoCarga?.orden,
+
+        ready:
         !this.submitting() &&
         currentStateId !== null &&
         this.documentsResource.hasValue() &&
         !this.documentsResource.error(),
-      unselectedCount: this.unselectedDocumentCount(),
-      missingApprovedCount: this.missingApprovedMandatoryDocuments().length,
-      hasObservation: this.reviewObservation().trim().length > 0,
+
+        unselectedCount:
+        this.unselectedDocumentCount(),
+
+        missingApprovedCount:
+        this.missingApprovedMandatoryDocuments().length,
+
+        missingNotes:
+        this.missingNotes(),
     });
   });
 
   readonly reviewActionHint = computed<string | null>(() => {
+
     if (
-      !this.documentsResource.hasValue() ||
-      this.documentsResource.error() ||
-      this.reviewActions().length === 0
+        !this.documentsResource.hasValue() ||
+        this.documentsResource.error() ||
+        this.reviewActions().length === 0
     ) {
-      return null;
+        return null;
     }
 
     return buildReviewActionHint({
-      unselectedCount: this.unselectedDocumentCount(),
-      missingApprovedCount: this.missingApprovedMandatoryDocuments().length,
-      hasObservation: this.reviewObservation().trim().length > 0,
+        unselectedCount:
+        this.unselectedDocumentCount(),
+
+        missingApprovedCount:
+        this.missingApprovedMandatoryDocuments().length,
+
+        missingNotes:
+        this.missingNotes(),
     });
-  });
+   });;
 
   readonly confirmationMessage = computed(() => {
     const action = this.pendingAction();
@@ -293,8 +348,8 @@ export class SupportDocumentsReview {
     });
   }
 
-  onObservationChange(value: string): void {
-    this.reviewObservation.set(value);
+  onTransitionCommentChange(value: string): void {
+    this.transitionComment.set(value);
   }
 
   requestReviewAction(action: ReviewStateAction): void {
@@ -312,53 +367,88 @@ export class SupportDocumentsReview {
   }
 
   async confirmReviewAction(): Promise<void> {
+
     const action = this.pendingAction();
     const professor = this.professor();
+
     const idCargaDocente = professor.idCargaDocente;
-    const idEstado = professor.idEstado ?? professor.estadoCarga?.id ?? null;
+
+    const idEstado =
+        professor.idEstado ??
+        professor.estadoCarga?.id ??
+        null;
 
     if (
-      !action ||
-      this.submitting() ||
-      idCargaDocente === null ||
-      idEstado === null
+        !action ||
+        !this.reviewActions().some(
+        item => item.id === action.id && !item.disabled
+        ) ||
+        this.submitting() ||
+        idCargaDocente === null ||
+        idEstado === null
     ) {
-      return;
+        return;
     }
 
     const idsDocumentosAprobados = this.pendingDocuments()
-      .filter(file => this.selectedDocumentIds().has(file.id))
-      .map(file => Number(file.id))
-      .filter(id => Number.isFinite(id));
+        .filter(file =>
+        this.selectedDocumentIds().has(file.id)
+        )
+        .map(file => Number(file.id))
+        .filter(id => Number.isFinite(id));
 
-    const comentario = this.reviewObservation().trim() || null;
+    const comentario =
+        this.transitionComment().trim() || null;
 
     this.submitting.set(true);
 
     try {
-      await firstValueFrom(
-        this.service.reviewSupportDocuments(idCargaDocente, {
-          idEstado,
-          idEstadoDestino: action.id,
-          idsDocumentosAprobados,
-          comentario,
-        }),
-      );
 
-      if (this.destroyRef.destroyed) {
+        await firstValueFrom(
+        this.service.reviewSupportDocuments(
+            idCargaDocente,
+            {
+            idEstado,
+            idEstadoDestino: action.id,
+            idsDocumentosAprobados,
+
+            observacionesDocumentos:
+                this.pendingDocuments().flatMap(file => {
+
+                const observacion =
+                    this.notes().get(file.id)?.trim();
+
+                return observacion
+                    ? [{
+                        idDocumento: Number(file.id),
+                        observacion,
+                    }]
+                    : [];
+                }),
+
+            comentario,
+            },
+        ),
+        );
+
+        if (this.destroyRef.destroyed) {
         return;
-      }
+        }
 
-      this.pendingAction.set(null);
-      this.reviewed.emit();
-    } catch {
-      if (!this.destroyRef.destroyed) {
         this.pendingAction.set(null);
-      }
+        this.reviewed.emit();
+
+    } catch {
+
+        if (!this.destroyRef.destroyed) {
+        this.pendingAction.set(null);
+        }
+
     } finally {
-      if (!this.destroyRef.destroyed) {
+
+        if (!this.destroyRef.destroyed) {
         this.submitting.set(false);
-      }
+        }
     }
   }
 

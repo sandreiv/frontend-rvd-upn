@@ -203,6 +203,7 @@ export interface PublicSupportDocumentFile {
   pendiente: boolean;
   aprobado: boolean;
   rechazado: boolean;
+  observacion?: string | null;
 }
 
 export interface PublicSupportDocumentCategory {
