@@ -15,6 +15,8 @@ import { publicViewRoutes } from './features/public-view/public-view.routes';
 import { publicSessionGuard } from './core/guards/public-session.guard';
 import { DeanVerification } from './features/configuration/dean-verification/pages/dean-verification/dean-verification';
 import { ViceacadVerification } from './features/configuration/viceacad-verification/pages/viceacad-verification/viceacad-verification';
+import { RectorateVerification } from './features/configuration/rectorate-verification/pages/rectorate-verification/rectorate-verification';
+import { HumanResourcesVerification } from './features/configuration/human-resources-verification/pages/human-resources-verification/human-resources-verification';
 import { Resolutions } from './features/configuration/resolutions/pages/resolutions/resolutions';
 
 export const routes: Routes = [
@@ -62,6 +64,8 @@ export const routes: Routes = [
       { path: 'tipos-de-proyecto', component: ProjectTypes },
       { path: 'verificacion-decano', component: DeanVerification },
       { path: 'verificacion-viceacademica', component: ViceacadVerification },
+      { path: 'verificacion-rectoria', component: RectorateVerification },
+      {path: 'verificacion-talento-humano',component: HumanResourcesVerification,},
       { path: 'resoluciones', component: Resolutions },
     ],
   },

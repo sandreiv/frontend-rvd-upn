@@ -10,6 +10,7 @@ import {
   model,
 } from '@angular/core';
 
+import { Badge } from '../../../../../shared/ui/badge/badge';
 import { DataTable } from '../../../../../shared/ui/data-table/data-table';
 import { TooltipDirective } from '../../../../../shared/ui/tooltip/tooltip.directive';
 
@@ -28,12 +29,15 @@ import { Pagination } from '../../../../../shared/ui/pagination/pagination';
 
 @Component({
   selector: 'app-states-table',
-  imports: [DataTable, TooltipDirective, Pagination],
+  imports: [Badge, DataTable, TooltipDirective, Pagination],
   templateUrl: './states-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 
 export class StatesTable implements OnInit {
+
+  @ViewChild('orderTpl', { static: true })
+  orderTpl!: TemplateRef<unknown>;
 
   @ViewChild('nextStatesTpl', { static: true })
   nextStatesTpl!: TemplateRef<unknown>;
@@ -78,10 +82,20 @@ export class StatesTable implements OnInit {
   ngOnInit(): void {
 
     this.columns = [
+      {
+        id: 'orden',
+        header: 'Orden',
+        sortable: true,
+        headerClassName: 'w-24 text-center',
+        cellClassName: 'text-center',
+        cell: (row) => row.orden?.trim() || '—',
+        cellTemplate: this.orderTpl,
+      },
 
       {
         id: 'nombre',
         header: 'Estado',
+        sortable: true,
         allowHtml: true,
 
         cell: (row) => {

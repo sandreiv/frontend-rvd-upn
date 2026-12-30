@@ -5,1214 +5,615 @@ import {
   DestroyRef,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
-import {
-  rxResource,
-  takeUntilDestroyed,
-} from '@angular/core/rxjs-interop';
-import {
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  finalize,
-  firstValueFrom,
-  of,
-  Subject,
-  switchMap,
-} from 'rxjs';
 
-import {DomSanitizer,SafeResourceUrl,} from '@angular/platform-browser';
-import {DocumentPreview,} from '../../../../../shared/components/form/document-preview/document-preview';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
+
+import {
+  DomSanitizer,
+  SafeResourceUrl,
+} from '@angular/platform-browser';
+
+import { DocumentPreview } from '../../../../../shared/components/form/document-preview/document-preview';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
+import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
 import { Button } from '../../../../../shared/ui/button/button';
-import {NewModal,} from '../../../../../shared/ui/new-modal/new-modal';
+
 import { HiringTable } from '../../components/hiring-table/hiring-table';
 import { BasicInformation } from '../../components/basic-information/basic-information';
-import { AcademicTraining } from '../../components/academic-training/academic-training';
-import { DigitalWorkPlan } from '../../components/digital-work-plan/digital-work-plan';
 import { Activities } from '../../components/activities/activities';
-import {SupportDocuments,type SupportDocumentsUploadRequest,} from '../../components/support-documents/support-documents';
-import { HiringService } from '../../data/hiring.service';
-import { NotificationService } from '../../../../../core/service/notification-service';
+
 import {
-  PublicAcademicLevel,
-  PublicAcademicTitle,
+  SupportDocuments,
+  type SupportDocumentsUploadRequest,
+} from '../../components/support-documents/support-documents';
+
+import { HiringService } from '../../data/hiring.service';
+import {
+  MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY,
+  expectedPreviewMimeType,
+  triggerBrowserFileDownload,
+} from '../../../../../shared/models/support-document-files.model';
+
+import {
   PublicBasicInformation,
-  PublicCountry,
   PublicHiringRecord,
-  PublicAcademicTrainingSave,
-  PublicAcademicTraining,
-  PublicActivitySummary,
-  PublicDigitalWorkPlan,
+  PublicActivitiesResponse,
   PublicSupportDocumentCategory,
   PublicSupportDocuments,
   PublicSupportDocumentFile,
+  PublicNextState,
+  PublicLoadStateTransition,
 } from '../../model/hiring.model';
 
-interface AcademicTitleSearch {
-  academicLevelId: number;
-  query: string;
-}
+const OBJECT_URL_REVOKE_DELAY_MS = 30000;
 
 @Component({
   selector: 'app-hiring',
   imports: [
     SectionFrame,
-    Button,
     HiringTable,
     BasicInformation,
-    AcademicTraining,
     Activities,
-    DigitalWorkPlan,
     SupportDocuments,
     DocumentPreview,
     NewModal,
+    Button,
   ],
   templateUrl: './hiring.html',
-  changeDetection:
-    ChangeDetectionStrategy.OnPush,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Hiring {
-  private readonly hiringService =
-    inject(HiringService);
-  
-  private readonly notificationService =
-  inject(NotificationService);
+  private readonly hiringService = inject(HiringService);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly academicTrainingComponent =
-    viewChild(AcademicTraining);
+  // ==========================================
+  // CONTRATACIONES
+  // ==========================================
 
-  readonly savingAcademicTraining =
-    signal(false);  
+  readonly selectedHiringRecord = signal<PublicHiringRecord | null>(null);
 
-  private readonly titleSearch$ =
-    new Subject<AcademicTitleSearch>();
+  readonly selectedHiringKeys = signal<string[]>([]);
 
-  readonly selectedHiringRecord =
-    signal<PublicHiringRecord | null>(null);
-
-  readonly ptdDecisionPending = signal<{
-    idCargaDocente: number;
-    nuevoEstado: '1' | '2';
+  readonly stateTransitionPending = signal<{
+    request: PublicLoadStateTransition;
+    state: PublicNextState;
   } | null>(null);
 
-  readonly ptdDecisionSaving =
-    signal(false);
+  readonly stateTransitionComment = signal('');
 
-  readonly ptdEstado = computed(() =>
-    (
-      this.selectedHiringRecord()
-        ?.estadoPlanTrabajo ?? ''
-    )
-      .trim()
-      .toLowerCase(),
-  );
+  readonly stateTransitionBusy = signal(false);
 
-  readonly ptdCanDecide = computed(() =>
-    this.ptdEstado() === 'estipulado' ||
-    this.ptdEstado() === '0',
-  );  
+  readonly hiringRecordsRefreshRequired = signal(false);
 
-  readonly ptdReadOnly = computed(() =>
-    ['aceptado', 'rechazado', '1', '2']
-      .includes(this.ptdEstado()),
-  );
-
-  readonly ptdEditsBlocked = computed(() =>
-    this.ptdReadOnly() ||
-    this.ptdDecisionSaving(),
-  );
-
-  private hiringSelectionRequestId = 0;  
-
-  readonly basicInformation =
-    signal<PublicBasicInformation | null>(null);
-
-  readonly isLoadingBasicInformation =
-    signal(false);
-
-  readonly basicInformationError =
-    signal(false);
-
-  readonly selectedAcademicLevelId =
-    signal<number | null>(null);
-
-  readonly academicTitles =
-    signal<PublicAcademicTitle[]>([]);
-
-  readonly titlesLoading =
-    signal(false);
-
-  readonly hiringRecordsResource =
-    rxResource({
-      stream: () =>
-        this.hiringService
-          .listHiringRecords(),
-
-      defaultValue:
-        [] as PublicHiringRecord[],
-    });
-
-  readonly academicLevelsResource =
-    rxResource({
-      params: () =>
-        this.selectedHiringRecord()
-          ? true
-          : undefined,
-
-      stream: () =>
-        this.hiringService
-          .getAcademicLevels(),
-
-      defaultValue:
-        [] as PublicAcademicLevel[],
-    });
-
-  readonly countriesResource =
-    rxResource({
-      params: () =>
-        this.selectedHiringRecord()
-          ? true
-          : undefined,
-
-      stream: () =>
-        this.hiringService
-          .getCountries(),
-
-      defaultValue:
-        [] as PublicCountry[],
-    });
-
-  readonly hiringRecords = computed(
+  readonly stateTransitionDisabled = computed(
     () =>
-      this.hiringRecordsResource.value(),
+      this.stateTransitionBusy() ||
+      this.hiringRecordsRefreshRequired() ||
+      this.nextStatesResource.isLoading() ||
+      !!this.nextStatesResource.error() ||
+      this.supportDocumentsLoading() ||
+      this.supportDocumentsUploading() ||
+      this.supportDocumentDeletingFileId() !== null ||
+      this.supportDocumentPendingDeletion() !== null,
   );
 
-  readonly academicLevels = computed(
+  readonly documentEditsBlocked = computed(
     () =>
-      this.academicLevelsResource.value(),
+      this.selectedHiringRecord()?.puedeGestionar !== true ||
+      this.stateTransitionBusy() ||
+      this.stateTransitionPending() !== null ||
+      this.hiringRecordsRefreshRequired(),
   );
 
-  readonly digitalWorkPlan =
-    signal<PublicDigitalWorkPlan | null>(
-      null,
-    );
+  private hiringSelectionRequestId = 0;
 
-  readonly digitalWorkPlanLoading =
-    signal(false);
+  readonly hiringRecordsResource = rxResource({
+    stream: () => this.hiringService.listHiringRecords(),
+    defaultValue: [] as PublicHiringRecord[],
+  });
 
-  readonly digitalWorkPlanLoadError =
-    signal(false);
-
-  readonly digitalWorkPlanExpanded =
-    signal(false);
-
-  private readonly digitalWorkPlanLoadedForId =
-    signal<number | null>(null);
-  
-  readonly supportDocumentCategories =
-    signal<PublicSupportDocumentCategory[]>(
-      [],
-    );
-
-  readonly supportDocuments =
-    signal<PublicSupportDocuments | null>(
-      null,
-    );
-
-  readonly supportDocumentsLoading =
-    signal(false);
-
-  readonly supportDocumentsLoadError =
-    signal(false);
-  
-  readonly supportDocumentsUploading =
-    signal(false);
-
-  readonly supportDocumentsUploadProgress =
-    signal<string | null>(null);  
-
-  readonly supportDocumentPendingDeletion =
-    signal<{
-      archivo: PublicSupportDocumentFile;
-      idCargaDocente: number;
-    } | null>(null);
-
-  readonly supportDocumentDeletingFileId =
-    signal<string | null>(null);  
-  
-  readonly supportDocumentPreviewOpen =
-    signal(false);
-
-  readonly supportDocumentPreviewLoading =
-    signal(false);
-
-  readonly supportDocumentPreviewError =
-    signal<string | null>(null);
-
-  readonly supportDocumentPreviewUrl =
-    signal<SafeResourceUrl | null>(null);
-
-  readonly supportDocumentPreviewFileName =
-    signal('Documento');
-
-  readonly supportDocumentDownloadingFileId =
-    signal<string | null>(null);
-
-  private supportDocumentPreviewObjectUrl:
-    string | null = null;
-
-  private supportDocumentPreviewRequestId = 0;
-
-  private readonly sanitizer =
-    inject(DomSanitizer);
-
-  private readonly destroyRef =
-    inject(DestroyRef);  
-
-  readonly supportDocumentsExpanded =
-    signal(false);
-
-  private readonly supportDocumentsLoadedForId =
-    signal<number | null>(null);
-
-  private supportDocumentsRequestSequence = 0;  
-
-  readonly countries = computed(
-    () =>
-      this.countriesResource.value(),
+  readonly hiringRecords = computed(() =>
+    this.hiringRecordsResource.hasValue() ? this.hiringRecordsResource.value() : [],
   );
 
   readonly emptyMessage = computed(() => {
-    if (
-      this.hiringRecordsResource.isLoading()
-    ) {
+    if (this.hiringRecordsResource.isLoading()) {
       return 'Cargando contrataciones...';
     }
 
-    if (
-      this.hiringRecordsResource.error()
-    ) {
+    if (this.hiringRecordsResource.error()) {
       return 'No fue posible cargar las contrataciones del docente.';
     }
 
     return 'No tienes contrataciones disponibles para iniciar el plan de trabajo.';
   });
 
-  readonly latestAcademicTraining =
-    signal<PublicAcademicTraining | null>(
-      null,
+  // ==========================================
+  // INFORMACIÓN BÁSICA
+  // ==========================================
+
+  readonly basicInformation = signal<PublicBasicInformation | null>(null);
+
+  readonly isLoadingBasicInformation = signal(false);
+
+  readonly basicInformationError = signal(false);
+
+  // ==========================================
+  // ACTIVIDADES
+  // ==========================================
+
+  readonly activities = signal<PublicActivitiesResponse | null>(null);
+
+  readonly activitiesLoading = signal(false);
+
+  readonly activitiesLoadError = signal(false);
+
+  readonly activitiesExpanded = signal(false);
+
+  private readonly activitiesLoadedForId = signal<number | null>(null);
+
+  // ==========================================
+  // DOCUMENTOS DE SOPORTE
+  // ==========================================
+
+  readonly supportDocumentCategories = signal<PublicSupportDocumentCategory[]>([]);
+
+  readonly supportDocuments = signal<PublicSupportDocuments | null>(null);
+
+  readonly supportDocumentsLoading = signal(false);
+
+  readonly supportDocumentsLoadError = signal(false);
+
+  readonly supportDocumentsExpanded = signal(false);
+
+  readonly supportDocumentsUploading = signal(false);
+
+  readonly supportDocumentsUploadProgress = signal<string | null>(null);
+
+  private readonly supportDocumentsLoadedForId = signal<number | null>(null);
+
+  private supportDocumentsRequestSequence = 0;
+
+  // ==========================================
+  // ELIMINACIÓN DE DOCUMENTOS
+  // ==========================================
+
+  readonly supportDocumentPendingDeletion = signal<{
+    archivo: PublicSupportDocumentFile;
+    idCargaDocente: number;
+  } | null>(null);
+
+  readonly supportDocumentDeletingFileId = signal<string | null>(null);
+
+  // ==========================================
+  // TRANSICIONES DE ESTADO
+  // ==========================================
+
+  readonly nextStatesResource = rxResource({
+    params: () => {
+      console.log("Consulat ade estasdo", this.selectedHiringRecord());
+
+      const record = this.selectedHiringRecord();
+
+      if (
+        !record ||
+        !record.puedeGestionar ||
+        this.stateTransitionBusy() ||
+        this.hiringRecordsRefreshRequired() ||
+        this.supportDocumentsUploading() ||
+        this.supportDocumentDeletingFileId() !== null
+      ) {
+        return undefined;
+      }
+
+      return {
+        idCargaDocente: record.idCargaDocente,
+        idEstado: record.idEstado,
+      };
+    },
+
+    stream: ({ params }) => this.hiringService.listNextStates(params.idCargaDocente),
+
+    defaultValue: [] as PublicNextState[],
+  });
+
+  readonly nextStates = computed(() => {
+    if (
+      !this.selectedHiringRecord()?.puedeGestionar ||
+      this.stateTransitionBusy() ||
+      this.hiringRecordsRefreshRequired() ||
+      this.supportDocumentsUploading() ||
+      this.supportDocumentDeletingFileId() !== null ||
+      this.nextStatesResource.isLoading() ||
+      this.nextStatesResource.error()
+    ) {
+      return [];
+    }
+
+    const states = this.nextStatesResource.hasValue() ? this.nextStatesResource.value() : [];
+
+    return [...states].sort(
+      (a, b) =>
+        (Number.parseInt(a.orden ?? '', 10) || 0) - (Number.parseInt(b.orden ?? '', 10) || 0),
     );
+  });
 
-  readonly academicTrainingLoading =
-    signal(false);
+  // ==========================================
+  // VISOR DE DOCUMENTOS
+  // ==========================================
 
-  readonly academicTrainingLoadError =
-    signal(false);
+  readonly supportDocumentPreviewOpen = signal(false);
 
+  readonly supportDocumentPreviewLoading = signal(false);
 
-  readonly activities =
-    signal<PublicActivitySummary[]>([]);
+  readonly supportDocumentPreviewError = signal<string | null>(null);
 
-  readonly activityObservation =
-    signal<string | null>(null);  
+  readonly supportDocumentPreviewUrl = signal<SafeResourceUrl | null>(null);
 
-  readonly activitiesLoading =
-    signal(false);
+  readonly supportDocumentPreviewFileName = signal('Documento');
 
-  readonly activitiesLoadError =
-    signal(false);
+  readonly supportDocumentDownloadingFileId = signal<string | null>(null);
 
-  readonly activitiesExpanded =
-    signal(false);
+  private supportDocumentPreviewObjectUrl: string | null = null;
 
-  private readonly activitiesLoadedForId =
-    signal<number | null>(null);  
+  private supportDocumentPreviewRequestId = 0;
+
+  // ==========================================
+  // CONSTRUCTOR
+  // ==========================================
 
   constructor() {
-
     this.destroyRef.onDestroy(() => {
-
       this.supportDocumentPreviewRequestId++;
 
       this.revokeSupportDocumentPreviewUrl();
-
     });
-
-    this.titleSearch$
-      .pipe(
-        debounceTime(300),
-
-        distinctUntilChanged(
-          (previous, current) =>
-            previous.academicLevelId ===
-              current.academicLevelId &&
-            previous.query ===
-              current.query,
-        ),
-
-        switchMap((search) => {
-          this.titlesLoading.set(true);
-
-          return this.hiringService
-            .getAcademicTitles(
-              search.academicLevelId,
-              search.query,
-            )
-            .pipe(
-              catchError(() =>
-                of(
-                  [] as PublicAcademicTitle[],
-                ),
-              ),
-
-              finalize(() =>
-                this.titlesLoading.set(
-                  false,
-                ),
-              ),
-            );
-        }),
-
-        takeUntilDestroyed(),
-      )
-      .subscribe((titles) =>
-        this.academicTitles.set(
-          titles,
-        ),
-      );
   }
 
-  onRequestPtdDecision(
-    nuevoEstado: '1' | '2',
-  ): void {
-
-    const record =
-      this.selectedHiringRecord();
-
+  async onRefreshRecords(): Promise<void> {
     if (
-      !record ||
-      !this.ptdCanDecide() ||
-      this.ptdDecisionSaving() ||
-      this.savingAcademicTraining() ||
+      this.stateTransitionBusy() ||
+      this.stateTransitionPending() !== null ||
       this.supportDocumentsUploading() ||
-      this.supportDocumentDeletingFileId() !== null
+      this.supportDocumentDeletingFileId() !== null ||
+      this.supportDocumentPendingDeletion() !== null
     ) {
       return;
     }
 
-    this.ptdDecisionPending.set({
-      idCargaDocente:
-        record.idCargaDocente,
+    this.stateTransitionBusy.set(true);
 
-      nuevoEstado,
+    try {
+      await this.refreshHiringRecords();
+    } catch {
+      this.hiringRecordsRefreshRequired.set(true);
+    } finally {
+      this.stateTransitionBusy.set(false);
+    }
+  }
+
+  private async refreshHiringRecords(): Promise<void> {
+    this.hiringRecordsRefreshRequired.set(true);
+
+    const records = await firstValueFrom(this.hiringService.listHiringRecords());
+
+    this.hiringRecordsResource.set(records);
+
+    const selectedId = this.selectedHiringRecord()?.idCargaDocente;
+
+    if (selectedId != null) {
+      const updatedRecord = records.find((record) => record.idCargaDocente === selectedId);
+
+      if (updatedRecord) {
+        this.selectedHiringRecord.set(updatedRecord);
+      } else {
+        await this.onStartProcess(null);
+      }
+    }
+
+    this.hiringRecordsRefreshRequired.set(false);
+  }
+
+  async onStartProcess(record: PublicHiringRecord | null): Promise<void> {
+    const requestId = ++this.hiringSelectionRequestId;
+
+    this.selectedHiringRecord.set(record);
+    this.selectedHiringKeys.set(record ? [String(record.idCargaDocente)] : []);
+    this.stateTransitionComment.set('');
+
+    // Restablecer actividades.
+
+    this.activitiesExpanded.set(false);
+    this.activities.set(null);
+    this.activitiesLoadError.set(false);
+    this.activitiesLoading.set(false);
+    this.activitiesLoadedForId.set(null);
+
+    // Restablecer documentos de soporte.
+
+    this.supportDocumentsRequestSequence++;
+
+    this.supportDocumentsExpanded.set(false);
+    this.supportDocuments.set(null);
+    this.supportDocumentCategories.set([]);
+    this.supportDocumentsLoading.set(false);
+    this.supportDocumentsLoadError.set(false);
+    this.supportDocumentsLoadedForId.set(null);
+    this.supportDocumentPendingDeletion.set(null);
+    this.supportDocumentDeletingFileId.set(null);
+
+    this.closeSupportDocumentPreview();
+
+    this.supportDocumentDownloadingFileId.set(null);
+    this.supportDocumentsUploading.set(false);
+    this.supportDocumentsUploadProgress.set(null);
+
+    // Consultar información básica.
+
+    this.basicInformation.set(null);
+    this.basicInformationError.set(false);
+    this.isLoadingBasicInformation.set(false);
+
+    if (!record) {
+      return;
+    }
+
+    this.isLoadingBasicInformation.set(true);
+
+    try {
+      const information = await firstValueFrom(
+        this.hiringService.getBasicInformation(record.idCargaDocente),
+      );
+
+      if (requestId === this.hiringSelectionRequestId) {
+        this.basicInformation.set(information);
+      }
+    } catch {
+      if (requestId === this.hiringSelectionRequestId) {
+        this.basicInformationError.set(true);
+      }
+    } finally {
+      if (requestId === this.hiringSelectionRequestId) {
+        this.isLoadingBasicInformation.set(false);
+      }
+    }
+  }
+
+  onSelectedHiringKeysChange(keys: string[]): void {
+    this.selectedHiringKeys.set(keys);
+
+    if (keys.length === 0) {
+      void this.onStartProcess(null);
+    }
+  }
+
+  // ==========================================
+  // CAMBIO DE ESTADO DE LA CONTRATACIÓN
+  // ==========================================
+
+  onRequestStateTransition(state: PublicNextState): void {
+    const record = this.selectedHiringRecord();
+
+    if (!record || this.stateTransitionDisabled() || this.stateTransitionPending() !== null) {
+      return;
+    }
+
+    const estadoPermitido = this.nextStates().some((item) => item.id === state.id);
+
+    if (!estadoPermitido) {
+      return;
+    }
+
+    this.stateTransitionPending.set({
+      request: {
+        idCargaDocente: record.idCargaDocente,
+        idEstado: record.idEstado,
+        idEstadoDestino: state.id,
+        comentario: this.stateTransitionComment().trim() || null,
+      },
+      state,
     });
   }
 
-  closePtdDecisionModal(): void {
-
-    if (this.ptdDecisionSaving()) {
-      return;
-    }
-
-    this.ptdDecisionPending.set(
-      null,
-    );
+  onStateTransitionCommentInput(event: Event): void {
+    const target = event.target as HTMLTextAreaElement;
+    this.stateTransitionComment.set(target.value ?? '');
   }
 
-  async confirmPtdDecision(): Promise<void> {
-
-    const pending =
-      this.ptdDecisionPending();
-
-    const record =
-      this.selectedHiringRecord();
-
-    if (this.ptdDecisionSaving()) {
+  closeStateTransitionModal(): void {
+    if (this.stateTransitionBusy()) {
       return;
     }
+
+    this.stateTransitionPending.set(null);
+  }
+
+  async confirmStateTransition(): Promise<void> {
+    const pending = this.stateTransitionPending();
+    const record = this.selectedHiringRecord();
 
     if (
       !pending ||
       !record ||
-      pending.idCargaDocente !== record.idCargaDocente ||
-      !this.ptdCanDecide() ||
-      this.savingAcademicTraining() ||
-      this.supportDocumentsUploading() ||
-      this.supportDocumentDeletingFileId() !== null
+      this.stateTransitionDisabled() ||
+      pending.request.idCargaDocente !== record.idCargaDocente ||
+      pending.request.idEstado !== record.idEstado
     ) {
-      this.ptdDecisionPending.set(null);
       return;
     }
 
-    this.ptdDecisionSaving.set(
-      true,
+    const estadoPermitido = this.nextStates().some(
+      (item) => item.id === pending.request.idEstadoDestino,
     );
 
-    try {
-
-      await firstValueFrom(
-        this.hiringService
-          .decideDigitalWorkPlan(
-            pending.idCargaDocente,
-            pending.nuevoEstado,
-          ),
-      );
-
-      const estado =
-        pending.nuevoEstado === '1'
-          ? 'Aceptado'
-          : 'Rechazado';
-
-      const selected =
-        this.selectedHiringRecord();
-
-      if (
-        selected?.idCargaDocente ===
-        pending.idCargaDocente
-      ) {
-
-        this.selectedHiringRecord.set({
-          ...selected,
-
-          estadoPlanTrabajo:
-            estado,
-        });
-      }
-
-      this.ptdDecisionPending.set(null);
-
-      this.supportDocumentPendingDeletion.set(null);
-
-      this.hiringRecordsResource.reload();
-
-      this.notificationService.success(
-        `El Plan de Trabajo Digital fue ${
-          pending.nuevoEstado === '1'
-            ? 'aprobado'
-            : 'rechazado'
-        } correctamente.`,
-
-        'Plan de trabajo digital',
-      );
-
-    } catch {
-
-      this.ptdDecisionPending.set(
-        null,
-      );
-
-      this.hiringRecordsResource.reload();
-
-      this.notificationService.error(
-        'No fue posible registrar la decisión. Verifica el estado actual del PTD antes de intentarlo nuevamente.',
-
-        'Plan de trabajo digital',
-      );
-
-    } finally {
-
-      this.ptdDecisionSaving.set(
-        false,
-      );
+    if (!estadoPermitido) {
+      return;
     }
-  }
 
-  onRefreshRecords(): void {
-    this.hiringRecordsResource.reload();
-  }
-
-  async onStartProcess(
-    record: PublicHiringRecord,
-  ): Promise<void> {
-
-    const requestId =
-      ++this.hiringSelectionRequestId;
-
-    this.ptdDecisionPending.set(
-      null,
-    );
-
-    this.selectedHiringRecord.set(
-      record,
-    );
-
-    this.activitiesExpanded.set(
-      false,
-    );
-
-    this.activities.set([]);
-
-    this.activityObservation.set(
-      null,
-    );
-
-    this.activitiesLoadError.set(
-      false,
-    );
-
-    this.activitiesLoading.set(
-      false,
-    );
-
-    this.activitiesLoadedForId.set(
-      null,
-    );
-
-    this.digitalWorkPlanExpanded.set(
-      false,
-    );
-
-    this.digitalWorkPlan.set(
-      null,
-    );
-
-    this.digitalWorkPlanLoadError.set(
-      false,
-    );
-
-    this.digitalWorkPlanLoading.set(
-      false,
-    );
-
-    this.digitalWorkPlanLoadedForId.set(
-      null,
-    );
-
-    this.supportDocumentsRequestSequence++;
-
-    this.supportDocumentsExpanded.set(
-      false,
-    );
-
-    this.supportDocuments.set(
-      null,
-    );
-
-    this.supportDocumentCategories.set(
-      [],
-    );
-
-    this.supportDocumentsLoading.set(
-      false,
-    );
-
-    this.supportDocumentsLoadError.set(
-      false,
-    );
-
-    this.supportDocumentsLoadedForId.set(
-      null,
-    );
-
-    this.supportDocumentPendingDeletion.set(
-      null,
-    );
-
-    this.supportDocumentDeletingFileId.set(
-      null,
-    );
-
-    this.closeSupportDocumentPreview();
-
-    this.supportDocumentDownloadingFileId.set(
-      null,
-    );
-
-    this.supportDocumentsUploading.set(
-      false,
-    );
-
-    this.supportDocumentsUploadProgress.set(
-      null,
-    );
-
-    this.academicTrainingComponent()
-      ?.resetView();
-
-    void this.loadLatestAcademicTraining(
-      record.idCargaDocente,
-      requestId,
-    );
-
-    this.basicInformation.set(null);
-    this.basicInformationError.set(false);
-    this.isLoadingBasicInformation.set(
-      true,
-    );
-
-    this.selectedAcademicLevelId.set(
-      null,
-    );
-
-    this.academicTitles.set([]);
+    this.stateTransitionBusy.set(true);
 
     try {
-      const information =
+      try {
+        const comentario = this.stateTransitionComment().trim() || null;
+
         await firstValueFrom(
-          this.hiringService
-            .getBasicInformation(
-              record.idCargaDocente,
-            ),
+          this.hiringService.changeLoadState({
+            ...pending.request,
+            comentario,
+          }),
         );
-      if (
-        requestId ===
-        this.hiringSelectionRequestId
-      ) {
-        this.basicInformation.set(
-          information,
-        );
+      } catch {
+        // El interceptor HTTP muestra la notificación de error.
       }
 
-    } catch {
-      if (
-        requestId ===
-        this.hiringSelectionRequestId
-      ) {
-        this.basicInformationError.set(
-          true,
-        );
-      }
+      this.stateTransitionPending.set(null);
+      this.stateTransitionComment.set('');
 
+      try {
+        await this.refreshHiringRecords();
+      } catch {
+        this.hiringRecordsRefreshRequired.set(true);
+      }
     } finally {
-      if (
-        requestId ===
-        this.hiringSelectionRequestId
-      ) {
-        this.isLoadingBasicInformation.set(
-          false,
-        );
-      }
+      this.stateTransitionBusy.set(false);
     }
   }
 
-  onAcademicLevelChange(
-    academicLevelId: number,
-  ): void {
-    this.selectedAcademicLevelId.set(
-      academicLevelId,
-    );
+  // ==========================================
+  // ACTIVIDADES
+  // ==========================================
 
-    this.academicTitles.set([]);
-  }
-
-  onTitleQueryChange(
-    query: string,
-  ): void {
-    const academicLevelId =
-      this.selectedAcademicLevelId();
-
-    const normalizedQuery =
-      query.trim();
-
-    if (
-      academicLevelId == null ||
-      normalizedQuery.length < 2
-    ) {
-      this.academicTitles.set([]);
-      return;
-    }
-
-    this.titleSearch$.next({
-      academicLevelId,
-      query: normalizedQuery,
-    });
-  }
-
-  async onSaveAcademicTraining(
-    payload: PublicAcademicTrainingSave,
-  ): Promise<void> {
-
-    const record =
-      this.selectedHiringRecord();
-
-    if (
-      !record ||
-      this.ptdEditsBlocked()
-    ) {
-      return;
-    }
-
-    if (this.savingAcademicTraining()) {
-      return;
-    }
-
-    this.savingAcademicTraining.set(true);
-
-    try {
-      const saved =
-      await firstValueFrom(
-        this.hiringService
-          .saveAcademicTraining(
-            record.idCargaDocente,
-            payload,
-          ),
-      );
-
-      this.notificationService.success(
-        'La formación académica fue registrada correctamente.',
-        'Formación académica',
-      );
-
-      this.latestAcademicTraining.set(
-        saved,
-      );
-
-      this.selectedAcademicLevelId.set(
-        null,
-      );
-
-      this.academicTitles.set([]);
-
-      this.academicTrainingComponent()
-      ?.showLatestTraining();
-
-    } catch {
-      this.notificationService.error(
-        'No fue posible registrar la formación académica.',
-        'Formación académica',
-      );
-    } finally {
-      this.savingAcademicTraining.set(false);
-    }
-  }
-
-
-  private async loadLatestAcademicTraining(
-    idCargaDocente: number,
-    requestId: number,
-  ): Promise<void> {
-
-  
-    this.academicTrainingLoading.set(
-      true,
-    );
-
-    this.academicTrainingLoadError.set(
-      false,
-    );
-
-    this.latestAcademicTraining.set(
-      null,
-    );
-
-    try {
-
-      const latest =
-        await firstValueFrom(
-          this.hiringService
-            .getLatestAcademicTraining(
-              idCargaDocente,
-            ),
-        );
-
-
-      if (
-        requestId ===
-        this.hiringSelectionRequestId
-      ) {
-        this.latestAcademicTraining.set(
-          latest ?? null,
-        );
-      }
-
-    } catch {
-
-      if (
-        requestId ===
-        this.hiringSelectionRequestId
-      ) {
-        this.academicTrainingLoadError.set(
-          true,
-        );
-      }
-
-    } finally {
-
-
-      if (
-        requestId ===
-        this.hiringSelectionRequestId
-      ) {
-        this.academicTrainingLoading.set(
-          false,
-        );
-      }
-    }
-  }
-
-  async onActivitiesExpandedChange(
-    expanded: boolean,
-  ): Promise<void> {
-
-    this.activitiesExpanded.set(
-      expanded,
-    );
+  async onActivitiesExpandedChange(expanded: boolean): Promise<void> {
+    this.activitiesExpanded.set(expanded);
 
     if (!expanded) {
       return;
     }
 
-    const record =
-      this.selectedHiringRecord();
+    const record = this.selectedHiringRecord();
 
     if (!record) {
       return;
     }
 
-    if (
-      this.activitiesLoadedForId() ===
-      record.idCargaDocente
-    ) {
+    if (this.activitiesLoadedForId() === record.idCargaDocente) {
       return;
     }
 
-    await this.loadActivities(
-      record.idCargaDocente,
-    );
+    await this.loadActivities(record.idCargaDocente);
   }
 
-  private async loadActivities(
-    idCargaDocente: number,
-  ): Promise<void> {
-
+  private async loadActivities(idCargaDocente: number): Promise<void> {
     this.activitiesLoading.set(true);
     this.activitiesLoadError.set(false);
-    this.activities.set([]);
-    this.activityObservation.set(null);
+    this.activities.set(null);
 
     try {
+      const response = await firstValueFrom(this.hiringService.getActivities(idCargaDocente));
 
-      const response =
-      await firstValueFrom(
-        this.hiringService
-          .getActivities(
-            idCargaDocente,
-          ),
-      );
-
-      /*
-      * Evita pintar una respuesta vieja
-      * si el usuario cambió de contratación
-      * mientras la petición estaba en curso.
-      */
-      if (
-        this.selectedHiringRecord()
-          ?.idCargaDocente !==
-        idCargaDocente
-      ) {
+      if (this.selectedHiringRecord()?.idCargaDocente !== idCargaDocente) {
         return;
       }
 
-      this.activities.set(
-        response?.actividades ?? [],
-      );
+      this.activities.set(response ?? null);
 
-      this.activityObservation.set(
-        response?.observacion ?? null,
-      );
-
-      this.activitiesLoadedForId.set(
-        idCargaDocente,
-      );
-
+      this.activitiesLoadedForId.set(idCargaDocente);
     } catch {
-
-      if (
-        this.selectedHiringRecord()
-          ?.idCargaDocente ===
-        idCargaDocente
-      ) {
-        this.activitiesLoadError.set(
-          true,
-        );
+      if (this.selectedHiringRecord()?.idCargaDocente === idCargaDocente) {
+        this.activitiesLoadError.set(true);
       }
-
     } finally {
-
-      if (
-        this.selectedHiringRecord()
-          ?.idCargaDocente ===
-        idCargaDocente
-      ) {
-        this.activitiesLoading.set(
-          false,
-        );
+      if (this.selectedHiringRecord()?.idCargaDocente === idCargaDocente) {
+        this.activitiesLoading.set(false);
       }
     }
   }
 
-  async onDigitalWorkPlanExpandedChange(
-    expanded: boolean,
-  ): Promise<void> {
+  // ==========================================
+  // DOCUMENTOS DE SOPORTE
+  // ==========================================
 
-    this.digitalWorkPlanExpanded.set(
-      expanded,
-    );
+  async onSupportDocumentsExpandedChange(expanded: boolean): Promise<void> {
+    this.supportDocumentsExpanded.set(expanded);
 
     if (!expanded) {
       return;
     }
 
-    const record =
-      this.selectedHiringRecord();
+    const record = this.selectedHiringRecord();
 
     if (!record) {
       return;
     }
 
-    /*
-    * Si ya consultamos el PTD para
-    * esta contratación, no repetimos
-    * la petición al volver a abrir.
-    */
-    if (
-      this.digitalWorkPlanLoadedForId() ===
-      record.idCargaDocente
-    ) {
+    if (this.supportDocumentsLoading()) {
       return;
     }
 
-    await this.loadDigitalWorkPlan(
-      record.idCargaDocente,
-    );
+    if (this.supportDocumentsLoadedForId() === record.idCargaDocente) {
+      return;
+    }
+
+    await this.loadSupportDocuments(record.idCargaDocente);
   }
 
+  private async loadSupportDocuments(idCargaDocente: number): Promise<void> {
+    const requestSequence = ++this.supportDocumentsRequestSequence;
 
-  private async loadDigitalWorkPlan(
-    idCargaDocente: number,
-  ): Promise<void> {
-
-    this.digitalWorkPlanLoading.set(
-      true,
-    );
-
-    this.digitalWorkPlanLoadError.set(
-      false,
-    );
-
-    this.digitalWorkPlan.set(
-      null,
-    );
+    this.supportDocumentsLoading.set(true);
+    this.supportDocumentsLoadError.set(false);
+    this.supportDocuments.set(null);
+    this.supportDocumentCategories.set([]);
 
     try {
+      const [categories, documents] = await Promise.all([
+        firstValueFrom(this.hiringService.getSupportDocumentCategories()),
 
-      const plan =
-        await firstValueFrom(
-          this.hiringService
-            .getDigitalWorkPlan(
-              idCargaDocente,
-            ),
-        );
-
-      /*
-      * Si el usuario cambió de
-      * contratación mientras respondía
-      * el servidor, ignoramos la
-      * respuesta anterior.
-      */
-      if (
-        this.selectedHiringRecord()
-          ?.idCargaDocente !==
-        idCargaDocente
-      ) {
-        return;
-      }
-
-      this.digitalWorkPlan.set(
-        plan ?? null,
-      );
-
-      /*
-      * Incluso si el backend devolvió
-      * 204, marcamos la contratación
-      * como consultada para no volver
-      * a pedirla cada vez que se abra.
-      */
-      this.digitalWorkPlanLoadedForId.set(
-        idCargaDocente,
-      );
-
-    } catch {
-
-      if (
-        this.selectedHiringRecord()
-          ?.idCargaDocente ===
-        idCargaDocente
-      ) {
-
-        this.digitalWorkPlanLoadError.set(
-          true,
-        );
-
-      }
-
-    } finally {
-
-      if (
-        this.selectedHiringRecord()
-          ?.idCargaDocente ===
-        idCargaDocente
-      ) {
-
-        this.digitalWorkPlanLoading.set(
-          false,
-        );
-
-      }
-
-    }
-  }
-
-  async onSupportDocumentsExpandedChange(
-    expanded: boolean,
-  ): Promise<void> {
-
-    this.supportDocumentsExpanded.set(
-      expanded,
-    );
-
-    if (!expanded) {
-      return;
-    }
-
-    const record =
-      this.selectedHiringRecord();
-
-    if (!record) {
-      return;
-    }
-
-    if (
-      this.supportDocumentsLoading()
-    ) {
-      return;
-    }
-
-    if (
-      this.supportDocumentsLoadedForId() ===
-      record.idCargaDocente
-    ) {
-      return;
-    }
-
-    await this.loadSupportDocuments(
-      record.idCargaDocente,
-    );
-  }
-
-  private async loadSupportDocuments(
-    idCargaDocente: number,
-  ): Promise<void> {
-
-    const requestSequence =
-      ++this.supportDocumentsRequestSequence;
-
-    this.supportDocumentsLoading.set(
-      true,
-    );
-
-    this.supportDocumentsLoadError.set(
-      false,
-    );
-
-    this.supportDocuments.set(
-      null,
-    );
-
-    this.supportDocumentCategories.set(
-      [],
-    );
-
-    try {
-
-      const [
-        categories,
-        documents,
-      ] = await Promise.all([
-
-        firstValueFrom(
-          this.hiringService
-            .getSupportDocumentCategories(),
-        ),
-
-        firstValueFrom(
-          this.hiringService
-            .getSupportDocuments(
-              idCargaDocente,
-            ),
-        ),
-
+        firstValueFrom(this.hiringService.getSupportDocuments(idCargaDocente)),
       ]);
 
       if (
-        requestSequence !==
-          this.supportDocumentsRequestSequence ||
-        this.selectedHiringRecord()
-          ?.idCargaDocente !==
-          idCargaDocente
+        requestSequence !== this.supportDocumentsRequestSequence ||
+        this.selectedHiringRecord()?.idCargaDocente !== idCargaDocente
       ) {
         return;
       }
 
-      this.supportDocumentCategories.set(
-        categories ?? [],
-      );
+      this.supportDocumentCategories.set(categories ?? []);
 
-      this.supportDocuments.set(
-        documents ?? null,
-      );
+      this.supportDocuments.set(documents ?? null);
 
-      this.supportDocumentsLoadedForId.set(
-        idCargaDocente,
-      );
-
+      this.supportDocumentsLoadedForId.set(idCargaDocente);
     } catch {
-
       if (
-        requestSequence ===
-          this.supportDocumentsRequestSequence &&
-        this.selectedHiringRecord()
-          ?.idCargaDocente ===
-          idCargaDocente
+        requestSequence === this.supportDocumentsRequestSequence &&
+        this.selectedHiringRecord()?.idCargaDocente === idCargaDocente
       ) {
-
-        this.supportDocumentsLoadError.set(
-          true,
-        );
-
+        this.supportDocumentsLoadError.set(true);
       }
-
     } finally {
-
       if (
-        requestSequence ===
-          this.supportDocumentsRequestSequence &&
-        this.selectedHiringRecord()
-          ?.idCargaDocente ===
-          idCargaDocente
+        requestSequence === this.supportDocumentsRequestSequence &&
+        this.selectedHiringRecord()?.idCargaDocente === idCargaDocente
       ) {
-
-        this.supportDocumentsLoading.set(
-          false,
-        );
-
+        this.supportDocumentsLoading.set(false);
       }
-
     }
   }
 
-  async onUploadSupportDocuments(
-    request: SupportDocumentsUploadRequest,
-  ): Promise<void> {
+  // ==========================================
+  // CARGA DE DOCUMENTOS
+  // ==========================================
 
-    const record =
-      this.selectedHiringRecord();
+  async onUploadSupportDocuments(request: SupportDocumentsUploadRequest): Promise<void> {
+    const record = this.selectedHiringRecord();
 
     if (
       !record ||
-      this.ptdEditsBlocked() ||
+      this.documentEditsBlocked() ||
       this.supportDocumentsUploading() ||
       this.supportDocumentDeletingFileId() !== null ||
       request.archivos.length === 0
@@ -1220,152 +621,60 @@ export class Hiring {
       return;
     }
 
-    const idCargaDocente =
-      record.idCargaDocente;
+    const idCargaDocente = record.idCargaDocente;
 
-    const requestSequence =
-      this.supportDocumentsRequestSequence;
+    const requestSequence = this.supportDocumentsRequestSequence;
 
-    const {
-      codigoCategoria,
-      archivos,
-    } = request;
-
-    const BATCH_SIZE = 10;
-
-    let archivosGuardados = 0;
+    const archivos = request.archivos.slice(0, MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY);
+    const { codigoCategoria } = request;
 
     const isCurrentRequest = () =>
-      requestSequence ===
-        this.supportDocumentsRequestSequence &&
-      this.selectedHiringRecord()
-        ?.idCargaDocente ===
-        idCargaDocente;
+      requestSequence === this.supportDocumentsRequestSequence &&
+      this.selectedHiringRecord()?.idCargaDocente === idCargaDocente;
 
-    this.supportDocumentsUploading.set(
-      true,
-    );
-
-    this.supportDocumentsUploadProgress.set(
-      `0 de ${archivos.length} archivos guardados`,
-    );
+    this.supportDocumentsUploading.set(true);
+    this.supportDocumentsUploadProgress.set('Guardando archivo...');
 
     try {
+      const resultado = await firstValueFrom(
+        this.hiringService.uploadSupportDocuments(idCargaDocente, codigoCategoria, archivos),
+      );
 
-      for (
-        let index = 0;
-        index < archivos.length;
-        index += BATCH_SIZE
-      ) {
-
-        const lote =
-          archivos.slice(
-            index,
-            index + BATCH_SIZE,
-          );
-
-        const resultado =
-          await firstValueFrom(
-            this.hiringService
-              .uploadSupportDocuments(
-                idCargaDocente,
-                codigoCategoria,
-                lote,
-              ),
-          );
-
-        archivosGuardados +=
-          lote.length;
-
-        if (!isCurrentRequest()) {
-          return;
-        }
-
-        this.supportDocuments.set(
-          resultado,
-        );
-
-        this.supportDocumentsLoadedForId.set(
-          idCargaDocente,
-        );
-
-        this.supportDocumentsUploadProgress.set(
-          `${archivosGuardados} de ${archivos.length} archivos guardados`,
-        );
-
+      if (!isCurrentRequest()) {
+        return;
       }
 
-      if (isCurrentRequest()) {
-
-        this.notificationService.success(
-          `Se cargaron correctamente ${archivosGuardados} documentos.`,
-          'Documentos de soporte',
-        );
-
-      }
-
+      this.supportDocuments.set(resultado);
+      this.supportDocumentsLoadedForId.set(idCargaDocente);
     } catch {
-
       if (isCurrentRequest()) {
-
         try {
-
-          const documentosActualizados =
-            await firstValueFrom(
-              this.hiringService
-                .getSupportDocuments(
-                  idCargaDocente,
-                ),
-            );
+          const documentosActualizados = await firstValueFrom(
+            this.hiringService.getSupportDocuments(idCargaDocente),
+          );
 
           if (isCurrentRequest()) {
-
-            this.supportDocuments.set(
-              documentosActualizados,
-            );
-
+            this.supportDocuments.set(documentosActualizados);
           }
-
         } catch {
-
+          // Se conserva la información disponible.
         }
-
-        if (isCurrentRequest()) {
-
-          this.notificationService.error(
-            archivosGuardados > 0
-              ? `La carga se interrumpió. Se confirmaron ${archivosGuardados} de ${archivos.length} archivos. Revisa los documentos registrados antes de reintentar.`
-              : 'No fue posible completar la carga. Revisa los documentos registrados antes de reintentar.',
-            'Documentos de soporte',
-          );
-
-        }
-
       }
-
     } finally {
-
       if (isCurrentRequest()) {
+        this.supportDocumentsUploading.set(false);
 
-        this.supportDocumentsUploading.set(
-          false,
-        );
-
-        this.supportDocumentsUploadProgress.set(
-          null,
-        );
-
+        this.supportDocumentsUploadProgress.set(null);
       }
-
     }
   }
 
-  async onViewSupportDocument(
-    archivo: PublicSupportDocumentFile,
-  ): Promise<void> {
+  // ==========================================
+  // VISUALIZACIÓN DE DOCUMENTOS
+  // ==========================================
 
-    const record =
-      this.selectedHiringRecord();
+  async onViewSupportDocument(archivo: PublicSupportDocumentFile): Promise<void> {
+    const record = this.selectedHiringRecord();
 
     if (!record) {
       return;
@@ -1373,91 +682,41 @@ export class Hiring {
 
     this.closeSupportDocumentPreview();
 
-    const requestId =
-      ++this.supportDocumentPreviewRequestId;
+    const requestId = ++this.supportDocumentPreviewRequestId;
 
-    const idCargaDocente =
-      record.idCargaDocente;
+    const idCargaDocente = record.idCargaDocente;
 
-    const documentRequestSequence =
-      this.supportDocumentsRequestSequence;
+    const documentRequestSequence = this.supportDocumentsRequestSequence;
 
-    const extension =
-      (archivo.extension ?? '')
-        .replace('.', '')
-        .trim()
-        .toLowerCase();
-
-    const mimeTypes:
-      Record<string, string> = {
-        pdf: 'application/pdf',
-        jpg: 'image/jpeg',
-        jpeg: 'image/jpeg',
-        png: 'image/png',
-      };
-
-    const expectedMimeType =
-      mimeTypes[extension];
+    const expectedMimeType = expectedPreviewMimeType(archivo.extension);
 
     if (!expectedMimeType) {
       return;
     }
 
-    this.supportDocumentPreviewFileName.set(
-      archivo.nombre,
-    );
-
-    this.supportDocumentPreviewError.set(
-      null,
-    );
-
-    this.supportDocumentPreviewUrl.set(
-      null,
-    );
-
-    this.supportDocumentPreviewLoading.set(
-      true,
-    );
-
-    this.supportDocumentPreviewOpen.set(
-      true,
-    );
+    this.supportDocumentPreviewFileName.set(archivo.nombre);
+    this.supportDocumentPreviewError.set(null);
+    this.supportDocumentPreviewUrl.set(null);
+    this.supportDocumentPreviewLoading.set(true);
+    this.supportDocumentPreviewOpen.set(true);
 
     const isCurrentRequest = () =>
-      requestId ===
-        this.supportDocumentPreviewRequestId &&
-      documentRequestSequence ===
-        this.supportDocumentsRequestSequence &&
-      this.selectedHiringRecord()
-        ?.idCargaDocente ===
-        idCargaDocente;
+      requestId === this.supportDocumentPreviewRequestId &&
+      documentRequestSequence === this.supportDocumentsRequestSequence &&
+      this.selectedHiringRecord()?.idCargaDocente === idCargaDocente;
 
     try {
-
-      const blob =
-        await firstValueFrom(
-          this.hiringService
-            .getSupportDocumentFile(
-              idCargaDocente,
-              archivo.id,
-            ),
-        );
+      const blob = await firstValueFrom(
+        this.hiringService.getSupportDocumentFile(idCargaDocente, archivo.id),
+      );
 
       if (!isCurrentRequest()) {
         return;
       }
 
-      const responseMimeType =
-        blob.type
-          .split(';')[0]
-          .trim()
-          .toLowerCase();
+      const responseMimeType = blob.type.split(';')[0].trim().toLowerCase();
 
-      if (
-        responseMimeType !==
-        expectedMimeType
-      ) {
-
+      if (responseMimeType !== expectedMimeType) {
         this.supportDocumentPreviewError.set(
           'El formato del documento no permite su previsualización.',
         );
@@ -1465,219 +724,107 @@ export class Hiring {
         return;
       }
 
-      const objectUrl =
-        URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(blob);
 
-      this.supportDocumentPreviewObjectUrl =
-        objectUrl;
+      this.supportDocumentPreviewObjectUrl = objectUrl;
 
-      this.supportDocumentPreviewUrl.set(
-        this.sanitizer
-          .bypassSecurityTrustResourceUrl(
-            objectUrl,
-          ),
-      );
-
+      this.supportDocumentPreviewUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
     } catch {
-
       if (isCurrentRequest()) {
-
-        this.supportDocumentPreviewError.set(
-          'No fue posible recuperar el documento solicitado.',
-        );
-
+        this.supportDocumentPreviewError.set('No fue posible recuperar el documento solicitado.');
       }
-
     } finally {
-
       if (isCurrentRequest()) {
-
-        this.supportDocumentPreviewLoading.set(
-          false,
-        );
-
+        this.supportDocumentPreviewLoading.set(false);
       }
-
     }
   }
 
   closeSupportDocumentPreview(): void {
-
     this.supportDocumentPreviewRequestId++;
 
-    this.supportDocumentPreviewOpen.set(
-      false,
-    );
-
-    this.supportDocumentPreviewLoading.set(
-      false,
-    );
-
-    this.supportDocumentPreviewError.set(
-      null,
-    );
-
-    this.supportDocumentPreviewUrl.set(
-      null,
-    );
+    this.supportDocumentPreviewOpen.set(false);
+    this.supportDocumentPreviewLoading.set(false);
+    this.supportDocumentPreviewError.set(null);
+    this.supportDocumentPreviewUrl.set(null);
 
     this.revokeSupportDocumentPreviewUrl();
   }
 
   private revokeSupportDocumentPreviewUrl(): void {
+    if (this.supportDocumentPreviewObjectUrl) {
+      URL.revokeObjectURL(this.supportDocumentPreviewObjectUrl);
 
-    if (
-      this.supportDocumentPreviewObjectUrl
-    ) {
-
-      URL.revokeObjectURL(
-        this.supportDocumentPreviewObjectUrl,
-      );
-
-      this.supportDocumentPreviewObjectUrl =
-        null;
-
+      this.supportDocumentPreviewObjectUrl = null;
     }
   }
 
-  async onDownloadSupportDocument(
-    archivo: PublicSupportDocumentFile,
-  ): Promise<void> {
+  // ==========================================
+  // DESCARGA DE DOCUMENTOS
+  // ==========================================
 
-    const record =
-      this.selectedHiringRecord();
+  async onDownloadSupportDocument(archivo: PublicSupportDocumentFile): Promise<void> {
+    const record = this.selectedHiringRecord();
 
-    if (
-      !record ||
-      this.supportDocumentDownloadingFileId()
-    ) {
+    if (!record || this.supportDocumentDownloadingFileId()) {
       return;
     }
 
-    const idCargaDocente =
-      record.idCargaDocente;
+    const idCargaDocente = record.idCargaDocente;
 
-    const requestSequence =
-      this.supportDocumentsRequestSequence;
+    const requestSequence = this.supportDocumentsRequestSequence;
 
-    this.supportDocumentDownloadingFileId.set(
-      archivo.id,
-    );
+    this.supportDocumentDownloadingFileId.set(archivo.id);
 
     const isCurrentRequest = () =>
-      requestSequence ===
-        this.supportDocumentsRequestSequence &&
-      this.selectedHiringRecord()
-        ?.idCargaDocente ===
-        idCargaDocente;
+      requestSequence === this.supportDocumentsRequestSequence &&
+      this.selectedHiringRecord()?.idCargaDocente === idCargaDocente;
 
     try {
-
-      const blob =
-        await firstValueFrom(
-          this.hiringService
-            .getSupportDocumentFile(
-              idCargaDocente,
-              archivo.id,
-            ),
-        );
+      const blob = await firstValueFrom(
+        this.hiringService.getSupportDocumentFile(idCargaDocente, archivo.id),
+      );
 
       if (!isCurrentRequest()) {
         return;
       }
 
-      const objectUrl =
-        URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(blob);
 
-      const anchor =
-        document.createElement('a');
-
-      anchor.href =
-        objectUrl;
-
-      anchor.download =
-        archivo.nombre;
-
-      document.body.appendChild(
-        anchor,
-      );
-
-      anchor.click();
-
-      anchor.remove();
+      triggerBrowserFileDownload(objectUrl, archivo.nombre);
 
       setTimeout(() => {
-
-        URL.revokeObjectURL(
-          objectUrl,
-        );
-
-      }, 30000);
-
+        URL.revokeObjectURL(objectUrl);
+      }, OBJECT_URL_REVOKE_DELAY_MS);
     } catch {
-
-      if (isCurrentRequest()) {
-
-        this.notificationService.error(
-          'No fue posible descargar el documento.',
-          'Documentos de soporte',
-        );
-
-      }
-
+      // El interceptor HTTP muestra la notificación de error.
     } finally {
-
       if (isCurrentRequest()) {
-
-        this.supportDocumentDownloadingFileId.set(
-          null,
-        );
-
+        this.supportDocumentDownloadingFileId.set(null);
       }
-
     }
   }
 
   downloadSupportDocumentPreview(): void {
+    const objectUrl = this.supportDocumentPreviewObjectUrl;
 
-    const objectUrl =
-      this.supportDocumentPreviewObjectUrl;
-
-    if (
-      !objectUrl ||
-      this.supportDocumentPreviewLoading()
-    ) {
+    if (!objectUrl || this.supportDocumentPreviewLoading()) {
       return;
     }
 
-    const anchor =
-      document.createElement('a');
+    triggerBrowserFileDownload(objectUrl, this.supportDocumentPreviewFileName());
+  }
 
-    anchor.href =
-      objectUrl;
+  // ==========================================
+  // ELIMINACIÓN DE DOCUMENTOS
+  // ==========================================
 
-    anchor.download =
-      this.supportDocumentPreviewFileName();
-
-    document.body.appendChild(
-      anchor,
-    );
-
-    anchor.click();
-
-    anchor.remove();
-  } 
-
-  onRequestDeleteSupportDocument(
-    archivo: PublicSupportDocumentFile,
-  ): void {
-
-    const record =
-      this.selectedHiringRecord();
+  onRequestDeleteSupportDocument(archivo: PublicSupportDocumentFile): void {
+    const record = this.selectedHiringRecord();
 
     if (
       !record ||
-      this.ptdEditsBlocked() ||
+      this.documentEditsBlocked() ||
       this.supportDocumentsUploading() ||
       this.supportDocumentDeletingFileId() !== null
     ) {
@@ -1685,14 +832,9 @@ export class Hiring {
     }
 
     const archivoRegistrado =
-      this.supportDocuments()
-        ?.categorias.some(
-          categoria =>
-            categoria.archivos.some(
-              documento =>
-                documento.id === archivo.id,
-            ),
-        ) ?? false;
+      this.supportDocuments()?.categorias.some((categoria) =>
+        categoria.archivos.some((documento) => documento.id === archivo.id),
+      ) ?? false;
 
     if (!archivoRegistrado) {
       return;
@@ -1700,36 +842,28 @@ export class Hiring {
 
     this.supportDocumentPendingDeletion.set({
       archivo,
-      idCargaDocente:
-        record.idCargaDocente,
+
+      idCargaDocente: record.idCargaDocente,
     });
   }
 
   closeSupportDocumentDeleteModal(): void {
-
-    if (
-      this.supportDocumentDeletingFileId() !== null
-    ) {
+    if (this.supportDocumentDeletingFileId() !== null) {
       return;
     }
 
-    this.supportDocumentPendingDeletion.set(
-      null,
-    );
+    this.supportDocumentPendingDeletion.set(null);
   }
 
   async confirmDeleteSupportDocument(): Promise<void> {
+    const pending = this.supportDocumentPendingDeletion();
 
-    const pending =
-      this.supportDocumentPendingDeletion();
-
-    const record =
-      this.selectedHiringRecord();
+    const record = this.selectedHiringRecord();
 
     if (
       !pending ||
       !record ||
-      this.ptdEditsBlocked() ||
+      this.documentEditsBlocked() ||
       this.supportDocumentsUploading() ||
       this.supportDocumentDeletingFileId() !== null ||
       record.idCargaDocente !== pending.idCargaDocente
@@ -1737,116 +871,58 @@ export class Hiring {
       return;
     }
 
-    const {
-      archivo,
-      idCargaDocente,
-    } = pending;
+    const { archivo, idCargaDocente } = pending;
 
-    const requestSequence =
-      this.supportDocumentsRequestSequence;
+    const requestSequence = this.supportDocumentsRequestSequence;
 
     const isCurrentRequest = () =>
-      requestSequence ===
-        this.supportDocumentsRequestSequence &&
-      this.selectedHiringRecord()
-        ?.idCargaDocente ===
-        idCargaDocente;
+      requestSequence === this.supportDocumentsRequestSequence &&
+      this.selectedHiringRecord()?.idCargaDocente === idCargaDocente;
 
-    this.supportDocumentDeletingFileId.set(
-      archivo.id,
-    );
+    this.supportDocumentDeletingFileId.set(archivo.id);
 
     try {
-
-      const resultado =
-        await firstValueFrom(
-          this.hiringService
-            .deleteSupportDocumentFile(
-              idCargaDocente,
-              archivo.id,
-            ),
-        );
+      const resultado = await firstValueFrom(
+        this.hiringService.deleteSupportDocumentFile(idCargaDocente, archivo.id),
+      );
 
       if (!isCurrentRequest()) {
         return;
       }
 
-      this.supportDocuments.set(
-        resultado,
-      );
+      this.supportDocuments.set(resultado);
 
-      this.supportDocumentsLoadedForId.set(
-        idCargaDocente,
-      );
+      this.supportDocumentsLoadedForId.set(idCargaDocente);
 
       if (this.supportDocumentPreviewOpen()) {
         this.closeSupportDocumentPreview();
       }
-
-      this.notificationService.success(
-        'El documento fue eliminado correctamente.',
-        'Documentos de soporte',
-      );
-
     } catch {
-
       if (!isCurrentRequest()) {
         return;
       }
 
       try {
-
-        const documentosActualizados =
-          await firstValueFrom(
-            this.hiringService
-              .getSupportDocuments(
-                idCargaDocente,
-              ),
-          );
+        const documentosActualizados = await firstValueFrom(
+          this.hiringService.getSupportDocuments(idCargaDocente),
+        );
 
         if (isCurrentRequest()) {
+          this.supportDocuments.set(documentosActualizados);
 
-          this.supportDocuments.set(
-            documentosActualizados,
-          );
-
-          this.supportDocumentsLoadedForId.set(
-            idCargaDocente,
-          );
+          this.supportDocumentsLoadedForId.set(idCargaDocente);
         }
-
       } catch {
-
         if (isCurrentRequest()) {
-
-          this.supportDocumentsLoadedForId.set(
-            null,
-          );
+          this.supportDocumentsLoadedForId.set(null);
         }
       }
-
-      if (isCurrentRequest()) {
-
-        this.notificationService.error(
-          'No fue posible confirmar la eliminación. Revisa los documentos registrados antes de intentar nuevamente.',
-          'Documentos de soporte',
-        );
-      }
-
     } finally {
-
       if (isCurrentRequest()) {
+        this.supportDocumentDeletingFileId.set(null);
 
-        this.supportDocumentDeletingFileId.set(
-          null,
-        );
-
-        this.supportDocumentPendingDeletion.set(
-          null,
-        );
+        this.supportDocumentPendingDeletion.set(null);
       }
-
     }
   }
-
 }

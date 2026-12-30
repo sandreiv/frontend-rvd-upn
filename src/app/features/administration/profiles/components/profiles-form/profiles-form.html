@@ -3,133 +3,154 @@
   (ngSubmit)="onSubmit()"
   class="rounded-xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-white/3"
 >
-
-  <!-- Encabezado -->
   <div class="mb-4 flex flex-col gap-1">
-
     <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
-
       {{ profile() ? 'Editar perfil' : 'Nuevo perfil' }}
-
     </h4>
 
     <p class="text-xs text-gray-500 dark:text-gray-400">
-
-      Completa la información del perfil.
-
+      Completa la información y selecciona el código del perfil del sistema que vas a configurar.
     </p>
-
   </div>
 
-    <!-- Campos del formulario -->
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-
-    <!-- Primera fila: Nombre -->
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
     <div>
+      <app-label>Nombre *</app-label>
 
-        <app-label>Nombre *</app-label>
-
-        <app-input-field
+      <app-input-field
         formControlName="nombre"
-        placeholder="Ingrese el nombre del perfil"
-        />
+        placeholder="Ingrese el nombre visible del perfil"
+      />
 
-        @if (
-        form.controls.nombre.touched &&
-        form.controls.nombre.invalid
-        ) {
+      @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
         <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-            El nombre es obligatorio y no puede superar los 150 caracteres.
+          El nombre es obligatorio y no puede superar los 150 caracteres.
         </p>
-        }
-
+      }
     </div>
 
-    <!-- Primera fila: Código -->
     <div>
+      <app-label>Código del perfil</app-label>
 
-        <app-label>Código</app-label>
+      <app-select
+        labelFormat="none"
+        [options]="codeSelectOptions()"
+        [value]="selectedCodeValue()"
+        [disabled]="isLoadingCodes() || isSaving()"
+        [clearable]="true"
+        placeholder="Sin código de sistema (perfil auxiliar)"
+        searchPlaceholder="Buscar código..."
+        (valueChange)="onCodeChange($event)"
+      />
 
-        <app-input-field
-        formControlName="codigo"
-        placeholder="Ingrese el código del perfil"
-        />
-
-        @if (
-        form.controls.codigo.touched &&
-        form.controls.codigo.invalid
-        ) {
-        <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-            El código no puede superar los 30 caracteres.
+      @if (selectedCodeOption(); as selectedCode) {
+        <p class="mt-1.5 text-xs text-brand-700 dark:text-brand-300">
+          Configura: <strong>{{ selectedCode.descripcion }}</strong>
         </p>
-        }
-
+      } @else if (legacyCodeWarning(); as warning) {
+        <p class="mt-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+          {{ warning }}
+        </p>
+      } @else {
+        <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+          Opcional. Selecciona un código solo si este perfil opera un módulo del flujo.
+        </p>
+      }
     </div>
 
-    <!-- Segunda fila: Descripción -->
     <div class="lg:col-span-2">
+      <app-label>Descripción *</app-label>
 
-        <app-label>Descripción *</app-label>
-
-        <app-input-field
+      <app-input-field
         formControlName="descripcion"
         placeholder="Ingrese la descripción del perfil"
-        />
+      />
 
-        @if (
+      @if (
         form.controls.descripcion.touched &&
         form.controls.descripcion.invalid
-        ) {
+      ) {
         <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-            La descripción es obligatoria y no puede superar los 150 caracteres.
+          La descripción es obligatoria y no puede superar los 150 caracteres.
         </p>
-        }
-
+      }
     </div>
 
-    <!-- Tercera fila: Es proceso -->
     <div class="flex items-end">
-
-        <div class="flex w-full items-center rounded-lg border border-gray-100 p-3 dark:border-white/10">
-
+      <div class="flex w-full items-center rounded-lg border border-gray-100 p-3 dark:border-white/10">
         <app-checkbox
-            id="esProceso"
-            label="Es proceso"
-            [checked]="form.controls.esProceso.value"
-            [disabled]="isSaving()"
-            (checkedChange)="onEsProcesoChange($event)"
+          id="esProceso"
+          label="Es proceso"
+          [checked]="form.controls.esProceso.value"
+          [disabled]="isSaving()"
+          (checkedChange)="onEsProcesoChange($event)"
         />
-
-        </div>
-
+      </div>
     </div>
 
-    <!-- Tercera fila: Proceso -->
-    <div>
+    <div class="lg:col-span-2">
+      <app-label>
+        {{ form.controls.esProceso.value ? 'Procesos del sistema *' : 'Procesos del sistema' }}
+      </app-label>
 
-        <app-label>Proceso</app-label>
+      @if (!form.controls.esProceso.value) {
+        <p class="rounded-lg border border-dashed border-gray-200 px-3 py-2.5 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
+          Marca «Es proceso» para seleccionar los procesos del sistema que atenderá este perfil.
+        </p>
+      } @else if (isLoadingProcesses()) {
+        <p class="rounded-lg border border-dashed border-gray-200 px-3 py-2.5 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
+          Cargando catálogo de procesos...
+        </p>
+      } @else if (!availableProcesses().length) {
+        <p class="rounded-lg border border-dashed border-gray-200 px-3 py-2.5 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
+          No hay procesos configurados en el sistema.
+        </p>
+      } @else {
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          @for (process of availableProcesses(); track process.codigo) {
+            <label
+              class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition"
+              [class.border-brand-300]="isProcessSelected(process.codigo)"
+              [class.bg-brand-50/50]="isProcessSelected(process.codigo)"
+              [class.border-gray-200]="!isProcessSelected(process.codigo)"
+              [class.dark:border-brand-500/40]="isProcessSelected(process.codigo)"
+              [class.dark:bg-brand-500/10]="isProcessSelected(process.codigo)"
+              [class.dark:border-white/10]="!isProcessSelected(process.codigo)"
+            >
+              <app-checkbox
+                [id]="'process-' + process.codigo"
+                [checked]="isProcessSelected(process.codigo)"
+                [disabled]="isSaving()"
+                (checkedChange)="onToggleProcess(process.codigo, $event)"
+              />
+              <div class="min-w-0 flex-1">
+                <span
+                  class="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-700 dark:bg-white/10 dark:text-gray-200"
+                >
+                  {{ process.codigo }}
+                </span>
+                <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                  {{ process.descripcion }}
+                </p>
+              </div>
+            </label>
+          }
+        </div>
+      }
 
-        <app-input-field
-        formControlName="proceso"
-        placeholder="Ingrese el proceso asociado al perfil"
-        />
-
-        @if (
+      @if (
+        form.controls.esProceso.value &&
         form.controls.proceso.touched &&
         form.controls.proceso.invalid
-        ) {
+      ) {
         <p class="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
-            El proceso no puede superar los 500 caracteres.
+          Debes seleccionar al menos un proceso del sistema.
         </p>
-        }
-
+      }
     </div>
+  </div>
 
-    </div>
-
-  <!-- Botones -->
   <div class="mt-5 flex justify-end gap-3">
-
     <app-button
       type="button"
       variant="outline"
@@ -137,9 +158,7 @@
       [disabled]="isSaving()"
       (btnClick)="cancel.emit()"
     >
-
       Cancelar
-
     </app-button>
 
     <app-button
@@ -147,11 +166,7 @@
       size="sm"
       [disabled]="form.invalid || isSaving()"
     >
-
       {{ isSaving() ? 'Guardando...' : 'Guardar' }}
-
     </app-button>
-
   </div>
-
 </form>

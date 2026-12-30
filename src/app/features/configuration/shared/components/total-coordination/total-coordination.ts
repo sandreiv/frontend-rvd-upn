@@ -45,7 +45,11 @@ export class TotalCoordination {
     defaultValue: EMPTY_COORDINATION_LOAD_TOTAL,
   });
 
-  readonly total = computed(() => this.loadTotalResource.value());
+  readonly total = computed(() =>
+    this.loadTotalResource.hasValue()
+      ? this.loadTotalResource.value()
+      : EMPTY_COORDINATION_LOAD_TOTAL,
+  );
 
   readonly isLoading = computed(() => this.loadTotalResource.isLoading());
 

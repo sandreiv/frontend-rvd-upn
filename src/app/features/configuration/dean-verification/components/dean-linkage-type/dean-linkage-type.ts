@@ -9,10 +9,7 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TabBar } from '../../../../../shared/ui/tab-bar/tab-bar';
-import {
-  TabBarId,
-  TabBarItem,
-} from '../../../../../shared/ui/tab-bar/tab-bar.types';
+import { TabBarId, TabBarItem } from '../../../../../shared/ui/tab-bar/tab-bar.types';
 import { Dropdown } from '../../../../../shared/ui/dropdown/dropdown/dropdown';
 import { Item } from '../../../../../shared/ui/dropdown/item/item';
 import { Icon } from '../../../../../shared/ui/icon/icon';
@@ -23,13 +20,13 @@ import { CoordinationItem } from '../../../professor-preload/model/coordination.
 import { DeanVerificationService } from '../../data/dean-verification.service';
 import { VERIFICATION_API } from '../../../shared/verification-api.token';
 import {
-  LinkageTypeWithProfessorsItem,
   linkageTypeLabel,
+  LinkageTypeWithProfessorsItem,
 } from '../../../professor-preload/model/linkage-type.model';
 import {
   ProfessorLoadBadgeTone,
-  ProfessorLoadItem,
   professorLoadDisplayName,
+  ProfessorLoadItem,
   professorLoadStatus,
 } from '../../../professor-preload/model/professor-load.model';
 import { isOnceMesesProfessor } from '../../../professor-preload/model/professor-form.config';
@@ -49,30 +46,25 @@ interface ProfessorMenuAction {
   className?: string;
 }
 
-const BADGE_BASE =
-  'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium';
+const BADGE_BASE = 'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium';
 
 const DOT_BASE = 'size-1.5 rounded-full';
 
 const BADGE_TONES: Record<BadgeTone, { badge: string; dot: string }> = {
   success: {
-    badge:
-      'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400',
+    badge: 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400',
     dot: 'bg-success-600 dark:bg-success-400',
   },
   brand: {
-    badge:
-      'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400',
+    badge: 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400',
     dot: 'bg-brand-600 dark:bg-brand-400',
   },
   warning: {
-    badge:
-      'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400',
+    badge: 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400',
     dot: 'bg-warning-500 dark:bg-warning-400',
   },
   error: {
-    badge:
-      'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400',
+    badge: 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400',
     dot: 'bg-error-500 dark:bg-error-400',
   },
   gray: {
@@ -81,15 +73,16 @@ const BADGE_TONES: Record<BadgeTone, { badge: string; dot: string }> = {
   },
 
   info: {
-    badge: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/30',
+    badge:
+      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/30',
     dot: 'bg-blue-500',
   },
 
   purple: {
-    badge: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/30',
+    badge:
+      'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/30',
     dot: 'bg-purple-500',
   },
-
 };
 
 const ON_REGISTER_STATE = '0';
@@ -102,8 +95,7 @@ const ON_REGISTER_STATE = '0';
 })
 export class DeanLinkageType {
   private readonly verificationApi =
-    inject(VERIFICATION_API, { optional: true }) ??
-    inject(DeanVerificationService);
+    inject(VERIFICATION_API, { optional: true }) ?? inject(DeanVerificationService);
 
   readonly coordination = input.required<CoordinationItem>();
   readonly selectedLinkageTypeId = signal<TabBarId | null>(null);
@@ -122,36 +114,29 @@ export class DeanLinkageType {
 
   readonly linkageBundleResource = rxResource({
     params: () => {
-      const idConvocatoria = this.coordination().idConvocatoria;
-      if (idConvocatoria == null) {
+      const coordination = this.coordination();
+      if (coordination.idConvocatoria == null) {
         return undefined;
       }
 
-      return { idConvocatoria };
+      return { idConvocatoria: coordination.idConvocatoria, idCoordinacion: coordination.id };
     },
     stream: ({ params }) =>
-      this.verificationApi.listLinkageTypesWithProfessors(
-        params.idConvocatoria,
-      ),
+      this.verificationApi.listLinkageTypesWithProfessors(params.idConvocatoria, params.idCoordinacion),
     defaultValue: [] as LinkageTypeWithProfessorsItem[],
   });
 
-  readonly linkageTypes = computed(() => this.linkageBundleResource.value());
-
-  readonly isLoadingLinkageTypes = computed(() =>
-    this.linkageBundleResource.isLoading(),
+  readonly linkageTypes = computed(() =>
+    this.linkageBundleResource.hasValue() ? this.linkageBundleResource.value() : [],
   );
+
+  readonly isLoadingLinkageTypes = computed(() => this.linkageBundleResource.isLoading());
 
   readonly professorsByLinkageType = computed(() =>
-    this.buildProfessorsMap(
-      this.linkageTypes(),
-      this.coordination().id,
-    ),
+    this.buildProfessorsMap(this.linkageTypes(), this.coordination().id),
   );
 
-  readonly isLoadingProfessors = computed(() =>
-    this.linkageBundleResource.isLoading(),
-  );
+  readonly isLoadingProfessors = computed(() => this.linkageBundleResource.isLoading());
 
   readonly currentProfessors = computed(() => {
     const selectedId = this.selectedLinkageTypeId();
@@ -164,8 +149,7 @@ export class DeanLinkageType {
 
   readonly selectedLinkageTypeLabel = computed(() => {
     const selectedId = this.selectedLinkageTypeId();
-    const linkageType =
-      this.linkageTypes().find((item) => item.id === selectedId) ?? null;
+    const linkageType = this.linkageTypes().find((item) => item.id === selectedId) ?? null;
     return linkageType ? linkageTypeLabel(linkageType) : '-';
   });
 
@@ -174,13 +158,10 @@ export class DeanLinkageType {
     const linkageType =
       idTipo == null
         ? null
-        : (this.linkageTypes().find(
-            (item) => item.idTipoVinculacionConvocatoria === idTipo,
-          ) ?? null);
+        : (this.linkageTypes().find((item) => item.idTipoVinculacionConvocatoria === idTipo) ??
+          null);
 
-    return linkageType
-      ? linkageTypeLabel(linkageType)
-      : this.selectedLinkageTypeLabel();
+    return linkageType ? linkageTypeLabel(linkageType) : this.selectedLinkageTypeLabel();
   });
 
   readonly linkageTypeTabs = computed<TabBarItem[]>(() => {
@@ -189,8 +170,7 @@ export class DeanLinkageType {
     return this.linkageTypes().map((item) => {
       const professors = professorsByType[item.id] ?? [];
       const verified = professors.filter(
-        (professor) =>
-          (professor.estadoCarga?.orden ?? '').trim() !== ON_REGISTER_STATE,
+        (professor) => (professor.estadoCarga?.orden ?? '').trim() !== ON_REGISTER_STATE,
       ).length;
 
       return {
@@ -201,9 +181,7 @@ export class DeanLinkageType {
     });
   });
 
-  readonly hasAnyLinkageType = computed(
-    () => this.linkageTypeTabs().length > 0,
-  );
+  readonly hasAnyLinkageType = computed(() => this.linkageTypeTabs().length > 0);
 
   constructor() {
     effect(() => {
@@ -232,9 +210,7 @@ export class DeanLinkageType {
   }
 
   toggleProfessorMenu(menuKey: string): void {
-    this.openMenuKey.update((current) =>
-      current === menuKey ? null : menuKey,
-    );
+    this.openMenuKey.update((current) => (current === menuKey ? null : menuKey));
   }
 
   closeProfessorMenu(): void {

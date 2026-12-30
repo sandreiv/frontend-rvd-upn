@@ -1,0 +1,71 @@
+@if (rows().length) {
+
+  <div
+    class="overflow-x-auto rounded-xl border
+           border-gray-200 dark:border-white/10"
+  >
+
+    <table class="min-w-full text-left text-sm">
+
+      <thead class="bg-gray-50 dark:bg-white/5">
+
+        <tr>
+
+          @for (column of columns(); track column.key) {
+
+            <th
+              class="whitespace-nowrap px-4 py-3
+                     text-[11px] font-semibold uppercase
+                     tracking-wide text-gray-500
+                     dark:text-gray-400"
+            >
+              {{ column.label }}
+            </th>
+
+          }
+
+        </tr>
+
+      </thead>
+
+      <tbody>
+
+        @for (row of rows(); track row.id) {
+
+          <tr
+            class="border-t border-gray-100
+                   dark:border-white/5"
+          >
+
+            @for (column of columns(); track column.key) {
+
+              <td
+                class="px-4 py-3 text-gray-700
+                       dark:text-gray-300"
+                [class.font-medium]="column.key === 'horas'"
+              >
+                {{ row[column.key] || '—' }}
+              </td>
+
+            }
+
+          </tr>
+
+        }
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+} @else {
+
+  <p
+    class="py-4 text-center text-sm
+           text-gray-500 dark:text-gray-400"
+  >
+    Sin actividades registradas.
+  </p>
+
+}

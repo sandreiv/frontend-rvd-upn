@@ -46,6 +46,14 @@ const ENDPOINT_TOAST_RULES: EndpointToastRule[] = [
       message: 'No fue posible eliminar el registro',
     },
   },
+  {
+    pathIncludes: '/review-support-documents',
+    method: 'POST',
+    success: {
+      title: 'Revisión registrada',
+      message: 'La revisión documental fue registrada con éxito.',
+    },
+  },
 ];
 
 const SUCCESS_BY_KEY: Partial<Record<HttpToastKey, HttpToastMessage>> = {

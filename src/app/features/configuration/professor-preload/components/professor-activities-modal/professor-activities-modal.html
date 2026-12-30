@@ -133,19 +133,8 @@
       class="flex shrink-0 flex-col gap-4 border-t border-gray-200 px-6 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-8 dark:border-white/10"
     >
       <div class="flex flex-col gap-1">
-<!--        <p class="text-sm text-gray-500 dark:text-gray-400">-->
-<!--          Mínimo de horas por tipo de vinculación:-->
-<!--          <span class="font-semibold text-gray-900 dark:text-white">-->
-<!--            @if (hoursMinimum() != null) {-->
-<!--              {{ hoursMinimum() }} h-->
-<!--            } @else {-->
-<!--              No definido-->
-<!--            }-->
-<!--          </span>-->
-<!--        </p>-->
-
         <p class="text-sm text-gray-500 dark:text-gray-400">
-          Total de horas asignadas:
+          <span>Total de horas asignadas: </span>
           <span
             class="font-semibold"
             [class.text-gray-900]="!exceedsHoursLimit()"
@@ -153,19 +142,19 @@
             [class.text-error-600]="exceedsHoursLimit()"
             [class.dark:text-error-400]="exceedsHoursLimit()"
           >
-            {{ totalAssignedHours() }} h
+            <span>{{ totalAssignedHours() }} h</span>
             @if (isLoadingAssignedHours()) {
-              / ...
+              <span> / ...</span>
             } @else if (hasHoursRange()) {
               <span class="font-normal text-gray-500 dark:text-gray-400">
                 (rango: {{ hoursMin() }} - {{ hoursLimit() }} h{{ hoursPeriodLabel() ? ' ' + hoursPeriodLabel() : '' }})
               </span>
             } @else if (hoursLimit() != null) {
-              / {{ hoursLimit() }} h
+              <span> / {{ hoursLimit() }} h</span>
             }
           </span>
           @if (!hasHoursRange() && hoursPeriodLabel()) {
-            {{ hoursPeriodLabel() }}
+            <span> {{ hoursPeriodLabel() }}</span>
           }
         </p>
 

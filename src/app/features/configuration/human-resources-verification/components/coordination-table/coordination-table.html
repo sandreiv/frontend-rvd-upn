@@ -1,0 +1,25 @@
+<app-data-table
+  [columns]="columns"
+  [rows]="coordinations()"
+  [rowIdentity]="rowIdentity"
+  [showAddButton]="false"
+  [showDeleteButton]="false"
+  [enableSelection]="true"
+  [selectedRowKeys]="selectedKeys()"
+  [searchPlaceholder]="'Buscar coordinación...'"
+  [emptyMessage]="emptyMessage()"
+  [wrapCellText]="true"
+  (selectedRowKeysChange)="onSelectionChange($event)"
+  (toolbarAction)="onToolbarAction($event)"
+/>
+
+<div class="mt-4 flex justify-end">
+  <app-button
+    type="button"
+    size="sm"
+    [disabled]="!selectedCoordination() || loading()"
+    (btnClick)="onStart()"
+  >
+    Iniciar
+  </app-button>
+</div>

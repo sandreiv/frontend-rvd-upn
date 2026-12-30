@@ -1,0 +1,744 @@
+<app-modal
+  [isOpen]="!previewOpen() && pendingAction() === null"
+  className="mx-4 max-w-6xl p-0"
+  (close)="onRequestClose()"
+>
+  <div class="flex max-h-[88vh] flex-col">
+    <header class="shrink-0 px-6 py-5 pr-16">
+      <div class="flex items-start gap-3">
+        <span
+          class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+        >
+          <app-icon name="file" size="sm" />
+        </span>
+
+        <div class="min-w-0">
+          <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+            Revisión del plan de trabajo
+          </h3>
+
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            {{ professorName() }}
+            @if (professorDocument()) {
+              · {{ professorDocument() }}
+            }
+          </p>
+
+          <div class="mt-3 flex flex-wrap gap-2">
+            <app-badge variant="neutral" size="sm">
+              Carga · {{ professor().idCargaDocente }}
+            </app-badge>
+
+            <app-badge variant="brand" size="sm">
+              {{ currentStateName() }}
+            </app-badge>
+
+            <app-badge variant="neutral" size="sm">
+              Horas asignadas · {{ assignedHours() }} h
+            </app-badge>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div
+      class="min-h-0 flex-1 overflow-y-auto border-y border-gray-200 px-6 py-5 dark:border-white/10"
+    >
+      <div class="flex flex-col gap-4">
+        @if (latestComment()) {
+          <div
+            class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
+          >
+            <p class="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+              Último comentario de transición
+            </p>
+            <p class="mt-1 whitespace-pre-line">{{ latestComment() }}</p>
+          </div>
+        }
+
+        <app-collapsible-section
+          title="Detalle de actividades"
+          [expanded]="false"
+        >
+          <span
+            collapsibleSectionHeader
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+          >
+            <app-icon name="academicCap" size="sm" />
+          </span>
+
+          <div collapsibleSectionActions>
+            <app-badge variant="neutral" size="sm">
+              {{ assignedHours() }} h
+            </app-badge>
+          </div>
+
+          @if (activityBlocks().length) {
+            <div
+              class="overflow-hidden rounded-xl border border-gray-200 dark:border-white/10"
+            >
+              <table class="w-full text-left text-sm">
+                <thead class="bg-gray-50 dark:bg-white/5">
+                  <tr>
+                    <th
+                      class="px-4 py-3 text-[11px] font-semibold uppercase text-gray-500"
+                    >
+                      Tipo de actividad
+                    </th>
+                    <th
+                      class="px-4 py-3 text-right text-[11px] font-semibold uppercase text-gray-500"
+                    >
+                      Horas asignadas
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                  @for (activity of activityBlocks(); track $index) {
+                    <tr>
+                      <td
+                        class="px-4 py-3 font-medium text-gray-700 dark:text-gray-300"
+                      >
+                        {{ activity.nombre || '—' }}
+                      </td>
+                      <td class="px-4 py-3 text-right">
+                        <app-badge variant="brand" size="sm">
+                          {{ activity.horas ?? 0 }} h
+                        </app-badge>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300"
+            >
+              <span>Total de horas asignadas</span>
+              <strong>{{ assignedHours() }} h</strong>
+            </div>
+          } @else {
+            <p class="py-4 text-center text-sm text-gray-500">
+              No hay actividades registradas.
+            </p>
+          }
+        </app-collapsible-section>
+
+        <app-collapsible-section
+          title="Documentos adjuntos"
+          [expanded]="true"
+        >
+          <span
+            collapsibleSectionHeader
+            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400"
+          >
+            <app-icon name="file" size="sm" />
+          </span>
+
+          <div collapsibleSectionActions>
+            <app-badge variant="neutral" size="sm">
+              {{ totalFiles() }}
+              {{ totalFiles() === 1 ? 'vigente' : 'vigentes' }}
+            </app-badge>
+          </div>
+
+          @if (documentsResource.isLoading()) {
+            <p class="py-8 text-center text-sm text-gray-500">
+              Cargando documentos...
+            </p>
+          } @else if (documentsResource.error()) {
+            <div class="rounded-xl bg-error-50 px-4 py-4 text-sm text-error-600">
+              <p>No fue posible consultar los documentos.</p>
+              <app-button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="mt-3"
+                (btnClick)="documentsResource.reload()"
+              >
+                Reintentar
+              </app-button>
+            </div>
+          } @else {
+            <div class="flex flex-wrap items-center gap-2">
+              @if (pendingFiles() > 0) {
+                <app-badge variant="neutral" size="sm" [dot]="true">
+                  En revisión · {{ pendingFiles() }}
+                </app-badge>
+              }
+
+              @if (approvedFiles() > 0) {
+                <app-badge variant="success" size="sm" [dot]="true">
+                  Aprobados · {{ approvedFiles() }}
+                </app-badge>
+              }
+
+              @if (rejectedFiles() > 0) {
+                <app-badge variant="error" size="sm" [dot]="true">
+                  Rechazados · {{ rejectedFiles() }}
+                </app-badge>
+              }
+
+              @if (missingMandatoryDocuments().length > 0) {
+                <app-badge variant="warning" size="sm">
+                  {{ missingMandatoryDocuments().length }}
+                  {{
+                    missingMandatoryDocuments().length === 1
+                      ? 'requisito obligatorio pendiente'
+                      : 'requisitos obligatorios pendientes'
+                  }}
+                </app-badge>
+              }
+            </div>
+
+            @if (downloadError()) {
+              <p class="rounded-lg bg-error-50 px-4 py-3 text-sm text-error-600">
+                {{ downloadError() }}
+              </p>
+            }
+
+            @if (categories().length) {
+              <div
+                class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10"
+              >
+                <table class="w-full min-w-[760px] table-fixed text-left text-sm">
+                  <thead class="bg-gray-50 dark:bg-white/5">
+                    <tr>
+                      <th
+                        class="w-[35%] px-4 py-3 text-[11px] font-semibold uppercase text-gray-500"
+                      >
+                        Documento de soporte
+                      </th>
+                      <th
+                        class="w-[41%] px-4 py-3 text-[11px] font-semibold uppercase text-gray-500"
+                      >
+                        Archivos registrados
+                      </th>
+                      <th
+                        class="w-[12%] px-4 py-3 text-center text-[11px] font-semibold uppercase text-gray-500"
+                      >
+                        Vigentes
+                      </th>
+                      <th
+                        class="w-[12%] px-4 py-3 text-center text-[11px] font-semibold uppercase text-gray-500"
+                      >
+                        Aprobar
+                      </th>
+                    </tr>
+                  </thead>
+
+                  @for (category of categoryRows(); track category.codigo) {
+                    <tbody
+                      class="border-t border-gray-100 dark:border-white/5"
+                    >
+                      @for (
+                        file of category.vigentes;
+                        track file.id;
+                        let first = $first
+                      ) {
+                        <tr class="align-top">
+                          @if (first) {
+                            <td
+                              class="px-4 py-4"
+                              [attr.rowspan]="category.rowSpan"
+                            >
+                              <div class="flex flex-col items-start gap-1.5">
+                                <span
+                                  class="text-sm font-semibold text-gray-800 dark:text-white/90"
+                                >
+                                  {{ category.nombre }}
+                                </span>
+
+                                <app-badge
+                                  [variant]="
+                                    category.obligatorio ? 'error' : 'neutral'
+                                  "
+                                  size="xs"
+                                >
+                                  {{
+                                    category.obligatorio
+                                      ? 'Obligatorio'
+                                      : 'Opcional'
+                                  }}
+                                </app-badge>
+                              </div>
+                            </td>
+                          }
+
+                          <td class="px-4 py-4">
+                            <div class="flex items-start gap-2">
+                              <span class="mt-0.5 shrink-0 text-brand-600">
+                                <app-icon name="file" size="xs" />
+                              </span>
+
+                              <div class="min-w-0 flex-1">
+                                <p
+                                  class="break-words text-sm font-medium text-gray-800 dark:text-white/90"
+                                >
+                                  {{ file.nombre }}
+                                </p>
+
+                                <p class="mt-1 text-xs text-gray-400">
+                                  {{ formatFileSize(file.tamano) }}
+                                  @if (formatDocumentDate(file.fechaCambio); as fecha) {
+                                    · {{ fecha }}
+                                  }
+                                </p>
+
+                                <div
+                                  class="mt-2 flex flex-wrap items-center gap-3"
+                                >
+                                  <app-badge
+                                    [variant]="file.aprobado ? 'success' : 'neutral'"
+                                    size="xs"
+                                    [dot]="true"
+                                  >
+                                    {{ file.nombreEstado }}
+                                  </app-badge>
+
+                                  @if (canPreview(file)) {
+                                    <button
+                                      type="button"
+                                      class="text-xs font-medium text-brand-600 hover:underline"
+                                      [disabled]="previewLoading()"
+                                      (click)="viewFile(file)"
+                                    >
+                                      Ver
+                                    </button>
+                                  }
+
+                                  <button
+                                    type="button"
+                                    class="text-xs font-medium text-gray-600 hover:underline disabled:opacity-50 dark:text-gray-300"
+                                    [disabled]="downloadingFileId() !== null"
+                                    (click)="downloadFile(file)"
+                                  >
+                                    {{
+                                      downloadingFileId() === file.id
+                                        ? 'Descargando...'
+                                        : 'Descargar'
+                                    }}
+                                  </button>
+
+                                  @if (file.pendiente && reviewActions().length) {
+
+                                    <button
+                                        type="button"
+                                        class="text-xs font-medium text-brand-600
+                                            hover:underline disabled:opacity-50
+                                            dark:text-brand-300"
+                                        [disabled]="submitting()"
+                                        [attr.aria-expanded]="expandedNotes().has(file.id)"
+                                        [attr.aria-label]="'Observación de ' + file.nombre"
+                                        (click)="toggleNote(file.id)"
+                                    >
+                                        {{
+                                        expandedNotes().has(file.id)
+                                            ? 'Ocultar observación'
+                                            : notes().get(file.id)?.trim()
+                                            ? 'Editar observación'
+                                            : 'Observación'
+                                        }}
+
+                                        {{
+                                        !isDocumentSelected(file) &&
+                                        !notes().get(file.id)?.trim()
+                                            ? '*'
+                                            : ''
+                                        }}
+                                    </button>
+
+                                    }
+                                </div>
+
+                                @if (file.pendiente && expandedNotes().has(file.id)) {
+
+                                <label
+                                    class="mt-2 block text-xs
+                                        text-gray-700 dark:text-gray-300"
+                                >
+
+                                    {{
+                                    isDocumentSelected(file)
+                                        ? 'Observación opcional'
+                                        : 'Motivo del rechazo (obligatorio)'
+                                    }}
+
+                                    <textarea
+                                    #note
+                                    rows="2"
+                                    [disabled]="submitting()"
+                                    class="mt-1 w-full resize-y rounded-lg
+                                            border border-gray-300 bg-transparent
+                                            p-2 text-sm focus:border-brand-500
+                                            dark:border-gray-600"
+                                    [value]="notes().get(file.id) ?? ''"
+                                    [attr.aria-required]="!isDocumentSelected(file)"
+                                    (input)="updateNote(file.id, note.value)"
+                                    ></textarea>
+
+                                </label>
+
+                                } @else if (file.observacion?.trim(); as observacion) {
+                                  <p
+                                    class="mt-2 whitespace-pre-wrap break-words text-xs text-gray-600 dark:text-gray-300"
+                                  >
+                                    <strong>Observación de TH · </strong>
+                                    {{ observacion }}
+                                  </p>
+                                }
+
+
+
+                              </div>
+                            </div>
+                          </td>
+
+                          @if (first) {
+                            <td
+                              class="px-4 py-4 text-center"
+                              [attr.rowspan]="category.rowSpan"
+                            >
+                              <div class="flex flex-col items-center gap-1">
+                                <app-badge variant="neutral" size="sm">
+                                  {{ category.vigentes.length }}
+                                </app-badge>
+                                @if (category.rechazados.length > 0) {
+                                  <span class="text-[11px] text-error-600 dark:text-error-400">
+                                    {{ category.rechazados.length }}
+                                    {{
+                                      category.rechazados.length === 1
+                                        ? 'rechazado'
+                                        : 'rechazados'
+                                    }}
+                                  </span>
+                                }
+                              </div>
+                            </td>
+                          }
+
+                          <td class="px-4 py-4 text-center">
+                            <input
+                              #documentCheckbox
+                              type="checkbox"
+                              class="size-5 cursor-pointer rounded border-gray-300 accent-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+                              [attr.aria-label]="'Aprobar ' + file.nombre"
+                              [checked]="isDocumentSelected(file)"
+                              [disabled]="!file.pendiente || submitting()"
+                              (change)="
+                                onDocumentSelectionChange(
+                                  file,
+                                  documentCheckbox.checked
+                                )
+                              "
+                            />
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr class="align-top">
+                          <td
+                            class="px-4 py-4"
+                            [attr.rowspan]="category.rowSpan"
+                          >
+                            <div class="flex flex-col items-start gap-1.5">
+                              <span
+                                class="text-sm font-semibold text-gray-800 dark:text-white/90"
+                              >
+                                {{ category.nombre }}
+                              </span>
+
+                              <app-badge
+                                [variant]="
+                                  category.obligatorio ? 'error' : 'neutral'
+                                "
+                                size="xs"
+                              >
+                                {{
+                                  category.obligatorio
+                                    ? 'Obligatorio'
+                                    : 'Opcional'
+                                }}
+                              </app-badge>
+                            </div>
+                          </td>
+
+                          <td class="px-4 py-4 text-sm text-gray-400">
+                            {{
+                              category.rechazados.length > 0
+                                ? 'Sin archivo vigente (solo historial rechazado)'
+                                : 'Sin documentos registrados'
+                            }}
+                          </td>
+
+                          <td
+                            class="px-4 py-4 text-center"
+                            [attr.rowspan]="category.rowSpan"
+                          >
+                            <div class="flex flex-col items-center gap-1">
+                              <app-badge variant="neutral" size="sm">
+                                0
+                              </app-badge>
+                              @if (category.rechazados.length > 0) {
+                                <span class="text-[11px] text-error-600 dark:text-error-400">
+                                  {{ category.rechazados.length }}
+                                  {{
+                                    category.rechazados.length === 1
+                                      ? 'rechazado'
+                                      : 'rechazados'
+                                  }}
+                                </span>
+                              }
+                            </div>
+                          </td>
+
+                          <td class="px-4 py-4 text-center">
+                            <span class="text-gray-300">—</span>
+                          </td>
+                        </tr>
+                      }
+
+                      @if (category.rechazados.length > 0) {
+                        <tr class="align-top bg-error-50/25 dark:bg-error-500/5">
+                          <td class="px-4 py-3">
+                            <details
+                              class="rounded-lg border border-error-200/70 bg-white/80 px-3 py-2 dark:border-error-500/20 dark:bg-white/5"
+                              [attr.open]="category.vigentes.length === 0 ? '' : null"
+                            >
+                              <summary
+                                class="cursor-pointer select-none text-xs font-medium text-error-700 dark:text-error-300"
+                              >
+                                Historial rechazados ({{ category.rechazados.length }})
+                              </summary>
+
+                              <ul class="mt-2.5 flex flex-col gap-2.5 border-t border-error-200/60 pt-2.5 dark:border-error-500/20">
+                                @for (file of category.rechazados; track file.id) {
+                                  <li class="flex items-start gap-2">
+                                    <span class="mt-0.5 shrink-0 text-error-500">
+                                      <app-icon name="file" size="xs" />
+                                    </span>
+
+                                    <div class="min-w-0 flex-1">
+                                      <p
+                                        class="break-words text-xs font-medium text-gray-700 dark:text-gray-300"
+                                      >
+                                        {{ file.nombre }}
+                                      </p>
+
+                                      <p class="mt-0.5 text-[11px] text-gray-400">
+                                        {{ formatFileSize(file.tamano) }}
+                                        @if (formatDocumentDate(file.fechaCambio); as fecha) {
+                                          · {{ fecha }}
+                                        }
+                                      </p>
+
+                                      <div class="mt-1.5 flex flex-wrap items-center gap-3">
+                                        <app-badge variant="error" size="xs" [dot]="true">
+                                          {{ file.nombreEstado }}
+                                        </app-badge>
+
+                                        @if (canPreview(file)) {
+                                          <button
+                                            type="button"
+                                            class="text-xs font-medium text-brand-600 hover:underline"
+                                            [disabled]="previewLoading()"
+                                            (click)="viewFile(file)"
+                                          >
+                                            Ver
+                                          </button>
+                                        }
+
+                                        <button
+                                          type="button"
+                                          class="text-xs font-medium text-gray-600 hover:underline disabled:opacity-50 dark:text-gray-300"
+                                          [disabled]="downloadingFileId() !== null"
+                                          (click)="downloadFile(file)"
+                                        >
+                                          {{
+                                            downloadingFileId() === file.id
+                                              ? 'Descargando...'
+                                              : 'Descargar'
+                                          }}
+                                        </button>
+                                      </div>
+
+                                      @if (file.observacion?.trim(); as observacion) {
+                                        <p
+                                          class="mt-2 whitespace-pre-wrap break-words rounded-lg border border-error-200/70 bg-error-50/50 p-2 text-xs text-error-800 dark:border-error-500/20 dark:bg-error-500/10 dark:text-error-200"
+                                        >
+                                          <strong>Observación de TH · </strong>
+                                          {{ observacion }}
+                                        </p>
+                                      }
+                                    </div>
+                                  </li>
+                                }
+                              </ul>
+                            </details>
+                          </td>
+
+                          <td class="px-4 py-3 text-center">
+                            <span class="text-gray-300">—</span>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  }
+                </table>
+              </div>
+
+              @if (pendingDocuments().length > 0) {
+                <div
+                  class="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500"
+                >
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span>
+                      Seleccionados para aprobación:
+                      <strong class="text-brand-600">
+                        {{ selectedDocumentCount() }} de
+                        {{ pendingDocuments().length }}
+                      </strong>
+                    </span>
+
+                    <span>
+                      Sin seleccionar:
+                      <strong>{{ unselectedDocumentCount() }}</strong>
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50"
+                    [disabled]="submitting()"
+                    (click)="toggleSelectAllPending()"
+                  >
+                    {{
+                      allPendingSelected()
+                        ? 'Desmarcar todos'
+                        : 'Seleccionar todos'
+                    }}
+                  </button>
+                </div>
+              }
+            } @else {
+              <p class="py-6 text-center text-sm text-gray-500">
+                No hay tipos documentales disponibles.
+              </p>
+            }
+          }
+        </app-collapsible-section>
+      </div>
+    </div>
+
+    <footer
+    class="flex shrink-0 flex-col gap-2
+            border-t border-gray-200 px-6 py-4
+            dark:border-gray-800"
+    >
+
+    <div
+        class="flex flex-col gap-3
+            sm:flex-row sm:items-center"
+    >
+
+        <div class="min-w-0 flex-1">
+
+        @if (reviewActions().length) {
+
+            <textarea
+            #commentInput
+            rows="2"
+            aria-label="Comentario de la transición"
+            placeholder="Comentario opcional"
+            class="block w-full resize-none rounded-lg
+                    border border-gray-300 bg-transparent
+                    px-3 py-2 text-sm text-gray-800
+                    outline-none placeholder:text-gray-400
+                    focus:border-brand-500
+                    focus:ring-2 focus:ring-brand-500/10
+                    disabled:opacity-60
+                    dark:border-gray-700 dark:text-white"
+            [disabled]="submitting()"
+            [value]="transitionComment()"
+            (input)="onTransitionCommentChange(commentInput.value)"
+            ></textarea>
+
+        }
+
+        </div>
+
+        <div
+        class="flex shrink-0 flex-wrap items-center
+                justify-end gap-3"
+        >
+
+        @for (action of reviewActions(); track action.id) {
+
+            <app-button
+            type="button"
+            size="sm"
+            [variant]="action.variant"
+            [disabled]="action.disabled"
+            (btnClick)="requestReviewAction(action)"
+            >
+            {{ action.label }}
+            </app-button>
+
+        }
+
+        <app-button
+            type="button"
+            size="sm"
+            variant="outline"
+            [disabled]="submitting()"
+            (btnClick)="onRequestClose()"
+        >
+            Cerrar
+        </app-button>
+
+        </div>
+
+    </div>
+
+    @if (reviewActionHint(); as hint) {
+
+        <p
+        aria-live="polite"
+        class="text-xs text-gray-500 dark:text-gray-400"
+        >
+        {{ hint }}
+        </p>
+
+    }
+
+    </footer>
+  </div>
+</app-modal>
+
+@if (pendingAction(); as action) {
+  <app-new-modal
+    [isOpen]="true"
+    [title]="action.label"
+    [message]="confirmationMessage()"
+    [variant]="action.isRejection ? 'danger' : 'info'"
+    [buttonText]="submitting() ? 'Guardando...' : 'Sí, confirmar'"
+    [showCancelButton]="!submitting()"
+    cancelButtonText="Cancelar"
+    (confirm)="confirmReviewAction()"
+    (close)="cancelReviewAction()"
+  />
+}
+
+@if (previewOpen()) {
+  <app-document-preview
+    [isOpen]="true"
+    [autoLoad]="false"
+    [isLoading]="previewLoading()"
+    [error]="previewError()"
+    [fileName]="previewFileName()"
+    [previewUrl]="previewUrl()"
+    [downloadDisabled]="previewLoading() || !previewUrl()"
+    (close)="closePreview()"
+    (download)="downloadPreview()"
+  />
+}

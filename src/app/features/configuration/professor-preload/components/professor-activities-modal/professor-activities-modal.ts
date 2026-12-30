@@ -189,13 +189,19 @@ export class ProfessorActivitiesModal {
   readonly activitiesError = computed(() => this.activitiesResource.error());
 
   readonly visibleActivities = computed(() => {
-    const catalog = this.activitiesResource.value();
+    const catalog = this.activitiesResource.hasValue()
+      ? this.activitiesResource.value()
+      : EMPTY_CATALOG;
     return visibleActivityTree(catalog.activities, catalog.restrictions);
   });
 
-  readonly savedDetails = computed(() => this.detailResource.value());
+  readonly savedDetails = computed(() =>
+    this.detailResource.hasValue() ? this.detailResource.value() : EMPTY_DETAILS,
+  );
 
-  readonly professorProjects = computed(() => this.projectResource.value());
+  readonly professorProjects = computed(() =>
+    this.projectResource.hasValue() ? this.projectResource.value() : EMPTY_PROJECTS,
+  );
 
   readonly addedActivityIds = computed(() => this.visibleActivityIds());
 
@@ -372,6 +378,10 @@ export class ProfessorActivitiesModal {
       return [] as ProfessorLoadState[];
     }
 
+    if (!this.nextStatesResource.hasValue()) {
+      return [] as ProfessorLoadState[];
+    }
+
     return this.nextStatesResource.value();
   });
 
@@ -506,7 +516,7 @@ export class ProfessorActivitiesModal {
   private savedLeafIds(): number[] {
     const ids: number[] = [];
 
-    forNext(this.detailResource.value(), (detail) => {
+    forNext(this.savedDetails(), (detail) => {
       forNext(detail.detalles, (item) => {
         const id = item.tipoActividad?.id;
         if (id != null && !ids.includes(id)) {
@@ -515,7 +525,7 @@ export class ProfessorActivitiesModal {
       });
     });
 
-    forNext(projectActivityIds(this.projectResource.value()), (id) => {
+    forNext(projectActivityIds(this.professorProjects()), (id) => {
       if (!ids.includes(id)) {
         ids.push(id);
       }

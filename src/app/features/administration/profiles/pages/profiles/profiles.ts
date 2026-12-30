@@ -32,8 +32,11 @@ import { ProfilesTable } from '../../components/profiles-table/profiles-table';
 import { ProfilesService } from '../../data/profiles.service';
 
 import {
+  isProcessProfile,
+  ProfileCodeOption,
   ProfileFormData,
   ProfileItem,
+  ProfileProcessOption,
   ProfileStatesFormData,
   ProfilePersonItem,
   ProfilePermissionItem,
@@ -80,6 +83,13 @@ export class Profiles implements OnInit, OnDestroy {
 
   readonly selectedProfile =
     signal<ProfileItem | null>(null);
+
+  readonly availableProcesses = signal<ProfileProcessOption[]>([]);
+  readonly isLoadingProcesses = signal(false);
+
+  readonly availableCodes = signal<ProfileCodeOption[]>([]);
+  readonly isLoadingCodes = signal(false);
+  readonly allProfileCodesInUse = signal<Record<string, string>>({});
   
   readonly currentPage = signal(0);
   readonly pageSize = signal(10);
@@ -258,7 +268,59 @@ export class Profiles implements OnInit, OnDestroy {
         await this.refreshProfiles(0);
       });
 
-    await this.refreshProfiles();
+    await Promise.all([
+      this.refreshProfiles(),
+      this.loadAvailableProcesses(),
+      this.loadAvailableCodes(),
+      this.loadAllProfileCodesInUse(),
+    ]);
+  }
+
+  private async loadAvailableProcesses(): Promise<void> {
+    this.isLoadingProcesses.set(true);
+    try {
+      const processes = await firstValueFrom(
+        this.profilesService.listAvailableProcesses(),
+      );
+      this.availableProcesses.set(processes ?? []);
+    } catch (error) {
+      console.error(error);
+      this.availableProcesses.set([]);
+    } finally {
+      this.isLoadingProcesses.set(false);
+    }
+  }
+
+  private async loadAvailableCodes(): Promise<void> {
+    this.isLoadingCodes.set(true);
+    try {
+      const codes = await firstValueFrom(
+        this.profilesService.listAvailableCodes(),
+      );
+      this.availableCodes.set(codes ?? []);
+    } catch (error) {
+      console.error(error);
+      this.availableCodes.set([]);
+    } finally {
+      this.isLoadingCodes.set(false);
+    }
+  }
+
+  private async loadAllProfileCodesInUse(): Promise<void> {
+    try {
+      const items = await firstValueFrom(this.profilesService.listProfiles());
+      const map: Record<string, string> = {};
+      for (const item of items ?? []) {
+        const code = item.codigo?.trim().toUpperCase();
+        if (code) {
+          map[code] = item.nombre?.trim() || code;
+        }
+      }
+      this.allProfileCodesInUse.set(map);
+    } catch (error) {
+      console.error(error);
+      this.allProfileCodesInUse.set({});
+    }
   }
 
   ngOnDestroy(): void {
@@ -282,7 +344,6 @@ export class Profiles implements OnInit, OnDestroy {
    * Abrir formulario de edición.
    */
   openEditForm(profile: ProfileItem): void {
-
     this.errorMessage.set('');
 
     this.selectedProfile.set(profile);
@@ -348,7 +409,10 @@ export class Profiles implements OnInit, OnDestroy {
 
       this.resetForm();
 
-      await this.refreshProfiles();
+      await Promise.all([
+        this.refreshProfiles(),
+        this.loadAllProfileCodesInUse(),
+      ]);
 
     } catch (error) {
 
@@ -368,6 +432,10 @@ export class Profiles implements OnInit, OnDestroy {
    * Solicitar eliminación individual.
    */
   requestDeleteProfile(profile: ProfileItem): void {
+    if (isProcessProfile(profile)) {
+      this.errorMessage.set('No se puede eliminar un perfil de proceso.');
+      return;
+    }
 
     this.errorMessage.set('');
 
@@ -384,6 +452,16 @@ export class Profiles implements OnInit, OnDestroy {
   requestBulkDelete(ids: number[]): void {
 
     if (!ids.length) {
+      return;
+    }
+
+    const hasProcessSelected = this.profiles().some(
+      (profile) => ids.includes(profile.id) && isProcessProfile(profile),
+    );
+    if (hasProcessSelected) {
+      this.errorMessage.set(
+        'La selección incluye perfiles de proceso que no se pueden eliminar.',
+      );
       return;
     }
 
@@ -453,7 +531,10 @@ export class Profiles implements OnInit, OnDestroy {
 
       this.resetDeleteModalState();
 
-      await this.refreshProfiles();
+      await Promise.all([
+        this.refreshProfiles(),
+        this.loadAllProfileCodesInUse(),
+      ]);
 
     } catch (error) {
 
@@ -789,6 +870,12 @@ export class Profiles implements OnInit, OnDestroy {
     async openProfilePersonsForm(
     profile: ProfileItem,
     ): Promise<void> {
+    if (isProcessProfile(profile)) {
+      this.errorMessage.set(
+        'Un perfil de proceso no admite asignación de personas.',
+      );
+      return;
+    }
 
     const requestId =
         ++this.profilePersonsRequestId;

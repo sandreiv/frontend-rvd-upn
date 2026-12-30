@@ -4,8 +4,10 @@ import { Observable } from 'rxjs';
 import { WebRequestService } from '../../../../core/service/web-request-service';
 
 import {
+  ProfileCodeOption,
   ProfileFormData,
   ProfileItem,
+  ProfileProcessOption,
   ProfileStatesFormData,
   ProfilePermissionItem,
   ProfilePersonItem,
@@ -33,6 +35,18 @@ export class ProfilesService {
 
     return this.webRequestService.get<ProfileItem[]>(
       `${this.endpoint}/list`,
+    );
+  }
+
+  listAvailableProcesses(): Observable<ProfileProcessOption[]> {
+    return this.webRequestService.get<ProfileProcessOption[]>(
+      `${this.endpoint}/processes`,
+    );
+  }
+
+  listAvailableCodes(): Observable<ProfileCodeOption[]> {
+    return this.webRequestService.get<ProfileCodeOption[]>(
+      `${this.endpoint}/codes`,
     );
   }
 
