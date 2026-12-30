@@ -74,16 +74,31 @@ export class Support {
   readonly isSaving = signal(false);
   readonly isDeleting = signal(false);
 
+  private readonly subjectDetailsKey = computed(() =>
+    this.savedDetails()
+      .filter(detail => detail.detalles.some(item =>
+        item.materia?.codigoMateria != null && item.programa?.id != null
+      ))
+      .map(detail => detail.idDetalleCargaDocente)
+      .sort((a, b) => a - b)
+      .join(','),
+  );
+
   private readonly subjectsResource = rxResource({
     params: () => {
       const idCargaDocente = this.idCargaDocente();
+
       if (idCargaDocente == null) {
         return undefined;
       }
 
-      return { idCargaDocente };
+      return {
+        idCargaDocente,
+        savedKey: this.subjectDetailsKey(),
+      };
     },
-    stream: ({ params }) => this.coordinationService.listProfessorSubjects(params.idCargaDocente),
+    stream: ({ params }) =>
+      this.coordinationService.listProfessorSubjects(params.idCargaDocente),
     defaultValue: [] as ProfessorSubjectLoadItem[],
   });
 
