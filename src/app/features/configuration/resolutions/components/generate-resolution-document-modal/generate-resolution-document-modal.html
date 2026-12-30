@@ -159,6 +159,152 @@
           </div>
         </div>
 
+        @if (isAspuTemplate() || isCiupTemplate()) {
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex size-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400">
+                <app-icon name="calendar" size="xs" />
+              </span>
+
+              <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
+                Información Rectoral
+              </h4>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div class="space-y-1.5">
+                <app-label for="numeroRectoral">Número resolución rectoral</app-label>
+                <app-input-field
+                  id="numeroRectoral"
+                  formControlName="numeroRectoral"
+                  placeholder="Ingrese el número de la resolución rectoral"
+                />
+
+                @if (
+                  form.controls.numeroRectoral.invalid &&
+                  form.controls.numeroRectoral.touched
+                ) {
+                  <p class="text-xs text-error-600 dark:text-error-400">
+                    Ingresa el número de la resolución rectoral.
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <app-date-picker
+                  id="fechaRectoral"
+                  label="Fecha de la resolución rectoral"
+                  placeholder="Seleccione la fecha de la resolución rectoral"
+                  formControlName="fechaRectoral"
+                />
+
+                @if (
+                  form.controls.fechaRectoral.invalid &&
+                  form.controls.fechaRectoral.touched
+                ) {
+                  <p class="text-xs text-error-600 dark:text-error-400">
+                    Ingresa la fecha de la resolución rectoral.
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <app-label for="adicionalRectoral">Adicional resolución rectoral</app-label>
+                <app-input-field
+                  id="adicionalRectoral"
+                  formControlName="adicionalRectoral"
+                  placeholder="Ingrese información adicional de la resolución rectoral"
+                />
+
+                @if (
+                  form.controls.adicionalRectoral.invalid &&
+                  form.controls.adicionalRectoral.touched
+                ) {
+                  <p class="text-xs text-error-600 dark:text-error-400">
+                    Ingresa la información adicional de la resolución rectoral.
+                  </p>
+                }
+              </div>
+
+              @if (isAspuTemplate()) {
+                <div class="space-y-1.5">
+                  <app-date-picker
+                    id="fechaNegociaciones"
+                    label="Fecha de negociaciones"
+                    placeholder="Seleccione la fecha de negociaciones"
+                    formControlName="fechaNegociaciones"
+                  />
+
+                  @if (
+                    form.controls.fechaNegociaciones.invalid &&
+                    form.controls.fechaNegociaciones.touched
+                  ) {
+                    <p class="text-xs text-error-600 dark:text-error-400">
+                      Ingresa la fecha de negociaciones.
+                    </p>
+                  }
+                </div>
+              }
+
+              @if (isCiupTemplate()) {
+                <div class="space-y-1.5">
+                  <app-label for="numeroVinculoInvestigadores">Número de resolución rectoral para investigadores</app-label>
+                  <app-input-field
+                    id="numeroVinculoInvestigadores"
+                    formControlName="numeroVinculoInvestigadores"
+                    placeholder="Ingrese el número de la resolución rectoral para investigadores"
+                  />
+
+                  @if (
+                    form.controls.numeroVinculoInvestigadores.invalid &&
+                    form.controls.numeroVinculoInvestigadores.touched
+                  ) {
+                    <p class="text-xs text-error-600 dark:text-error-400">
+                      Ingresa el número de la resolución rectoral para investigadores.
+                    </p>
+                  }
+                </div>
+
+                <div class="space-y-1.5">
+                  <app-date-picker
+                    id="fechaVinculoInvestigadores"
+                    label="Fecha de la resolución rectoral para investigadores"
+                    placeholder="Seleccione la fecha de la resolución rectoral para investigadores"
+                    formControlName="fechaVinculoInvestigadores"
+                  />
+
+                  @if (
+                    form.controls.fechaVinculoInvestigadores.invalid &&
+                    form.controls.fechaVinculoInvestigadores.touched
+                  ) {
+                    <p class="text-xs text-error-600 dark:text-error-400">
+                      Ingresa la fecha de la resolución rectoral para investigadores.
+                    </p>
+                  }
+                </div>
+
+                <div class="space-y-1.5">
+                  <app-date-picker
+                    id="fechaVinculacionInvestigadores"
+                    label="Fecha de vinculación para investigadores"
+                    placeholder="Seleccione la fecha de vinculación para investigadores"
+                    formControlName="fechaVinculacionInvestigadores"
+                  />
+
+                  @if (
+                    form.controls.fechaVinculacionInvestigadores.invalid &&
+                    form.controls.fechaVinculacionInvestigadores.touched
+                  ) {
+                    <p class="text-xs text-error-600 dark:text-error-400">
+                      Ingresa la fecha de vinculación para investigadores.
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
         <div class="space-y-3">
           <div class="flex items-center gap-2">
             <span class="inline-flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">

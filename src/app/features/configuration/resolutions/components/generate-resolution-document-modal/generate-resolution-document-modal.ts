@@ -127,6 +127,18 @@ export class GenerateResolutionDocumentModal {
       value: 'coordinador-ocasional',
       label: 'COORDINADOR OCA',
     },
+    {
+      value: 'aspu-catedra',
+      label: 'ASPU CAT',
+    },
+    {
+      value: 'aspu-ocasional',
+      label: 'ASPU OCA',
+    },
+    {
+      value: 'continua-ciup-oca',
+      label: 'CONTINUA CIUP OCA',
+    }
   ];
 
   readonly catalogsResource = rxResource({
@@ -156,6 +168,16 @@ export class GenerateResolutionDocumentModal {
     this.catalogsResource.isLoading(),
   );
 
+  readonly isAspuTemplate = computed(() =>
+    ['aspu-catedra', 'aspu-ocasional'].includes(
+      this.selectedTemplate(),
+    ),
+  );
+
+  readonly isCiupTemplate = computed(() =>
+    this.selectedTemplate() === 'continua-ciup-oca',
+  );
+
   readonly form = new FormGroup({
     nombrePlantilla: new FormControl('', {
       nonNullable: true,
@@ -178,6 +200,34 @@ export class GenerateResolutionDocumentModal {
     idEntidadEmisora: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required],
+    }),
+
+    fechaRectoral: new FormControl('', {
+      nonNullable: true,
+    }),
+
+    numeroRectoral: new FormControl('', {
+      nonNullable: true,
+    }),
+
+    adicionalRectoral: new FormControl('', {
+      nonNullable: true,
+    }),
+
+    fechaNegociaciones: new FormControl('', {
+      nonNullable: true,
+    }),
+
+    fechaVinculoInvestigadores: new FormControl('', {
+      nonNullable: true,
+    }),
+
+    numeroVinculoInvestigadores: new FormControl('', {
+      nonNullable: true,
+    }),
+
+    fechaVinculacionInvestigadores: new FormControl('', {
+      nonNullable: true,
     }),
 
     fechaCiarp: new FormControl('', {
@@ -211,6 +261,7 @@ export class GenerateResolutionDocumentModal {
 
   readonly isFormValid = signal(this.form.valid);
   readonly areSignaturesValid = signal(false);
+  readonly selectedTemplate = signal('');
   readonly signatures = new FormArray<SignatureForm>([]);
   readonly professorDates = new FormArray<ProfessorDateForm>([]);
 
@@ -376,6 +427,7 @@ export class GenerateResolutionDocumentModal {
     () => this.isUploadingSignature() || this.isDeletingSignature(),
   );
 
+  private initialized = false;
   constructor() {
     this.form.statusChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -388,23 +440,41 @@ export class GenerateResolutionDocumentModal {
       .subscribe(() => {
         this.areSignaturesValid.set(this.signatures.valid);
       });
+    
+    this.form.controls.nombrePlantilla.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((template) => {
+        this.selectedTemplate.set(template);
+        this.configureSpecificTemplateValidators();
+        this.isFormValid.set(this.form.valid);
+      });
 
     effect(() => {
       const isOpen = this.isOpen();
-      const professors = this.professors();
 
       if (!isOpen) {
+        this.initialized = false;
         return;
       }
 
-      this.initializeForm();
+      if (!this.initialized) {
+        this.initializeForm();
+        this.initialized = true;
+      }
+    });
+
+    effect(() => {
+      if (!this.isOpen()) {
+        return;
+      }
+
+      const professors = this.professors();
+
       this.initializeProfessorDates(professors);
       this.initializeSelection(professors);
 
       this.expandedProfessorIds.set(new Set());
       this.validationMessage.set('');
-
-      this.isFormValid.set(this.form.valid);
     });
   }
   
@@ -414,6 +484,13 @@ export class GenerateResolutionDocumentModal {
       anioVigencia: new Date().getFullYear(),
       idTipoNormaGeneral: '',
       idEntidadEmisora: '',
+      fechaRectoral: '',
+      numeroRectoral: '',
+      adicionalRectoral: '',
+      fechaNegociaciones: '',
+      fechaVinculoInvestigadores: '',
+      numeroVinculoInvestigadores: '',
+      fechaVinculacionInvestigadores: '',
       fechaCiarp: '',
       numeroCiarp: '',
       fechaCdp: '',
@@ -421,9 +498,12 @@ export class GenerateResolutionDocumentModal {
       descripcion: '',
     });
     this.signatures.clear();
+    this.selectedTemplate.set('');
 
     this.form.markAsPristine();
     this.form.markAsUntouched();
+    
+    this.configureSpecificTemplateValidators();
   }
 
   private initializeSelection(
@@ -844,6 +924,46 @@ export class GenerateResolutionDocumentModal {
     return true;
   }
 
+  private configureSpecificTemplateValidators(): void {
+    const isAspu = this.isAspuTemplate();
+    const isCiup = this.isCiupTemplate();
+
+    const sharedControls = [
+      this.form.controls.fechaRectoral,
+      this.form.controls.numeroRectoral,
+      this.form.controls.adicionalRectoral,
+    ];
+
+    const aspuControls = [
+      this.form.controls.fechaNegociaciones,
+    ];
+
+    const ciupControls = [
+      this.form.controls.fechaVinculoInvestigadores,
+      this.form.controls.numeroVinculoInvestigadores,
+      this.form.controls.fechaVinculacionInvestigadores,
+    ];
+
+    const configureControls = (controls: FormControl<string>[], required: boolean): void => {
+      for (const control of controls) {
+        if (required) {
+          control.setValidators([Validators.required]);
+        } else {
+          control.clearValidators();
+          control.reset('', { emitEvent: false });
+        }
+
+        control.updateValueAndValidity({ emitEvent: false });
+      }
+    };
+
+    configureControls(sharedControls, isAspu || isCiup);
+    configureControls(aspuControls, isAspu);
+    configureControls(ciupControls, isCiup);
+
+    this.isFormValid.set(this.form.valid);
+  }
+
   generate(): void {
     if (this.isSubmitting()) {
       return;
@@ -933,6 +1053,27 @@ export class GenerateResolutionDocumentModal {
       anioVigencia: raw.anioVigencia!,
       idTipoNormaGeneral: Number(raw.idTipoNormaGeneral),
       idEntidadEmisora: Number(raw.idEntidadEmisora),
+
+      fechaRectoral: this.isAspuTemplate() || this.isCiupTemplate()
+        ? raw.fechaRectoral : '',
+
+      numeroRectoral: this.isAspuTemplate() || this.isCiupTemplate()
+        ? raw.numeroRectoral.trim() : '',
+
+      adicionalRectoral:this.isAspuTemplate() || this.isCiupTemplate()
+        ? raw.adicionalRectoral.trim() : '',
+
+      fechaNegociaciones: this.isAspuTemplate()
+        ? raw.fechaNegociaciones : '',
+
+      fechaVinculoInvestigadores: this.isCiupTemplate()
+        ? raw.fechaVinculoInvestigadores : '',
+
+      numeroVinculoInvestigadores: this.isCiupTemplate()
+        ? raw.numeroVinculoInvestigadores.trim() : '',
+
+      fechaVinculacionInvestigadores: this.isCiupTemplate()
+        ? raw.fechaVinculacionInvestigadores : '',
 
       fechaCiarp: raw.fechaCiarp,
       numeroCiarp: raw.numeroCiarp.trim(),

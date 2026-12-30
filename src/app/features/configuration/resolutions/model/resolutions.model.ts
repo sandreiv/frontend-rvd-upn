@@ -49,6 +49,19 @@ export interface GenerateResolutionDocumentPayload {
   idTipoNormaGeneral: number;
   idEntidadEmisora: number;
 
+  // Opcionales. Compartido entre planillas ASUP y planillas SIUP
+  fechaRectoral: string;
+  numeroRectoral: string;
+  adicionalRectoral: string;
+  
+  // Opcionales. Usado solo en planillas ASUP
+  fechaNegociaciones: string;
+
+  // Opcionales. Usados solo en planillas CIUP
+  fechaVinculoInvestigadores: string;
+  numeroVinculoInvestigadores: string;
+  fechaVinculacionInvestigadores: string;
+
   fechaCiarp: string;
   numeroCiarp: string;
   fechaCdp: string;
