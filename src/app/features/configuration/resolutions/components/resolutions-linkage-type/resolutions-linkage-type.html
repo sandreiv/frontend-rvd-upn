@@ -346,6 +346,7 @@
 
 <app-generate-resolution-document-modal
   [isOpen]="isGenerateResolutionModalOpen()"
+  [isSubmitting]="isSubmittingBulk()"
   [professors]="selectedProfessors()"
   [linkageTypes]="linkageTypes()"
   (accept)="onGenerateResolutionDocument($event)"

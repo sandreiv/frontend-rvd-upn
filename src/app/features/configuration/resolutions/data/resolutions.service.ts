@@ -6,6 +6,7 @@ import { UniversityPeriodItem } from "../../preload-call/model/preload-call.mode
 import { ProfessorLoadSummary } from "../../dean-verification/model/professor-load-summary.model";
 import { ChangeProfessorLoadStateRequest, ProfessorLoadState } from "../../professor-preload/model/professor-load.model";
 import { AssignResolutionPayload, GenerateResolutionDocumentPayload, NormCatalogs, ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
+import { HttpResponse } from "@angular/common/http";
 
 @Injectable({
   providedIn: 'root',
@@ -127,9 +128,8 @@ export class ResolutionsService {
    * @param payload Información de la norma y los docentes asociados
    * @returns Observable sin contenido cuando la creación finaliza correctamente.
    */
-  generateNormDocument(payload: GenerateResolutionDocumentPayload): Observable<void> {
-    return this.webRequestService.post<void>(
-      `${this.endpoint}/generate-norm-document`,
+  generateNormDocument(payload: GenerateResolutionDocumentPayload): Observable<HttpResponse<Blob>> {
+    return this.webRequestService.postBlobResponse(`${this.endpoint}/generate-norm-document`,
       payload
     );
   }

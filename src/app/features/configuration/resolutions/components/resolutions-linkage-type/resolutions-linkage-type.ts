@@ -574,7 +574,27 @@ export class ResolutionsLinkageType {
         finalize(() => this.isSubmittingBulk.set(false)),
       )
       .subscribe({
-        next: () => {
+        next: (response) => {
+          const blob = response.body;
+          if (!blob) {
+            return;
+          }
+
+          const contentDisposition = response.headers.get('Content-Disposition');
+          const fileName = this.getFileNameFromHeader(contentDisposition) ?? 'Resolucion.pdf';
+
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fileName;
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
           this.isGenerateResolutionModalOpen.set(false);
           this.clearSelection();
           this.linkageBundleResource.reload();
@@ -803,6 +823,22 @@ export class ResolutionsLinkageType {
     }
 
     return this.buildStatusBadge('11 meses', 'info');
+  }
+
+  private getFileNameFromHeader(header: string | null): string | null {
+    if (!header) {
+      return null;
+    }
+
+    // Prioriza filename* porque admite nombres codificados en UTF-8.
+    const encodedMatch = header.match(/filename\*=UTF-8''([^;]+)/i);
+    if (encodedMatch?.[1]) {
+      return decodeURIComponent(encodedMatch[1].trim());
+    }
+
+    const match = header.match(/filename="?([^";]+)"?/i);
+
+    return match?.[1]?.trim() ?? null;
   }
 
   private buildProfessorsMap(

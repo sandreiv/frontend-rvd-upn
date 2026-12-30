@@ -104,6 +104,23 @@ export class WebRequestService {
   }
 
   /**
+   * POST blob observando la respuesta completa (headers, status, body).
+   * Útil para generar y descargar documentos PDF.
+   */
+  postBlobResponse(
+    endpoint: string,
+    payload: any,
+    params?: any,
+  ): Observable<HttpResponse<Blob>> {
+    return this.http.post(`${this.baseUrl}${endpoint}`, payload, {
+      params,
+      headers: this.getAuthHeaders(undefined, false),
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
+  /**
    * POST sin token (para login, registro, etc.)
    */
   postWithoutAuth<T = any>(endpoint: string, payload: any, customHeaders?: any): Observable<T> {

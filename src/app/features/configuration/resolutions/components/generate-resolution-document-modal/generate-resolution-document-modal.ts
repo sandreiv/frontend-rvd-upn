@@ -91,6 +91,7 @@ export class GenerateResolutionDocumentModal {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isOpen = input(false);
+  readonly isSubmitting = input(false);
   readonly professors = input<ResolutionProfessorLoadItem[]>([]);
   readonly linkageTypes = input<ResolutionLinkageTypeWithProfessorsItem[]>([]);
 
@@ -208,7 +209,6 @@ export class GenerateResolutionDocumentModal {
   readonly areSignaturesValid = signal(false);
   readonly signatures = new FormArray<SignatureForm>([]);
   readonly professorDates = new FormArray<ProfessorDateForm>([]);
-  readonly isSubmitting = signal(false);
 
   readonly expandedProfessorIds = signal<Set<number>>(new Set());
   readonly selectedProfessorIds = signal<Set<number>>(new Set());
@@ -399,7 +399,6 @@ export class GenerateResolutionDocumentModal {
 
       this.expandedProfessorIds.set(new Set());
       this.validationMessage.set('');
-      this.isSubmitting.set(false);
 
       this.isFormValid.set(this.form.valid);
     });
