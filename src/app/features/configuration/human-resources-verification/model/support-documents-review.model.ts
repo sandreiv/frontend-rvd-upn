@@ -5,6 +5,10 @@ export interface ReviewSupportDocumentsRequest {
   idEstadoDestino: number;
   idsDocumentosAprobados: number[];
   comentario: string | null;
+  observacionesDocumentos: {
+    idDocumento: number;
+    observacion: string;
+  }[];
 }
 
 export interface ReviewStateAction {
@@ -22,7 +26,7 @@ export interface ReviewActionContext {
   ready: boolean;
   unselectedCount: number;
   missingApprovedCount: number;
-  hasObservation: boolean;
+  missingNotes: number;
 }
 
 const DEFAULT_ACTION_LABEL = 'Continuar';
@@ -34,7 +38,9 @@ export function parseStateOrder(
   if (orden == null || !orden.trim()) {
     return null;
   }
+
   const parsed = Number.parseInt(orden.trim(), RADIX_DECIMAL);
+
   return Number.isNaN(parsed) ? null : parsed;
 }
 
@@ -44,27 +50,35 @@ export function isBackwardTransition(
 ): boolean {
   const actual = parseStateOrder(currentOrder);
   const destino = parseStateOrder(destinationOrder);
+
   return actual !== null && destino !== null && destino < actual;
 }
 
 export function buildReviewStateActions(
   context: ReviewActionContext,
 ): ReviewStateAction[] {
+
   return context.estadosSiguientes
     .filter(
       (state): state is ProfessorLoadState & { id: number } =>
         state.id !== null,
     )
     .map(state => {
+
       const isRejection = isBackwardTransition(
         context.currentOrder,
         state.orden,
       );
+
       const canExecute = context.ready
         ? isRejection
-          ? context.hasObservation &&
-            (context.unselectedCount > 0 || context.missingApprovedCount > 0)
-          : context.unselectedCount === 0 && context.missingApprovedCount === 0
+          ? context.missingNotes === 0 &&
+            (
+              context.unselectedCount > 0 ||
+              context.missingApprovedCount > 0
+            )
+          : context.unselectedCount === 0 &&
+            context.missingApprovedCount === 0
         : false;
 
       return {
@@ -75,30 +89,41 @@ export function buildReviewStateActions(
           state.descripcion?.trim() ||
           DEFAULT_ACTION_LABEL,
         isRejection,
-        variant: isRejection ? ('error' as const) : ('primary' as const),
+        variant: isRejection
+          ? ('error' as const)
+          : ('primary' as const),
         disabled: !canExecute,
       };
     })
-    .sort((a, b) => Number(b.isRejection) - Number(a.isRejection));
+    .sort(
+      (a, b) =>
+        Number(b.isRejection) - Number(a.isRejection),
+    );
 }
 
 export function buildReviewActionHint(params: {
   unselectedCount: number;
   missingApprovedCount: number;
-  hasObservation: boolean;
+  missingNotes: number;
 }): string | null {
-  const hasPendingIssues =
-    params.unselectedCount > 0 || params.missingApprovedCount > 0;
 
-  if (hasPendingIssues && !params.hasObservation) {
-    return 'Seleccione todos los documentos para aprobar, o escriba una observación para devolver a corrección.';
+  const hasPendingIssues =
+    params.unselectedCount > 0 ||
+    params.missingApprovedCount > 0;
+
+  if (params.missingNotes > 0) {
+    return params.missingNotes === 1
+      ? 'Falta una observación para rechazar.'
+      : `Faltan ${params.missingNotes} observaciones para rechazar.`;
   }
 
   if (!hasPendingIssues) {
-    return 'Todos los documentos obligatorios y en revisión están listos para aprobación.';
+    return 'Documentación lista para verificar.';
   }
 
-  return null;
+  return params.unselectedCount === 0
+    ? 'Faltan requisitos obligatorios. Puede indicarlos en el comentario de la transición.'
+    : 'Los archivos que se devolverán ya tienen observación.';
 }
 
 export function buildReviewConfirmationMessage(
@@ -106,17 +131,21 @@ export function buildReviewConfirmationMessage(
   approvedCount: number,
   rejectedCount: number,
 ): string {
+
   if (action.isRejection) {
+
     const detail =
       rejectedCount > 0
         ? `Se aprobarán ${approvedCount} documento(s) y se rechazarán ${rejectedCount} documento(s). `
         : '';
-    return `${detail}La carga pasará al estado «${action.label}» con la observación registrada.`;
+
+    return `${detail}La carga pasará al estado «${action.label}».`;
   }
 
   const detail =
     approvedCount > 0
       ? `Se aprobarán ${approvedCount} documento(s) en revisión. `
       : '';
+
   return `${detail}La carga pasará al estado «${action.label}».`;
 }

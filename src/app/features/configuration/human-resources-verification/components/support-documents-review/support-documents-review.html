@@ -50,7 +50,7 @@
             class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
           >
             <p class="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
-              Última observación registrada
+              Último comentario de transición
             </p>
             <p class="mt-1 whitespace-pre-line">{{ latestComment() }}</p>
           </div>
@@ -320,7 +320,80 @@
                                         : 'Descargar'
                                     }}
                                   </button>
+
+                                  @if (file.pendiente && reviewActions().length) {
+
+                                    <button
+                                        type="button"
+                                        class="text-xs font-medium text-brand-600
+                                            hover:underline disabled:opacity-50
+                                            dark:text-brand-300"
+                                        [disabled]="submitting()"
+                                        [attr.aria-expanded]="expandedNotes().has(file.id)"
+                                        [attr.aria-label]="'Observación de ' + file.nombre"
+                                        (click)="toggleNote(file.id)"
+                                    >
+                                        {{
+                                        expandedNotes().has(file.id)
+                                            ? 'Ocultar observación'
+                                            : notes().get(file.id)?.trim()
+                                            ? 'Editar observación'
+                                            : 'Observación'
+                                        }}
+
+                                        {{
+                                        !isDocumentSelected(file) &&
+                                        !notes().get(file.id)?.trim()
+                                            ? '*'
+                                            : ''
+                                        }}
+                                    </button>
+
+                                    }
                                 </div>
+
+                                @if (file.pendiente && expandedNotes().has(file.id)) {
+
+                                <label
+                                    class="mt-2 block text-xs
+                                        text-gray-700 dark:text-gray-300"
+                                >
+
+                                    {{
+                                    isDocumentSelected(file)
+                                        ? 'Observación opcional'
+                                        : 'Motivo del rechazo (obligatorio)'
+                                    }}
+
+                                    <textarea
+                                    #note
+                                    rows="2"
+                                    [disabled]="submitting()"
+                                    class="mt-1 w-full resize-y rounded-lg
+                                            border border-gray-300 bg-transparent
+                                            p-2 text-sm focus:border-brand-500
+                                            dark:border-gray-600"
+                                    [value]="notes().get(file.id) ?? ''"
+                                    [attr.aria-required]="!isDocumentSelected(file)"
+                                    (input)="updateNote(file.id, note.value)"
+                                    ></textarea>
+
+                                </label>
+
+                                } @else if (file.observacion) {
+
+                                <p
+                                    class="mt-2 whitespace-pre-wrap break-words
+                                        text-xs text-gray-600 dark:text-gray-300"
+                                >
+                                    <strong>Observación de TH · </strong>
+                                    {{ file.observacion }}
+                                </p>
+
+                                }
+
+
+
                               </div>
                             </div>
                           </td>
@@ -552,57 +625,86 @@
     </div>
 
     <footer
-      class="flex shrink-0 flex-col gap-2 border-t border-gray-200 px-6 py-4 sm:px-8 dark:border-white/10"
+    class="flex shrink-0 flex-col gap-2
+            border-t border-gray-200 px-6 py-4
+            dark:border-gray-800"
     >
-      <div class="flex flex-wrap items-center gap-3">
-        @if (
-          documentsResource.hasValue() &&
-          !documentsResource.error() &&
-          reviewActions().length > 0
-        ) {
-          <textarea
-            #observationInput
-            id="reviewObservation"
-            rows="1"
-            aria-label="Observación"
-            class="min-h-11 min-w-48 flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-hidden placeholder:text-gray-400 focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:placeholder:text-gray-500"
-            placeholder="Observación (obligatoria para devolver documentos)"
+
+    <div
+        class="flex flex-col gap-3
+            sm:flex-row sm:items-center"
+    >
+
+        <div class="min-w-0 flex-1">
+
+        @if (reviewActions().length) {
+
+            <textarea
+            #commentInput
+            rows="2"
+            aria-label="Comentario de la transición"
+            placeholder="Comentario opcional"
+            class="block w-full resize-none rounded-lg
+                    border border-gray-300 bg-transparent
+                    px-3 py-2 text-sm text-gray-800
+                    outline-none placeholder:text-gray-400
+                    focus:border-brand-500
+                    focus:ring-2 focus:ring-brand-500/10
+                    disabled:opacity-60
+                    dark:border-gray-700 dark:text-white"
             [disabled]="submitting()"
-            [value]="reviewObservation()"
-            (input)="onObservationChange(observationInput.value)"
-          ></textarea>
+            [value]="transitionComment()"
+            (input)="onTransitionCommentChange(commentInput.value)"
+            ></textarea>
+
         }
 
-        <div class="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-3">
-          @for (action of reviewActions(); track action.id) {
-            <app-button
-              type="button"
-              size="sm"
-              [variant]="action.variant"
-              [disabled]="action.disabled"
-              (btnClick)="requestReviewAction(action)"
-            >
-              {{ action.label }}
-            </app-button>
-          }
+        </div>
 
-          <app-button
+        <div
+        class="flex shrink-0 flex-wrap items-center
+                justify-end gap-3"
+        >
+
+        @for (action of reviewActions(); track action.id) {
+
+            <app-button
+            type="button"
+            size="sm"
+            [variant]="action.variant"
+            [disabled]="action.disabled"
+            (btnClick)="requestReviewAction(action)"
+            >
+            {{ action.label }}
+            </app-button>
+
+        }
+
+        <app-button
             type="button"
             size="sm"
             variant="outline"
             [disabled]="submitting()"
             (btnClick)="onRequestClose()"
-          >
+        >
             Cerrar
-          </app-button>
-        </div>
-      </div>
+        </app-button>
 
-      @if (reviewActionHint(); as hint) {
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-          {{ hint }}
+        </div>
+
+    </div>
+
+    @if (reviewActionHint(); as hint) {
+
+        <p
+        aria-live="polite"
+        class="text-xs text-gray-500 dark:text-gray-400"
+        >
+        {{ hint }}
         </p>
-      }
+
+    }
+
     </footer>
   </div>
 </app-modal>
