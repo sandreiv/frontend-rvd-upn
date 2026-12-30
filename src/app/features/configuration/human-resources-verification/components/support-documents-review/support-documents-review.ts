@@ -23,7 +23,9 @@ import { CollapsibleSection } from '../../../../../shared/components/form/collap
 import {
   ALLOWED_PREVIEW_MIME_TYPES,
   canPreviewSupportDocument,
+  formatSupportDocumentDate,
   formatSupportDocumentSize,
+  partitionSupportDocumentFiles,
   triggerBrowserFileDownload,
 } from '../../../../../shared/models/support-document-files.model';
 
@@ -44,6 +46,15 @@ import {
 
 const DEFAULT_STATE_LABEL = 'Sin estado';
 const OBJECT_URL_REVOKE_DELAY_MS = 1000;
+
+interface ReviewCategoryRow {
+  codigo: string;
+  nombre: string;
+  obligatorio: boolean;
+  vigentes: PublicSupportDocumentFile[];
+  rechazados: PublicSupportDocumentFile[];
+  rowSpan: number;
+}
 
 @Component({
   selector: 'app-support-documents-review',
@@ -96,9 +107,28 @@ export class SupportDocumentsReview {
       : [],
   );
 
+  readonly categoryRows = computed<ReviewCategoryRow[]>(() =>
+    this.categories().map((category) => {
+      const { vigentes, rechazados } = partitionSupportDocumentFiles(
+        category.archivos,
+      );
+      const baseRows = Math.max(vigentes.length, 1);
+      const historyRows = rechazados.length > 0 ? 1 : 0;
+
+      return {
+        codigo: category.codigo,
+        nombre: category.nombre,
+        obligatorio: category.obligatorio,
+        vigentes,
+        rechazados,
+        rowSpan: baseRows + historyRows,
+      };
+    }),
+  );
+
   readonly totalFiles = computed(() =>
-    this.categories().reduce(
-      (total, category) => total + category.archivos.length,
+    this.categoryRows().reduce(
+      (total, category) => total + category.vigentes.length,
       0,
     ),
   );
@@ -364,6 +394,10 @@ export class SupportDocumentsReview {
 
   formatFileSize(bytes: number): string {
     return formatSupportDocumentSize(bytes);
+  }
+
+  formatDocumentDate(value: string | null | undefined): string {
+    return formatSupportDocumentDate(value);
   }
 
   canPreview(file: PublicSupportDocumentFile): boolean {

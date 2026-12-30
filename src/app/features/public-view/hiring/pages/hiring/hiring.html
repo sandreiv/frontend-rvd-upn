@@ -86,21 +86,30 @@
       </span>
 
     } @else {
+      <textarea
+        rows="1"
+        maxlength="500"
+        aria-label="Comentario opcional"
+        class="min-h-11 min-w-48 flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-hidden placeholder:text-gray-400 focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:placeholder:text-gray-500"
+        placeholder="Comentario opcional"
+        [value]="stateTransitionComment()"
+        [disabled]="stateTransitionDisabled()"
+        (input)="onStateTransitionCommentInput($event)"
+      ></textarea>
 
-      @for (state of nextStates(); track state.id) {
-
-        <app-button
-          type="button"
-          size="sm"
-          variant="primary"
-          [disabled]="stateTransitionDisabled()"
-          (btnClick)="onRequestStateTransition(state)"
-        >
-          {{ state.nombre }}
-        </app-button>
-
-      }
-
+      <div class="ml-auto flex shrink-0 flex-wrap justify-end gap-3">
+        @for (state of nextStates(); track state.id) {
+          <app-button
+            type="button"
+            size="sm"
+            variant="primary"
+            [disabled]="stateTransitionDisabled()"
+            (btnClick)="onRequestStateTransition(state)"
+          >
+            {{ state.nombre }}
+          </app-button>
+        }
+      </div>
     }
 
   </div>
@@ -259,26 +268,7 @@
 
     (close)="closeStateTransitionModal()"
 
-  >
-    <div modalBody class="mb-5 text-left">
-      <label
-        for="public-state-transition-comment"
-        class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
-      >
-        Comentario (opcional)
-      </label>
-      <textarea
-        id="public-state-transition-comment"
-        rows="3"
-        maxlength="500"
-        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-500"
-        placeholder="Puedes agregar una observación o motivo para esta acción..."
-        [value]="stateTransitionComment()"
-        [disabled]="stateTransitionBusy()"
-        (input)="onStateTransitionCommentInput($event)"
-      ></textarea>
-    </div>
-  </app-new-modal>
+  />
 
 }
 

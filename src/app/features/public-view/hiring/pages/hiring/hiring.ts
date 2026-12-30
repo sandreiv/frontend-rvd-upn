@@ -322,6 +322,7 @@ export class Hiring {
 
     this.selectedHiringRecord.set(record);
     this.selectedHiringKeys.set(record ? [String(record.idCargaDocente)] : []);
+    this.stateTransitionComment.set('');
 
     // Restablecer actividades.
 
@@ -406,14 +407,12 @@ export class Hiring {
       return;
     }
 
-    this.stateTransitionComment.set('');
-
     this.stateTransitionPending.set({
       request: {
         idCargaDocente: record.idCargaDocente,
         idEstado: record.idEstado,
         idEstadoDestino: state.id,
-        comentario: null,
+        comentario: this.stateTransitionComment().trim() || null,
       },
       state,
     });
@@ -430,7 +429,6 @@ export class Hiring {
     }
 
     this.stateTransitionPending.set(null);
-    this.stateTransitionComment.set('');
   }
 
   async confirmStateTransition(): Promise<void> {

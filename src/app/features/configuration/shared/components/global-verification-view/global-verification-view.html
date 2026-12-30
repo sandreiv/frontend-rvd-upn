@@ -52,12 +52,14 @@
           </app-button>
         </div>
 
+        <!--
         @if (showExecutiveSummary() && hasAppliedFilter()) {
           <app-executive-summary-bar
             [summary]="globalSummary()"
             [isLoading]="isLoadingCoordinations()"
           />
         }
+        -->
 
         <app-coordination-tree-table
           [coordinations]="coordinations()"

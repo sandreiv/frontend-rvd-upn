@@ -20,9 +20,9 @@ import {
   buildCoordinationRollupMap,
   filterCoordinationsWithPending,
   renderPendingProfessorsBadge,
-  renderTotalHoursBadge,
-  renderTotalLoadBadge,
-  renderTotalProfessorsBadge,
+  // renderTotalHoursBadge,
+  // renderTotalLoadBadge,
+  // renderTotalProfessorsBadge,
 } from './coordination-tree-rollup.model';
 
 const ACTION_ENTER_ID = 'enter';
@@ -33,7 +33,7 @@ const EMPTY_PENDING_FILTER_MESSAGE =
 const DEFAULT_SEARCH_PLACEHOLDER = 'Buscar coordinación o unidad...';
 const DEFAULT_ACTION_LABEL = 'Ingresar';
 const CENTER_COLUMN_CLASS = 'text-center whitespace-nowrap';
-const END_COLUMN_CLASS = 'text-end whitespace-nowrap';
+// const END_COLUMN_CLASS = 'text-end whitespace-nowrap';
 const PENDING_FILTER_BASE_CLASS =
   'inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium shadow-theme-xs transition';
 const PENDING_FILTER_ACTIVE_CLASS =
@@ -136,6 +136,7 @@ export class CoordinationTreeTable {
         headerClassName: CENTER_COLUMN_CLASS,
         cellClassName: CENTER_COLUMN_CLASS,
       },
+      /*
       {
         id: 'totalDocentes',
         header: 'Total docentes',
@@ -161,6 +162,7 @@ export class CoordinationTreeTable {
         headerClassName: END_COLUMN_CLASS,
         cellClassName: END_COLUMN_CLASS,
       },
+      */
     ];
   });
 

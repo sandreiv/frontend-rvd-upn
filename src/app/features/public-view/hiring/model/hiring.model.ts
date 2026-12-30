@@ -199,6 +199,7 @@ export interface PublicSupportDocumentFile {
   extension: string;
   tamano: number;
   estado: string | null;
+  fechaCambio?: string | null;
   nombreEstado: string;
   pendiente: boolean;
   aprobado: boolean;

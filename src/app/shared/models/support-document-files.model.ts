@@ -47,6 +47,65 @@ export function formatSupportDocumentSize(bytes: number): string {
   return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
 }
 
+const DOCUMENT_DATE_LOCALE = 'es-CO';
+const DOCUMENT_DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
+export interface PartitionedSupportDocuments<
+  T extends { rechazado: boolean; fechaCambio?: string | null },
+> {
+  vigentes: T[];
+  rechazados: T[];
+}
+
+export function partitionSupportDocumentFiles<
+  T extends { rechazado: boolean; fechaCambio?: string | null },
+>(files: readonly T[]): PartitionedSupportDocuments<T> {
+  const vigentes: T[] = [];
+  const rechazados: T[] = [];
+
+  for (const file of files) {
+    if (file.rechazado) {
+      rechazados.push(file);
+    } else {
+      vigentes.push(file);
+    }
+  }
+
+  rechazados.sort((a, b) => parseTimestamp(b.fechaCambio) - parseTimestamp(a.fechaCambio));
+
+  return { vigentes, rechazados };
+}
+
+export function formatSupportDocumentDate(
+  value: string | null | undefined,
+): string {
+  if (!value?.trim()) {
+    return '';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return new Intl.DateTimeFormat(
+    DOCUMENT_DATE_LOCALE,
+    DOCUMENT_DATE_FORMAT_OPTIONS,
+  ).format(date);
+}
+
+function parseTimestamp(value: string | null | undefined): number {
+  if (!value?.trim()) {
+    return 0;
+  }
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
 export function triggerBrowserFileDownload(
   url: string,
   fileName: string,

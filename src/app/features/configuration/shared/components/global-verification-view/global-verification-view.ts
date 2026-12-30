@@ -21,14 +21,14 @@ import {
   toUniversityPeriodSelectOption,
 } from '../../../preload-call/model/preload-call.model';
 import { CoordinationTreeTable } from '../coordination-tree-table/coordination-tree-table';
-import { summarizeGlobalCoordinations } from '../coordination-tree-table/coordination-tree-rollup.model';
+// import { summarizeGlobalCoordinations } from '../coordination-tree-table/coordination-tree-rollup.model';
 import { VerificationDetail } from '../verification-detail/verification-detail';
 import { VERIFICATION_API } from '../../verification-api.token';
 import {
   CoordinationItem,
   CoordinationPreloadCallApi,
 } from '../../../professor-preload/model/coordination.model';
-import { ExecutiveSummaryBar } from './components/executive-summary-bar/executive-summary-bar';
+// import { ExecutiveSummaryBar } from './components/executive-summary-bar/executive-summary-bar';
 
 const EMPTY_NO_RESULTS_MESSAGE = 'No hay coordinaciones para mostrar.';
 const EMPTY_SELECT_PERIOD_MESSAGE = 'Seleccione un periodo y pulse Filtrar.';
@@ -41,7 +41,7 @@ const EMPTY_SELECT_CALL_MESSAGE = 'Seleccione una convocatoria y pulse Filtrar.'
     Select,
     SectionFrame,
     CoordinationTreeTable,
-    ExecutiveSummaryBar,
+    // ExecutiveSummaryBar,
     VerificationDetail,
   ],
   templateUrl: './global-verification-view.html',
@@ -126,9 +126,9 @@ export class GlobalVerificationView implements OnInit {
       : [],
   );
 
-  readonly globalSummary = computed(() =>
-    summarizeGlobalCoordinations(this.coordinations()),
-  );
+  // readonly globalSummary = computed(() =>
+  //   summarizeGlobalCoordinations(this.coordinations()),
+  // );
 
   readonly isLoadingPreloadCalls = computed(() =>
     this.activePreloadCallsResource.isLoading(),

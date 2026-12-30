@@ -4,18 +4,12 @@
   (expandedChange)="onExpandedChange($event)"
   contentClassName="flex flex-col gap-5"
 >
-
   <div
     collapsibleSectionHeader
     class="flex min-w-0 flex-1 items-center gap-3"
   >
-
     <span
-      class="inline-flex size-10 shrink-0
-             items-center justify-center
-             rounded-xl
-             bg-brand-50
-             dark:bg-brand-500/10"
+      class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10"
     >
       <app-icon
         name="file"
@@ -25,418 +19,199 @@
     </span>
 
     <div class="min-w-0">
-
-      <h4
-        class="text-sm font-semibold
-               text-gray-900
-               dark:text-white/90"
-      >
+      <h4 class="text-sm font-semibold text-gray-900 dark:text-white/90">
         Documentos de soporte
       </h4>
-
-      <p
-        class="mt-0.5 text-xs
-               text-gray-500
-               dark:text-gray-400"
-      >
+      <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
         Documentación de contratación
       </p>
-
     </div>
-
   </div>
 
-
-  @if (!loading() &&
-  !error() &&
-  totalFiles() > 0) {
-
-    <div
-      collapsibleSectionActions
-      class="flex items-center"
-    >
-
+  @if (!loading() && !error() && (totalFiles() > 0 || totalRejectedFiles() > 0)) {
+    <div collapsibleSectionActions class="flex items-center gap-2">
       <span
-        class="rounded-full
-               bg-gray-100
-               px-2.5 py-1
-               text-xs font-medium
-               text-gray-600
-               dark:bg-gray-800
-               dark:text-gray-300"
+        class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
       >
         {{ totalFiles() }}
-        {{ totalFiles() === 1 ? 'archivo' : 'archivos' }}
+        {{ totalFiles() === 1 ? 'vigente' : 'vigentes' }}
       </span>
-
+      @if (totalRejectedFiles() > 0) {
+        <app-badge variant="error" size="xs" [dot]="true">
+          {{ totalRejectedFiles() }}
+          {{ totalRejectedFiles() === 1 ? 'rechazado' : 'rechazados' }}
+        </app-badge>
+      }
     </div>
-
   }
 
-
   @if (loading()) {
-
     <p
-      class="rounded-xl
-             border border-dashed
-             border-gray-200
-             px-4 py-7
-             text-center
-             text-sm text-gray-500
-             dark:border-white/10
-             dark:text-gray-400"
+      class="rounded-xl border border-dashed border-gray-200 px-4 py-7 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
     >
       Cargando documentos de soporte...
     </p>
-
   } @else if (error()) {
-
     <p
-      class="rounded-xl
-             border border-error-200
-             bg-error-50
-             px-4 py-5
-             text-sm text-error-600
-             dark:border-error-500/30
-             dark:bg-error-500/10"
+      class="rounded-xl border border-error-200 bg-error-50 px-4 py-5 text-sm text-error-600 dark:border-error-500/30 dark:bg-error-500/10"
     >
-      No fue posible cargar los documentos
-      de soporte de la contratación.
+      No fue posible cargar los documentos de soporte de la contratación.
     </p>
-
   } @else if (rows().length) {
-
     @if (mandatoryDocumentsMissing().length > 0) {
-
       <div
         role="alert"
-        class="mb-4 rounded-xl
-              border border-amber-200
-              bg-amber-50
-              px-4 py-3
-              dark:border-amber-500/30
-              dark:bg-amber-500/10"
+        class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10"
       >
-
         <div class="flex items-start gap-3">
-
-          <span
-            class="mt-0.5 shrink-0
-                  text-amber-600
-                  dark:text-amber-400"
-          >
+          <span class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400">
             ⚠️
           </span>
 
           <div class="min-w-0 flex-1">
-
-            <p
-              class="text-sm font-semibold
-                    text-amber-800
-                    dark:text-amber-300"
-            >
+            <p class="text-sm font-semibold text-amber-800 dark:text-amber-300">
               Documentación obligatoria pendiente
             </p>
 
-            <p
-              class="mt-1 text-xs
-                    leading-relaxed
-                    text-amber-700
-                    dark:text-amber-400"
-            >
-
+            <p class="mt-1 text-xs leading-relaxed text-amber-700 dark:text-amber-400">
               Tienes
-
               <strong>
-
                 {{ mandatoryDocumentsMissing().length }}
-
                 {{
                   mandatoryDocumentsMissing().length === 1
                     ? 'tipo documental obligatorio pendiente.'
                     : 'tipos documentales obligatorios pendientes.'
                 }}
-
               </strong>
-
               @if (!readOnly()) {
-
-                Debes adjuntar al menos un archivo en cada uno
-                  antes de aceptar tu plan de trabajo.
-
+                Debes adjuntar al menos un archivo vigente en cada uno antes de continuar.
               }
-
             </p>
 
             <div class="mt-2">
-
-              <p
-                class="text-xs font-semibold
-                      text-amber-800
-                      dark:text-amber-300"
-              >
+              <p class="text-xs font-semibold text-amber-800 dark:text-amber-300">
                 Documentos pendientes:
               </p>
 
-              <ul
-                class="mt-1 list-disc space-y-1
-                      pl-4 text-xs
-                      text-amber-700
-                      dark:text-amber-400"
-              >
-
-                @for (nombre of mandatoryDocumentsMissing();
-                  track $index) {
-
-                  <li>
-                    {{ nombre }}
-                  </li>
-
+              <ul class="mt-1 list-disc space-y-1 pl-4 text-xs text-amber-700 dark:text-amber-400">
+                @for (nombre of mandatoryDocumentsMissing(); track $index) {
+                  <li>{{ nombre }}</li>
                 }
-
               </ul>
-
             </div>
-
           </div>
-
         </div>
-
       </div>
-
     }
+
     <div
-      class="max-w-full overflow-x-auto
-             rounded-xl
-             border border-gray-200
-             dark:border-white/10"
+      class="max-w-full overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10"
     >
-
-      <table
-        class="w-full min-w-[800px]
-                table-fixed text-left text-sm"
-      >
-
-        <thead
-          class="bg-gray-50
-                 dark:bg-white/5"
-        >
-
-        <tr>
-
-          <th
-            scope="col"
-            class="w-[30%] px-4 py-3
-                        text-[11px] font-semibold
-                        uppercase tracking-wide
-                        text-gray-500
-                        dark:text-gray-400"
-          >
-            Documento de soporte
-          </th>
-
-          <th
-            scope="col"
-            class="w-[40%] px-4 py-3
-                        text-[11px] font-semibold
-                        uppercase tracking-wide
-                        text-gray-500
-                        dark:text-gray-400"
-          >
-            Archivos registrados
-          </th>
-
-          <th
-            scope="col"
-            class="w-[10%] px-4 py-3
-                        text-center text-[11px]
-                        font-semibold uppercase
-                        tracking-wide text-gray-500
-                        dark:text-gray-400"
-          >
-            Cantidad
-          </th>
-
-          <th
-            scope="col"
-            class="w-[20%] px-4 py-3
-                        text-center text-[11px]
-                        font-semibold uppercase
-                        tracking-wide text-gray-500
-                        dark:text-gray-400"
-          >
-            Acciones
-          </th>
-
-        </tr>
-
+      <table class="w-full min-w-[800px] table-fixed text-left text-sm">
+        <thead class="bg-gray-50 dark:bg-white/5">
+          <tr>
+            <th
+              scope="col"
+              class="w-[30%] px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+            >
+              Documento de soporte
+            </th>
+            <th
+              scope="col"
+              class="w-[42%] px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+            >
+              Archivos registrados
+            </th>
+            <th
+              scope="col"
+              class="w-[10%] px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+            >
+              Vigentes
+            </th>
+            <th
+              scope="col"
+              class="w-[18%] px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+            >
+              Acciones
+            </th>
+          </tr>
         </thead>
 
-
         <tbody>
-
-          @for (categoria of rows();
-            track categoria.codigo) {
-
-            <tr
-              class="border-t border-gray-100
-                     align-top
-                     dark:border-white/5"
-            >
-
-              <td
-                class="min-w-0 px-4 py-4"
-              >
-
+          @for (categoria of rows(); track categoria.codigo) {
+            <tr class="border-t border-gray-100 align-top dark:border-white/5">
+              <td class="min-w-0 px-4 py-4">
                 <p
-                  class="text-sm font-semibold
-                         text-gray-900
-                         break-words
-                         [overflow-wrap:anywhere]
-                         dark:text-white/90"
+                  class="text-sm font-semibold text-gray-900 break-words [overflow-wrap:anywhere] dark:text-white/90"
                 >
                   {{ categoria.nombre }}
                 </p>
 
                 <div class="mt-1">
-
                   @if (categoria.obligatorio) {
-
                     <span
-                      class="inline-flex items-center rounded-full
-                            bg-error-50 px-2.5 py-0.5
-                            text-xs font-medium text-error-600
-                            dark:bg-error-500/10 dark:text-error-400"
+                      class="inline-flex items-center rounded-full bg-error-50 px-2.5 py-0.5 text-xs font-medium text-error-600 dark:bg-error-500/10 dark:text-error-400"
                     >
                       Obligatorio
                     </span>
-
                   } @else {
-
                     <span
-                      class="inline-flex items-center rounded-full
-                            bg-gray-100 px-2.5 py-0.5
-                            text-xs font-medium text-gray-600
-                            dark:bg-white/10 dark:text-gray-400"
+                      class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/10 dark:text-gray-400"
                     >
                       Opcional
                     </span>
-
                   }
-
                 </div>
-
               </td>
 
-
-              <td
-                class="min-w-0 px-4 py-4"
-              >
-
-                @if (categoria.archivos.length) {
-
-                  <ul
-                    class="flex min-w-0
-                           flex-col gap-3"
-                  >
-
-                    @for (archivo of categoria.archivos;
-                      track archivo.id) {
-
-                      <li
-                        class="flex min-w-0
-                               items-start gap-2"
-                      >
-
-                        <span
-                          class="mt-0.5 shrink-0
-                                 text-brand-600
-                                 dark:text-brand-400"
-                        >
-                          <app-icon
-                            name="file"
-                            size="xs"
-                          />
+              <td class="min-w-0 px-4 py-4">
+                @if (categoria.archivosVigentes.length) {
+                  <ul class="flex min-w-0 flex-col gap-3">
+                    @for (archivo of categoria.archivosVigentes; track archivo.id) {
+                      <li class="flex min-w-0 items-start gap-2">
+                        <span class="mt-0.5 shrink-0 text-brand-600 dark:text-brand-400">
+                          <app-icon name="file" size="xs" />
                         </span>
 
-                        <div
-                          class="min-w-0 flex-1"
-                        >
-
+                        <div class="min-w-0 flex-1">
                           <p
-                            class="text-sm
-                                   text-gray-700
-                                   break-words
-                                   whitespace-pre-wrap
-                                   [overflow-wrap:anywhere]
-                                   dark:text-gray-300"
+                            class="text-sm text-gray-700 break-words whitespace-pre-wrap [overflow-wrap:anywhere] dark:text-gray-300"
                           >
                             {{ archivo.nombre }}
                           </p>
 
-                          <p
-                            class="mt-0.5 text-xs
-                                   text-gray-400"
-                          >
-                            {{
-                              formatFileSize(
-                                archivo.tamano
-                              )
-                            }}
+                          <p class="mt-0.5 text-xs text-gray-400">
+                            {{ formatFileSize(archivo.tamano) }}
+                            @if (formatDocumentDate(archivo.fechaCambio); as fecha) {
+                              · {{ fecha }}
+                            }
                           </p>
 
-                          <div
-                            class="mt-2 flex flex-wrap
-                                    items-center gap-3"
-                          >
-
+                          <div class="mt-2 flex flex-wrap items-center gap-3">
                             <app-badge
-                                [variant]="
-                                    archivo.aprobado
-                                        ? 'success'
-                                        : archivo.rechazado
-                                            ? 'error'
-                                            : 'neutral'
-                                "
-                                size="xs"
-                                [dot]="true"
+                              [variant]="archivo.aprobado ? 'success' : 'neutral'"
+                              size="xs"
+                              [dot]="true"
                             >
-                                {{ archivo.nombreEstado }}
+                              {{ archivo.nombreEstado }}
                             </app-badge>
 
                             @if (canPreview(archivo)) {
-
                               <button
                                 type="button"
-                                class="text-xs font-medium
-                                        text-brand-600
-                                        hover:underline
-                                        disabled:opacity-50
-                                        dark:text-brand-400"
+                                class="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50 dark:text-brand-400"
                                 [disabled]="uploading()"
-                                (click)="
-                                    viewRequested.emit(archivo)
-                                "
+                                (click)="viewRequested.emit(archivo)"
                               >
                                 Ver
                               </button>
-
                             }
 
                             <button
                               type="button"
-                              class="text-xs font-medium
-                                    text-gray-600
-                                    hover:underline
-                                    disabled:opacity-50
-                                    dark:text-gray-300"
-                              [disabled]="
-                                uploading() ||
-                                downloadingFileId() !== null
-                                "
-                              (click)="
-                                downloadRequested.emit(archivo)
-                                "
+                              class="text-xs font-medium text-gray-600 hover:underline disabled:opacity-50 dark:text-gray-300"
+                              [disabled]="uploading() || downloadingFileId() !== null"
+                              (click)="downloadRequested.emit(archivo)"
                             >
                               {{
                                 downloadingFileId() === archivo.id
@@ -448,205 +223,188 @@
                             @if (canDelete(archivo)) {
                               <button
                                 type="button"
-                                class="text-xs font-medium
-                                        text-error-600
-                                        hover:underline
-                                        disabled:cursor-not-allowed
-                                        disabled:opacity-50
-                                        dark:text-error-400"
-                                [disabled]="
-                                    uploading() ||
-                                    deleting()
-                                "
-                                (click)="
-                                    deleteRequested.emit(archivo)
-                                "
+                                class="text-xs font-medium text-error-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-error-400"
+                                [disabled]="uploading() || deleting()"
+                                (click)="deleteRequested.emit(archivo)"
                               >
                                 Eliminar
                               </button>
                             }
-
                           </div>
-
                         </div>
-
                       </li>
-
                     }
-
                   </ul>
-
+                } @else if (categoria.archivosRechazados.length) {
+                  <p class="text-xs font-medium text-amber-700 dark:text-amber-300">
+                    Adjunta un nuevo archivo corregido para reemplazar el soporte rechazado.
+                  </p>
                 } @else {
-
-                  <span
-                    class="text-sm
-                           text-gray-400
-                           dark:text-gray-500"
-                  >
+                  <span class="text-sm text-gray-400 dark:text-gray-500">
                     Sin documentos registrados
                   </span>
-
                 }
 
+                @if (categoria.archivosRechazados.length) {
+                  <details
+                    class="mt-3 rounded-lg border border-error-200/70 bg-error-50/40 px-3 py-2 dark:border-error-500/20 dark:bg-error-500/5"
+                    [attr.open]="categoria.archivosVigentes.length === 0 ? '' : null"
+                  >
+                    <summary
+                      class="cursor-pointer select-none text-xs font-medium text-error-700 dark:text-error-300"
+                    >
+                      Historial rechazados ({{ categoria.archivosRechazados.length }})
+                    </summary>
+
+                    <ul class="mt-2.5 flex min-w-0 flex-col gap-2.5 border-t border-error-200/60 pt-2.5 dark:border-error-500/20">
+                      @for (archivo of categoria.archivosRechazados; track archivo.id) {
+                        <li class="flex min-w-0 items-start gap-2">
+                          <span class="mt-0.5 shrink-0 text-error-500">
+                            <app-icon name="file" size="xs" />
+                          </span>
+
+                          <div class="min-w-0 flex-1">
+                            <p
+                              class="text-xs font-medium text-gray-700 break-words [overflow-wrap:anywhere] dark:text-gray-300"
+                            >
+                              {{ archivo.nombre }}
+                            </p>
+
+                            <p class="mt-0.5 text-[11px] text-gray-400">
+                              {{ formatFileSize(archivo.tamano) }}
+                              @if (formatDocumentDate(archivo.fechaCambio); as fecha) {
+                                · {{ fecha }}
+                              }
+                            </p>
+
+                            <div class="mt-1.5 flex flex-wrap items-center gap-3">
+                              <app-badge variant="error" size="xs" [dot]="true">
+                                {{ archivo.nombreEstado }}
+                              </app-badge>
+
+                              @if (canPreview(archivo)) {
+                                <button
+                                  type="button"
+                                  class="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50 dark:text-brand-400"
+                                  [disabled]="uploading()"
+                                  (click)="viewRequested.emit(archivo)"
+                                >
+                                  Ver
+                                </button>
+                              }
+
+                              <button
+                                type="button"
+                                class="text-xs font-medium text-gray-600 hover:underline disabled:opacity-50 dark:text-gray-300"
+                                [disabled]="uploading() || downloadingFileId() !== null"
+                                (click)="downloadRequested.emit(archivo)"
+                              >
+                                {{
+                                  downloadingFileId() === archivo.id
+                                    ? 'Descargando...'
+                                    : 'Descargar'
+                                }}
+                              </button>
+                            </div>
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  </details>
+                }
               </td>
 
+              <td class="px-4 py-4 text-center">
+                <div class="flex flex-col items-center gap-1">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium"
+                    [class]="
+                      categoria.archivosVigentes.length > 0
+                        ? 'bg-success-50 text-success-600 dark:bg-success-500/10 dark:text-success-400'
+                        : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                    "
+                  >
+                    {{ categoria.archivosVigentes.length }}
+                  </span>
 
-              <td
-                class="px-4 py-4 text-center"
-              >
-
-                <span
-                  class="inline-flex
-                         rounded-full
-                         px-2.5 py-1
-                         text-xs font-medium"
-                  [class]="
-                    categoria.archivos.length > 0
-                      ? 'bg-success-50 text-success-600 dark:bg-success-500/10 dark:text-success-400'
-                      : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
-                  "
-                >
-                  {{ categoria.archivos.length }}
-                </span>
-
+                  @if (categoria.archivosRechazados.length > 0) {
+                    <span class="text-[11px] text-error-600 dark:text-error-400">
+                      {{ categoria.archivosRechazados.length }}
+                      {{
+                        categoria.archivosRechazados.length === 1
+                          ? 'rechazado'
+                          : 'rechazados'
+                      }}
+                    </span>
+                  }
+                </div>
               </td>
 
-              <td
-                class="px-4 py-4 text-center"
-              >
-
-                @if (canAddFiles(categoria)) {
-
+              <td class="px-4 py-4 text-center">
+                @if (categoria.habilitada && !readOnly()) {
                   <input
                     #documentInput
                     type="file"
                     multiple
                     class="sr-only"
                     [disabled]="uploading() || deleting()"
-                    [attr.aria-label]="
-                        'Seleccionar archivos para ' +
-                        categoria.nombre
-                    "
-                    (change)="
-                        onFilesSelected(
-                        $event,
-                        categoria.codigo
-                        )
-                    "
+                    [attr.aria-label]="'Seleccionar archivos para ' + categoria.nombre"
+                    (change)="onFilesSelected($event, categoria.codigo)"
                   />
 
                   <button
                     type="button"
-                    class="inline-flex items-center
-                            justify-center rounded-lg
-                            bg-brand-500 px-3 py-2
-                            text-xs font-medium
-                            text-white
-                            transition-colors
-                            hover:bg-brand-600
-                            disabled:cursor-not-allowed
-                            disabled:opacity-50"
+                    class="inline-flex items-center justify-center rounded-lg bg-brand-500 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
                     [disabled]="uploading()"
                     (click)="documentInput.click()"
                   >
-                    {{
-                      uploading()
-                        ? 'Procesando...'
-                        : 'Agregar archivos'
-                    }}
+                    {{ uploading() ? 'Procesando...' : 'Agregar archivos' }}
                   </button>
-
                 } @else {
-
-                  <span
-                    class="text-xs text-gray-400
-                            dark:text-gray-500"
-                  >
+                  <span class="text-xs text-gray-400 dark:text-gray-500">
                     Solo consulta
-                    </span>
-
+                  </span>
                 }
-
               </td>
-
             </tr>
-
           }
-
         </tbody>
-
       </table>
-
     </div>
 
     @if (uploading()) {
-
       <div
         role="status"
         aria-live="polite"
-        class="rounded-xl
-            border border-brand-200
-            bg-brand-50
-            px-4 py-3
-            text-sm text-brand-700
-            dark:border-brand-500/30
-            dark:bg-brand-500/10
-            dark:text-brand-400"
+        class="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400"
       >
-
-        {{
-          uploadProgress() ??
-          'Subiendo documentos...'
-        }}
-
+        {{ uploadProgress() ?? 'Subiendo documentos...' }}
       </div>
-
     }
 
     <div
-      class="flex flex-wrap
-             items-center justify-between
-             gap-3 rounded-xl
-             border border-gray-200
-             bg-gray-50 px-4 py-3
-             dark:border-white/10
-             dark:bg-white/5"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-white/10 dark:bg-white/5"
     >
-
-      <span
-        class="text-xs font-medium
-               text-gray-500
-               dark:text-gray-400"
-      >
-        Total de documentos registrados
+      <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
+        Total de documentos vigentes
       </span>
 
-      <span
-        class="text-sm font-semibold
-               text-gray-900
-               dark:text-white/90"
-      >
-        {{ totalFiles() }}
-      </span>
-
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-semibold text-gray-900 dark:text-white/90">
+          {{ totalFiles() }}
+        </span>
+        @if (totalRejectedFiles() > 0) {
+          <span class="text-xs text-error-600 dark:text-error-400">
+            ({{ totalRejectedFiles() }} en historial rechazados)
+          </span>
+        }
+      </div>
     </div>
-
   } @else {
-
     <p
-      class="rounded-xl
-             border border-dashed
-             border-gray-200
-             px-4 py-7
-             text-center
-             text-sm text-gray-500
-             dark:border-white/10
-             dark:text-gray-400"
+      class="rounded-xl border border-dashed border-gray-200 px-4 py-7 text-center text-sm text-gray-500 dark:border-white/10 dark:text-gray-400"
     >
-      No hay categorías documentales
-      disponibles para mostrar.
+      No hay categorías documentales disponibles para mostrar.
     </p>
-
   }
-
 </app-collapsible-section>
