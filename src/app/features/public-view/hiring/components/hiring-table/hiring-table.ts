@@ -84,13 +84,6 @@ export class HiringTable {
       formatAsDate: true,
       sortable: true,
     },
-    {
-      id: 'estadoCategorizacion',
-      header: 'Estado categorizado',
-      cell: (row) => row.estadoCategorizacion || '-',
-      formatAsSentence: true,
-      sortable: true,
-    },
   ];
 
   onToolbarAction(
