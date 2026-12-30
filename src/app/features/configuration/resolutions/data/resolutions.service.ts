@@ -4,8 +4,8 @@ import { map, Observable } from "rxjs";
 import { CoordinationApiItem, CoordinationItem, CoordinationPreloadCallApi, normalizeCoordinationItem } from "../../professor-preload/model/coordination.model";
 import { UniversityPeriodItem } from "../../preload-call/model/preload-call.model";
 import { ProfessorLoadSummary } from "../../dean-verification/model/professor-load-summary.model";
-import { ChangeProfessorLoadStateRequest, ProfessorLoadState } from "../../professor-preload/model/professor-load.model";
-import { AssignResolutionPayload, GenerateResolutionDocumentPayload, NormCatalogs, ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
+import { BulkChangeProfessorLoadStateRequest, ChangeProfessorLoadStateRequest, ProfessorLoadState } from "../../professor-preload/model/professor-load.model";
+import { AssignResolutionPayload, GenerateResolutionDocumentPayload, GenerateResolutionDocumentRequest, NormCatalogs, ResolutionLinkageTypesListResponse, ResolutionLinkageTypeWithProfessorsItem } from "../model/resolutions.model";
 import { HttpResponse } from "@angular/common/http";
 
 @Injectable({
@@ -128,9 +128,14 @@ export class ResolutionsService {
    * @param payload Información de la norma y los docentes asociados
    * @returns Observable sin contenido cuando la creación finaliza correctamente.
    */
-  generateNormDocument(payload: GenerateResolutionDocumentPayload): Observable<HttpResponse<Blob>> {
+  generateNormDocument(payload: GenerateResolutionDocumentPayload, dtoState: BulkChangeProfessorLoadStateRequest): Observable<HttpResponse<Blob>> {
+    const request: GenerateResolutionDocumentRequest = {
+      norma: payload,
+      cambioEstado: dtoState,
+    };
+
     return this.webRequestService.postBlobResponse(`${this.endpoint}/generate-norm-document`,
-      payload
+      request
     );
   }
 
@@ -139,10 +144,10 @@ export class ResolutionsService {
    * @param idCargaDocente Identificador de la carga docente.
    * @returns Observable sin contenido cuando la actualización finaliza correctamente.
    */
-  removeNormDocument(idCargaDocente: number): Observable<void> {
+  removeNormDocument(idCargaDocente: number, dtoState: ChangeProfessorLoadStateRequest): Observable<void> {
     return this.webRequestService.put<void>(
       `${this.endpoint}/remove-norm-document/${idCargaDocente}`,
-      {},
+      dtoState
     );
   }
 

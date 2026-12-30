@@ -36,6 +36,9 @@ import {
 } from '../../../professor-preload/model/linkage-type.model';
 
 import {
+  BulkChangeProfessorLoadStateItem,
+  BulkChangeProfessorLoadStateRequest,
+  ChangeProfessorLoadStateRequest,
   ProfessorLoadBadgeTone,
   professorLoadDisplayName,
   ProfessorLoadState,
@@ -152,6 +155,8 @@ export class ResolutionsLinkageType {
 
   readonly selectedLoadIds = signal<Set<number>>(new Set());
   readonly isSubmittingBulk = signal(false);
+
+  readonly selectedDestinationState = signal<ProfessorLoadState | null>(null);
 
   readonly professorMenuActions: ProfessorMenuAction[] = [
     {
@@ -552,11 +557,12 @@ export class ResolutionsLinkageType {
       });
   }
 
-  generateResolutionDocument(): void {
-    if (!this.canGenerateResolution()) {
+  generateResolutionDocument(destino: ProfessorLoadState): void {
+    if (!this.canGenerateResolution() || this.isSubmittingBulk() || destino.id == null) {
       return;
     }
 
+    this.selectedDestinationState.set(destino);
     this.isGenerateResolutionModalOpen.set(true);
   }
 
@@ -565,10 +571,35 @@ export class ResolutionsLinkageType {
       return;
     }
 
-    this.isSubmittingBulk.set(true);
+    const destino = this.selectedDestinationState();
+    if (destino?.id == null) {
+      return;
+    }
 
+    const dtoState: BulkChangeProfessorLoadStateRequest = {
+      cargas: this.selectedProfessors()
+        .filter(
+          (professor): professor is typeof professor & {
+            idCargaDocente: number;
+          } => professor.idCargaDocente != null,
+        )
+        .map((professor) => ({
+          idCargaDocente: professor.idCargaDocente,
+          idEstado: this.professorCurrentStateId(professor),
+        }))
+        .filter(
+          (item): item is BulkChangeProfessorLoadStateItem =>
+            item.idEstado != null,
+        ),
+      idEstadoDestino: destino.id,
+    };
+    if (dtoState.cargas.length === 0) {
+      return;
+    }
+
+    this.isSubmittingBulk.set(true);
     this.resolutionsService
-      .generateNormDocument(payload)
+      .generateNormDocument(payload, dtoState)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isSubmittingBulk.set(false)),
@@ -602,26 +633,42 @@ export class ResolutionsLinkageType {
       });
   }
 
-  onExecuteDeleteNorm(professor: ResolutionProfessorLoadItem): void {
-    if (!professor.resolucion.numeroResolucion?.trim() || professor.resolucion.idDocumentoVinculacion == null) {
+  onExecuteDeleteNorm(professor: ResolutionProfessorLoadItem, destino: ProfessorLoadState): void {
+    if (!professor.resolucion.numeroResolucion?.trim() || professor.resolucion.idDocumentoVinculacion == null || destino.id == null) {
       return;
     }
 
     this.professorToDeleteNorm.set(professor);
+    this.selectedDestinationState.set(destino);
     this.showDeleteNormModal.set(true);
   }
 
   confirmDeleteNorm(): void {
     const professor = this.professorToDeleteNorm();
+    const destino = this.selectedDestinationState();
+    const idEstado = professor
+      ? this.professorCurrentStateId(professor)
+      : null;
 
-    if (professor?.idCargaDocente == null || this.isRemovingNorm()) {
+    if (
+      professor?.idCargaDocente == null ||
+      idEstado == null ||
+      destino?.id == null ||
+      this.isRemovingNorm()
+    ) {
       return;
     }
+
+    const dtoState: ChangeProfessorLoadStateRequest = {
+      idCargaDocente: professor.idCargaDocente,
+      idEstado,
+      idEstadoDestino: destino.id,
+    };
 
     this.isRemovingNorm.set(true);
 
     this.resolutionsService
-      .removeNormDocument(professor.idCargaDocente)
+      .removeNormDocument(professor.idCargaDocente, dtoState)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isRemovingNorm.set(false)),
@@ -705,6 +752,11 @@ export class ResolutionsLinkageType {
   closeDeleteNormModal(): void {
     this.showDeleteNormModal.set(false);
     this.professorToDeleteNorm.set(null);
+  }
+
+  closeGenerateResolutionModal(): void {
+    this.isGenerateResolutionModalOpen.set(false);
+    this.selectedDestinationState.set(null);
   }
 
   professorDisplayName(professor: ResolutionProfessorLoadItem): string {

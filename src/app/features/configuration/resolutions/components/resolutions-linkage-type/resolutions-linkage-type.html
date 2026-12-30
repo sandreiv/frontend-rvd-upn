@@ -176,7 +176,7 @@
 
                       @if (professor.resolucion.numeroResolucion?.trim() && professor.resolucion.idDocumentoVinculacion != null) {
                         @for (state of menuNextStates(); track state.id) {
-                          <app-item (itemClick)="onExecuteDeleteNorm(professor)">
+                          <app-item (itemClick)="onExecuteDeleteNorm(professor, state)">
                             <span
                               class="inline-flex items-center gap-2"
                               [class]="'text-error-600 dark:text-error-400'"
@@ -290,7 +290,7 @@
       <app-button
         type="button"
         [disabled]="!canGenerateResolution() || isSubmittingBulk()"
-        (btnClick)="generateResolutionDocument()"
+        (btnClick)="generateResolutionDocument(state)"
       >
         {{
           isSubmittingBulk()
@@ -350,5 +350,5 @@
   [professors]="selectedProfessors()"
   [linkageTypes]="linkageTypes()"
   (accept)="onGenerateResolutionDocument($event)"
-  (close)="isGenerateResolutionModalOpen.set(false)"
+  (close)="closeGenerateResolutionModal()"
 />

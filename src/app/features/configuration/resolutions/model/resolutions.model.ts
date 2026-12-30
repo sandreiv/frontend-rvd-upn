@@ -1,5 +1,5 @@
 import { LinkageTypeItem } from "../../professor-preload/model/linkage-type.model";
-import { ProfessorLoadItem } from "../../professor-preload/model/professor-load.model";
+import { BulkChangeProfessorLoadStateRequest, ProfessorLoadItem } from "../../professor-preload/model/professor-load.model";
 
 interface CatalogOptionItem {
   id: number;
@@ -95,4 +95,9 @@ export interface ResolutionDocumentTreeGroup {
 export interface ResolutionDocumentTreeDateGroup {
   fechaExpedicion: string;
   docentes: ResolutionProfessorLoadItem[];
+}
+
+export interface GenerateResolutionDocumentRequest {
+  norma: GenerateResolutionDocumentPayload;
+  cambioEstado: BulkChangeProfessorLoadStateRequest;
 }
