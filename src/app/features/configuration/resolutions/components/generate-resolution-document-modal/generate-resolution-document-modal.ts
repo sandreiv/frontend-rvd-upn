@@ -123,6 +123,10 @@ export class GenerateResolutionDocumentModal {
       value: 'masivo-ocasional',
       label: 'MASIVO OCA',
     },
+    {
+      value: 'coordinador-ocasional',
+      label: 'COORDINADOR OCA',
+    },
   ];
 
   readonly catalogsResource = rxResource({
