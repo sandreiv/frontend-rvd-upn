@@ -49,6 +49,11 @@ import {
 import { canLeaveRegisteredWithoutActivityHours } from '../../model/professor-form.config';
 import { ActivityTree } from './components/activity-tree/activity-tree';
 import { ToastService } from '../../../../../core/service/toastService';
+import {
+  VarianteBotonTransicionEstado,
+  ordenarEstadosRechazoPrimero,
+  varianteBotonEstado,
+} from '../../../../../shared/models/acciones-estado-carga.model';
 import { findHoursMinimumViolation, hoursMinimumLimitMessage } from '../../model/hours-limit.model';
 
 interface ActivityCatalog {
@@ -382,8 +387,15 @@ export class ProfessorActivitiesModal {
       return [] as ProfessorLoadState[];
     }
 
-    return this.nextStatesResource.value();
+    return ordenarEstadosRechazoPrimero(
+      this.nextStatesResource.value(),
+      this.currentState()?.orden,
+    );
   });
+
+  varianteBotonEstado(estado: ProfessorLoadState): VarianteBotonTransicionEstado {
+    return varianteBotonEstado(this.currentState()?.orden, estado.orden);
+  }
 
   readonly isLoadingAssignedHours = computed(() => this.isLoadingInitialDetails());
 

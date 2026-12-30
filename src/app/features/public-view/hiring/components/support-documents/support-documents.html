@@ -374,7 +374,7 @@
               </td>
 
               <td class="px-4 py-4 text-center">
-                @if (canUpload(categoria)) {
+                @if (puedeCargar(categoria)) {
                   <input
                     #documentInput
                     type="file"
@@ -396,7 +396,7 @@
                   <span class="text-xs text-gray-400 dark:text-gray-500">
                     Solo consulta
                   </span>
-                } @else if (isCategoryApproved(categoria)) {
+                } @else if (categoriaAprobada(categoria)) {
                   <app-badge variant="success" size="xs" [dot]="true">
                     Aprobado
                   </app-badge>

@@ -42,79 +42,79 @@
 
   @if (selectedHiringRecord(); as record) {
 
-  <div
-    class="mt-4 flex flex-wrap items-center
+    <div
+      class="mt-4 flex flex-wrap items-center
            justify-end gap-3 border-t
            border-gray-100 pt-4
            dark:border-gray-800"
-  >
+    >
 
-    @if (stateTransitionBusy()) {
+      @if (stateTransitionBusy()) {
 
-      <span class="text-sm text-gray-500 dark:text-gray-400">
+        <span class="text-sm text-gray-500 dark:text-gray-400">
         Actualizando contratación...
       </span>
 
-    } @else if (nextStatesResource.isLoading()) {
+      } @else if (nextStatesResource.isLoading()) {
 
-      <span class="text-sm text-gray-500 dark:text-gray-400">
+        <span class="text-sm text-gray-500 dark:text-gray-400">
         Consultando acciones disponibles...
       </span>
 
-    } @else if (nextStatesResource.error()) {
+      } @else if (nextStatesResource.error()) {
 
-      <span class="text-sm text-error-600">
+        <span class="text-sm text-error-600">
         No fue posible consultar las acciones disponibles.
       </span>
 
-    } @else if (!record.puedeGestionar) {
+      } @else if (!record.puedeGestionar) {
 
-      <span
-        class="rounded-lg bg-gray-100
+        <span
+          class="rounded-lg bg-gray-100
                px-3 py-2 text-sm font-medium
                text-gray-600
                dark:bg-white/5 dark:text-gray-400"
-      >
+        >
         Solo consulta
       </span>
 
-    } @else if (nextStates().length === 0) {
+      } @else if (nextStates().length === 0) {
 
-      <span class="text-sm text-gray-500 dark:text-gray-400">
+        <span class="text-sm text-gray-500 dark:text-gray-400">
         No hay acciones disponibles.
         Verifica los documentos obligatorios.
       </span>
 
-    } @else {
-      <textarea
-        rows="1"
-        maxlength="500"
-        aria-label="Comentario opcional"
-        class="min-h-11 min-w-48 flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-hidden placeholder:text-gray-400 focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:placeholder:text-gray-500"
-        placeholder="Comentario opcional"
-        [value]="stateTransitionComment()"
-        [disabled]="stateTransitionDisabled()"
-        (input)="onStateTransitionCommentInput($event)"
-      ></textarea>
+      } @else {
+        <textarea
+          rows="1"
+          maxlength="500"
+          aria-label="Comentario opcional"
+          class="min-h-11 min-w-48 flex-1 resize-none rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-hidden placeholder:text-gray-400 focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:placeholder:text-gray-500"
+          placeholder="Comentario opcional"
+          [value]="stateTransitionComment()"
+          [disabled]="stateTransitionDisabled()"
+          (input)="onStateTransitionCommentInput($event)"
+        ></textarea>
 
-      <div class="ml-auto flex shrink-0 flex-wrap justify-end gap-3">
-        @for (state of nextStates(); track state.id) {
-          <app-button
-            type="button"
-            size="sm"
-            variant="primary"
-            [disabled]="stateTransitionDisabled()"
-            (btnClick)="onRequestStateTransition(state)"
-          >
-            {{ state.nombre }}
-          </app-button>
-        }
-      </div>
-    }
+        <div class="ml-auto flex shrink-0 flex-wrap justify-end gap-3">
+          @for (state of nextStates(); track state.id) {
+            <app-button
+              type="button"
+              size="sm"
+              [variant]="varianteBotonEstado(state)"
+              [disabled]="stateTransitionDisabled()"
+              (btnClick)="onRequestStateTransition(state)"
+            >
+              {{ state.nombre }}
+            </app-button>
+          }
+        </div>
+      }
 
-  </div>
+    </div>
 
-}
+  }
 
 </app-section-frame>
 
@@ -144,48 +144,42 @@
 
     } @else if (basicInformation(); as information) {
 
-      <div
-        class="grid grid-cols-1 items-start gap-5
-               xl:grid-cols-[37%_minmax(0,1fr)]"
-      >
-        <div class="min-w-0 flex flex-col gap-5">
+      <div class="flex flex-col gap-5">
+        <app-public-basic-information [information]="information" />
 
-          <app-public-basic-information
-            [information]="information"
-          />
+        <div
+          class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_38%]"
+        >
+          <div class="min-w-0">
+            <app-public-support-documents
+              [categories]="supportDocumentCategories()"
+              [documents]="supportDocuments()"
+              [loading]="supportDocumentsLoading()"
+              [error]="supportDocumentsLoadError()"
+              [expanded]="supportDocumentsExpanded()"
+              [uploading]="supportDocumentsUploading()"
+              [uploadProgress]="supportDocumentsUploadProgress()"
+              [downloadingFileId]="supportDocumentDownloadingFileId()"
+              [deleting]="supportDocumentDeletingFileId() !== null"
+              [readOnly]="documentEditsBlocked()"
+              (expandedChange)="onSupportDocumentsExpandedChange($event)"
+              (uploadRequested)="onUploadSupportDocuments($event)"
+              (viewRequested)="onViewSupportDocument($event)"
+              (downloadRequested)="onDownloadSupportDocument($event)"
+              (deleteRequested)="onRequestDeleteSupportDocument($event)"
+            />
+          </div>
 
+          <div class="min-w-0">
+            <app-public-activities
+              [activities]="activities()"
+              [loading]="activitiesLoading()"
+              [error]="activitiesLoadError()"
+              [expanded]="activitiesExpanded()"
+              (expandedChange)="onActivitiesExpandedChange($event)"
+            />
+          </div>
         </div>
-
-        <div class="min-w-0 flex flex-col gap-5">
-
-          <app-public-activities
-            [activities]="activities()"
-            [loading]="activitiesLoading()"
-            [error]="activitiesLoadError()"
-            [expanded]="activitiesExpanded()"
-            (expandedChange)="onActivitiesExpandedChange($event)"
-          />
-
-          <app-public-support-documents
-            [categories]="supportDocumentCategories()"
-            [documents]="supportDocuments()"
-            [loading]="supportDocumentsLoading()"
-            [error]="supportDocumentsLoadError()"
-            [expanded]="supportDocumentsExpanded()"
-            [uploading]="supportDocumentsUploading()"
-            [uploadProgress]="supportDocumentsUploadProgress()"
-            [downloadingFileId]="supportDocumentDownloadingFileId()"
-            [deleting]="supportDocumentDeletingFileId() !== null"
-            [readOnly]="documentEditsBlocked()"
-            (expandedChange)="onSupportDocumentsExpandedChange($event)"
-            (uploadRequested)="onUploadSupportDocuments($event)"
-            (viewRequested)="onViewSupportDocument($event)"
-            (downloadRequested)="onDownloadSupportDocument($event)"
-            (deleteRequested)="onRequestDeleteSupportDocument($event)"
-          />
-
-        </div>
-
       </div>
 
     }
@@ -239,7 +233,7 @@
       + '»? La contratación cambiará de estado según el flujo configurado.'
     "
 
-    variant="info"
+    [variant]="varianteModalTransicionPendiente()"
 
     [buttonText]="
       stateTransitionBusy()

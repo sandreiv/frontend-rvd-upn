@@ -14,6 +14,11 @@ import { CollapsibleSection } from '../../../../../shared/components/form/collap
 import { Button } from '../../../../../shared/ui/button/button';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { Modal } from '../../../../../shared/ui/modal/modal';
+import {
+  VarianteBotonTransicionEstado,
+  ordenarEstadosRechazoPrimero,
+  varianteBotonEstado,
+} from '../../../../../shared/models/acciones-estado-carga.model';
 import { formatSentenceValue } from '../../../../../shared/utils/normalized-text.util';
 import {
   ProfessorLoadItem,
@@ -133,13 +138,24 @@ export class ProfessorSummaryModal {
     defaultValue: [] as ProfessorLoadState[],
   });
 
+  readonly ordenEstadoActual = computed(
+    () => this.appliedState()?.orden ?? this.professor()?.estadoCarga?.orden ?? null,
+  );
+
   readonly nextStates = computed(() => {
     if (this.nextStatesResource.isLoading()) {
       return [] as ProfessorLoadState[];
     }
 
-    return this.nextStatesResource.value();
+    return ordenarEstadosRechazoPrimero(
+      this.nextStatesResource.value(),
+      this.ordenEstadoActual(),
+    );
   });
+
+  varianteBotonEstado(estado: ProfessorLoadState): VarianteBotonTransicionEstado {
+    return varianteBotonEstado(this.ordenEstadoActual(), estado.orden);
+  }
 
   constructor() {
     effect(() => {

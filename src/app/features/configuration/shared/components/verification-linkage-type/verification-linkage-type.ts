@@ -13,12 +13,16 @@ import { firstValueFrom } from 'rxjs';
 import { forNext } from '../../../../../core/utils/for-next.function';
 import { Checkbox } from '../../../../../shared/components/form/input/checkbox';
 import { FloatingActionBar } from '../../../../../shared/ui/floating-action-bar/floating-action-bar';
-import {
-  FloatingActionItem,
-  FloatingActionTone,
-} from '../../../../../shared/ui/floating-action-bar/floating-action-bar.types';
+import { FloatingActionItem } from '../../../../../shared/ui/floating-action-bar/floating-action-bar.types';
 import { Icon } from '../../../../../shared/ui/icon/icon';
+import { NewModalVariantName } from '../../../../../shared/ui/icon/icons';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
+import {
+  esTransicionRetroceso,
+  ordenarEstadosRechazoPrimero,
+  tonoBarraFlotanteEstado,
+  varianteModalConfirmacionEstado,
+} from '../../../../../shared/models/acciones-estado-carga.model';
 import { TabBar } from '../../../../../shared/ui/tab-bar/tab-bar';
 import { TabBarId, TabBarItem } from '../../../../../shared/ui/tab-bar/tab-bar.types';
 import { DeanVerificationService } from '../../../dean-verification/data/dean-verification.service';
@@ -51,7 +55,6 @@ const DEFAULT_FALLBACK_STATE_LABEL = 'Cambiar estado';
 const PROCESSING_ACTION_LABEL = 'Procesando...';
 const SINGULAR_PROFESSOR_LABEL = 'docente';
 const PLURAL_PROFESSOR_LABEL = 'docentes';
-const DEFAULT_FLOATING_ACTION_TONE: FloatingActionTone = 'primary';
 
 @Component({
   selector: 'app-verification-linkage-type',
@@ -203,21 +206,47 @@ export class VerificationLinkageType {
     );
   });
 
-  readonly commonNextStates = computed<ProfessorLoadState[]>(() =>
-    intersectNextStates(this.selectedProfessors()),
+  readonly ordenEstadoReferencia = computed<string | null>(
+    () => this.selectedProfessors()[0]?.estadoCarga?.orden ?? null,
   );
 
-  readonly floatingActions = computed<FloatingActionItem[]>(() =>
-    this.commonNextStates()
-      .filter((state): state is ProfessorLoadState & { id: number } => state.id != null)
-      .map((state) => ({
-        id: String(state.id),
-        label: this.isSubmittingBulk()
-          ? PROCESSING_ACTION_LABEL
-          : state.nombre?.trim() || DEFAULT_FALLBACK_STATE_LABEL,
-        tone: DEFAULT_FLOATING_ACTION_TONE,
-        disabled: this.isSubmittingBulk(),
-      })),
+  readonly commonNextStates = computed<ProfessorLoadState[]>(() =>
+    ordenarEstadosRechazoPrimero(
+      intersectNextStates(this.selectedProfessors()),
+      this.ordenEstadoReferencia(),
+    ),
+  );
+
+  readonly floatingActions = computed<FloatingActionItem[]>(() => {
+    const seleccionados = this.selectedProfessors();
+
+    return this.commonNextStates()
+      .filter((estado): estado is ProfessorLoadState & { id: number } => estado.id != null)
+      .map((estado) => {
+        const todosRetroceso =
+          seleccionados.length > 0 &&
+          seleccionados.every((docente) =>
+            esTransicionRetroceso(docente.estadoCarga?.orden, estado.orden),
+          );
+
+        return {
+          id: String(estado.id),
+          label: this.isSubmittingBulk()
+            ? PROCESSING_ACTION_LABEL
+            : estado.nombre?.trim() || DEFAULT_FALLBACK_STATE_LABEL,
+          tone: todosRetroceso
+            ? 'danger'
+            : tonoBarraFlotanteEstado(this.ordenEstadoReferencia(), estado.orden),
+          disabled: this.isSubmittingBulk(),
+        };
+      });
+  });
+
+  readonly varianteModalConfirmacion = computed<NewModalVariantName>(() =>
+    varianteModalConfirmacionEstado(
+      this.ordenEstadoReferencia(),
+      this.pendingBulkState()?.orden,
+    ),
   );
 
   readonly supportsBulkActions = computed(

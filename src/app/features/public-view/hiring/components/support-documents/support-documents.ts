@@ -10,7 +10,7 @@ import { CollapsibleSection } from '../../../../../shared/components/form/collap
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { Badge } from '../../../../../shared/ui/badge/badge';
 import {
-  MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY,
+  MAX_SOPORTES_VIGENTES_POR_TIPO,
   canPreviewSupportDocument,
   formatSupportDocumentDate,
   formatSupportDocumentSize,
@@ -142,15 +142,15 @@ export class SupportDocuments {
     return !this.readOnly() && archivo.pendiente;
   }
 
-  canUpload(categoria: SupportDocumentRow): boolean {
+  puedeCargar(categoria: SupportDocumentRow): boolean {
     return (
       categoria.habilitada &&
       !this.readOnly() &&
-      categoria.archivosVigentes.length < MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY
+      categoria.archivosVigentes.length < MAX_SOPORTES_VIGENTES_POR_TIPO
     );
   }
 
-  isCategoryApproved(categoria: SupportDocumentRow): boolean {
+  categoriaAprobada(categoria: SupportDocumentRow): boolean {
     return (
       categoria.archivosVigentes.length > 0 &&
       categoria.archivosVigentes.every((archivo) => archivo.aprobado)
@@ -165,7 +165,7 @@ export class SupportDocuments {
     const input = event.target as HTMLInputElement;
     const archivos = Array.from(input.files ?? []).slice(
       0,
-      MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY,
+      MAX_SOPORTES_VIGENTES_POR_TIPO,
     );
     input.value = '';
 
@@ -180,7 +180,7 @@ export class SupportDocuments {
 
     const categoria = this.rows().find((fila) => fila.codigo === codigoCategoria);
 
-    if (!categoria || !this.canUpload(categoria)) {
+    if (!categoria || !this.puedeCargar(categoria)) {
       return;
     }
 

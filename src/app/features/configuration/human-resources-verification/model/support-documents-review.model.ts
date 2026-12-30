@@ -1,3 +1,8 @@
+import {
+  VarianteBotonTransicionEstado,
+  esTransicionRetroceso,
+  varianteBotonEstado,
+} from '../../../../shared/models/acciones-estado-carga.model';
 import { ProfessorLoadState } from '../../professor-preload/model/professor-load.model';
 
 export interface ReviewSupportDocumentsRequest {
@@ -16,7 +21,7 @@ export interface ReviewStateAction {
   id: number;
   label: string;
   isRejection: boolean;
-  variant: 'primary' | 'error';
+  variant: VarianteBotonTransicionEstado;
   disabled: boolean;
 }
 
@@ -30,29 +35,6 @@ export interface ReviewActionContext {
 }
 
 const DEFAULT_ACTION_LABEL = 'Continuar';
-const RADIX_DECIMAL = 10;
-
-export function parseStateOrder(
-  orden: string | null | undefined,
-): number | null {
-  if (orden == null || !orden.trim()) {
-    return null;
-  }
-
-  const parsed = Number.parseInt(orden.trim(), RADIX_DECIMAL);
-
-  return Number.isNaN(parsed) ? null : parsed;
-}
-
-export function isBackwardTransition(
-  currentOrder: string | null | undefined,
-  destinationOrder: string | null | undefined,
-): boolean {
-  const actual = parseStateOrder(currentOrder);
-  const destino = parseStateOrder(destinationOrder);
-
-  return actual !== null && destino !== null && destino < actual;
-}
 
 export function buildReviewStateActions(
   context: ReviewActionContext,
@@ -65,7 +47,7 @@ export function buildReviewStateActions(
     )
     .map(state => {
 
-      const isRejection = isBackwardTransition(
+      const isRejection = esTransicionRetroceso(
         context.currentOrder,
         state.orden,
       );
@@ -89,9 +71,7 @@ export function buildReviewStateActions(
           state.descripcion?.trim() ||
           DEFAULT_ACTION_LABEL,
         isRejection,
-        variant: isRejection
-          ? ('error' as const)
-          : ('primary' as const),
+        variant: varianteBotonEstado(context.currentOrder, state.orden),
         disabled: !canExecute,
       };
     })

@@ -194,6 +194,7 @@
         @for (state of nextStates(); track state.id) {
           <app-button
             type="button"
+            [variant]="varianteBotonEstado(state)"
             [disabled]="approvingStateId() != null"
             (btnClick)="approveLoad(state)"
           >

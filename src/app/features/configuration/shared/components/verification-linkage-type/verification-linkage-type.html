@@ -146,7 +146,7 @@
 
 <app-new-modal
   [isOpen]="pendingBulkState() != null"
-  variant="info"
+  [variant]="varianteModalConfirmacion()"
   [title]="confirmModalTitle()"
   [message]="confirmModalMessage()"
   buttonText="Confirmar"

@@ -18,7 +18,14 @@ import {
 import { DocumentPreview } from '../../../../../shared/components/form/document-preview/document-preview';
 import { SectionFrame } from '../../../../../shared/ui/section-frame/section-frame';
 import { NewModal } from '../../../../../shared/ui/new-modal/new-modal';
+import { NewModalVariantName } from '../../../../../shared/ui/icon/icons';
 import { Button } from '../../../../../shared/ui/button/button';
+import {
+  VarianteBotonTransicionEstado,
+  ordenarEstadosRechazoPrimero,
+  varianteBotonEstado,
+  varianteModalConfirmacionEstado,
+} from '../../../../../shared/models/acciones-estado-carga.model';
 
 import { HiringTable } from '../../components/hiring-table/hiring-table';
 import { BasicInformation } from '../../components/basic-information/basic-information';
@@ -31,7 +38,7 @@ import {
 
 import { HiringService } from '../../data/hiring.service';
 import {
-  MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY,
+  MAX_SOPORTES_VIGENTES_POR_TIPO,
   expectedPreviewMimeType,
   triggerBrowserFileDownload,
 } from '../../../../../shared/models/support-document-files.model';
@@ -151,7 +158,7 @@ export class Hiring {
 
   readonly activitiesLoadError = signal(false);
 
-  readonly activitiesExpanded = signal(false);
+  readonly activitiesExpanded = signal(true);
 
   private readonly activitiesLoadedForId = signal<number | null>(null);
 
@@ -167,7 +174,7 @@ export class Hiring {
 
   readonly supportDocumentsLoadError = signal(false);
 
-  readonly supportDocumentsExpanded = signal(false);
+  readonly supportDocumentsExpanded = signal(true);
 
   readonly supportDocumentsUploading = signal(false);
 
@@ -235,11 +242,25 @@ export class Hiring {
 
     const states = this.nextStatesResource.hasValue() ? this.nextStatesResource.value() : [];
 
-    return [...states].sort(
-      (a, b) =>
-        (Number.parseInt(a.orden ?? '', 10) || 0) - (Number.parseInt(b.orden ?? '', 10) || 0),
+    return ordenarEstadosRechazoPrimero(
+      states,
+      this.selectedHiringRecord()?.ordenEstado,
     );
   });
+
+  readonly varianteModalTransicionPendiente = computed<NewModalVariantName>(() =>
+    varianteModalConfirmacionEstado(
+      this.selectedHiringRecord()?.ordenEstado,
+      this.stateTransitionPending()?.state.orden,
+    ),
+  );
+
+  varianteBotonEstado(estado: PublicNextState): VarianteBotonTransicionEstado {
+    return varianteBotonEstado(
+      this.selectedHiringRecord()?.ordenEstado,
+      estado.orden,
+    );
+  }
 
   // ==========================================
   // VISOR DE DOCUMENTOS
@@ -326,7 +347,7 @@ export class Hiring {
 
     // Restablecer actividades.
 
-    this.activitiesExpanded.set(false);
+    this.activitiesExpanded.set(record !== null);
     this.activities.set(null);
     this.activitiesLoadError.set(false);
     this.activitiesLoading.set(false);
@@ -336,7 +357,7 @@ export class Hiring {
 
     this.supportDocumentsRequestSequence++;
 
-    this.supportDocumentsExpanded.set(false);
+    this.supportDocumentsExpanded.set(record !== null);
     this.supportDocuments.set(null);
     this.supportDocumentCategories.set([]);
     this.supportDocumentsLoading.set(false);
@@ -361,11 +382,19 @@ export class Hiring {
       return;
     }
 
+    await Promise.all([
+      this.cargarInformacionBasica(record.idCargaDocente, requestId),
+      this.loadActivities(record.idCargaDocente),
+      this.loadSupportDocuments(record.idCargaDocente),
+    ]);
+  }
+
+  private async cargarInformacionBasica(idCargaDocente: number, requestId: number): Promise<void> {
     this.isLoadingBasicInformation.set(true);
 
     try {
       const information = await firstValueFrom(
-        this.hiringService.getBasicInformation(record.idCargaDocente),
+        this.hiringService.getBasicInformation(idCargaDocente),
       );
 
       if (requestId === this.hiringSelectionRequestId) {
@@ -625,7 +654,7 @@ export class Hiring {
 
     const requestSequence = this.supportDocumentsRequestSequence;
 
-    const archivos = request.archivos.slice(0, MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY);
+    const archivos = request.archivos.slice(0, MAX_SOPORTES_VIGENTES_POR_TIPO);
     const { codigoCategoria } = request;
 
     const isCurrentRequest = () =>
