@@ -306,7 +306,7 @@ export class SupportDocumentsReview {
         missingNotes:
         this.missingNotes(),
     });
-   });;
+  });
 
   readonly confirmationMessage = computed(() => {
     const action = this.pendingAction();

@@ -1,3 +1,5 @@
+export const MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY = 1;
+
 export const PREVIEWABLE_DOCUMENT_MIME_BY_EXTENSION: Readonly<
   Record<string, string>
 > = {

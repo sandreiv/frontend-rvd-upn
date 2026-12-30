@@ -380,16 +380,13 @@
 
                                 </label>
 
-                                } @else if (file.observacion) {
-
-                                <p
-                                    class="mt-2 whitespace-pre-wrap break-words
-                                        text-xs text-gray-600 dark:text-gray-300"
-                                >
+                                } @else if (file.observacion?.trim(); as observacion) {
+                                  <p
+                                    class="mt-2 whitespace-pre-wrap break-words text-xs text-gray-600 dark:text-gray-300"
+                                  >
                                     <strong>Observación de TH · </strong>
-                                    {{ file.observacion }}
-                                </p>
-
+                                    {{ observacion }}
+                                  </p>
                                 }
 
 
@@ -564,6 +561,15 @@
                                           }}
                                         </button>
                                       </div>
+
+                                      @if (file.observacion?.trim(); as observacion) {
+                                        <p
+                                          class="mt-2 whitespace-pre-wrap break-words rounded-lg border border-error-200/70 bg-error-50/50 p-2 text-xs text-error-800 dark:border-error-500/20 dark:bg-error-500/10 dark:text-error-200"
+                                        >
+                                          <strong>Observación de TH · </strong>
+                                          {{ observacion }}
+                                        </p>
+                                      }
                                     </div>
                                   </li>
                                 }

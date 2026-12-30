@@ -84,7 +84,7 @@
                 }}
               </strong>
               @if (!readOnly()) {
-                Debes adjuntar al menos un archivo vigente en cada uno antes de continuar.
+                Debes adjuntar el archivo vigente en cada uno antes de continuar.
               }
             </p>
 
@@ -104,6 +104,20 @@
       </div>
     }
 
+    @if (!readOnly()) {
+      <div
+        class="flex items-start gap-2.5 rounded-xl border border-brand-200/70 bg-brand-50/60 px-4 py-3 text-xs leading-relaxed text-brand-800 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-200"
+      >
+        <span class="mt-0.5 shrink-0 text-brand-600 dark:text-brand-400">
+          <app-icon name="infoCircle" size="xs" />
+        </span>
+        <p>
+          <strong>Un solo archivo por tipo documental:</strong>
+          si un requisito se acredita con varios soportes, unifíquelos en un único documento (por ejemplo, un solo PDF) antes de cargarlo.
+        </p>
+      </div>
+    }
+
     <div
       class="max-w-full overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10"
     >
@@ -120,13 +134,13 @@
               scope="col"
               class="w-[42%] px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
             >
-              Archivos registrados
+              Archivo registrado
             </th>
             <th
               scope="col"
               class="w-[10%] px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
             >
-              Vigentes
+              Vigente
             </th>
             <th
               scope="col"
@@ -232,18 +246,13 @@
                             }
                           </div>
 
-                          @if (archivo.observacion) {
-
+                          @if (archivo.observacion?.trim(); as observacion) {
                             <p
-                              class="mt-2 whitespace-pre-wrap break-words
-                                    rounded-lg bg-gray-50 p-2 text-xs
-                                    text-gray-700 dark:bg-white/5
-                                    dark:text-gray-300"
+                              class="mt-2 whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-2 text-xs text-gray-700 dark:bg-white/5 dark:text-gray-300"
                             >
                               <strong>Observación de TH · </strong>
-                              {{ archivo.observacion }}
+                              {{ observacion }}
                             </p>
-
                           }
 
                         </div>
@@ -321,6 +330,15 @@
                                 }}
                               </button>
                             </div>
+
+                            @if (archivo.observacion?.trim(); as observacion) {
+                              <p
+                                class="mt-2 whitespace-pre-wrap break-words rounded-lg border border-error-200/70 bg-white/80 p-2 text-xs text-error-800 dark:border-error-500/20 dark:bg-white/5 dark:text-error-200"
+                              >
+                                <strong>Observación de TH · </strong>
+                                {{ observacion }}
+                              </p>
+                            }
                           </div>
                         </li>
                       }
@@ -356,28 +374,35 @@
               </td>
 
               <td class="px-4 py-4 text-center">
-                @if (categoria.habilitada && !readOnly()) {
+                @if (canUpload(categoria)) {
                   <input
                     #documentInput
                     type="file"
-                    multiple
                     class="sr-only"
                     [disabled]="uploading() || deleting()"
-                    [attr.aria-label]="'Seleccionar archivos para ' + categoria.nombre"
+                    [attr.aria-label]="'Seleccionar archivo para ' + categoria.nombre"
                     (change)="onFilesSelected($event, categoria.codigo)"
                   />
 
                   <button
                     type="button"
                     class="inline-flex items-center justify-center rounded-lg bg-brand-500 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
-                    [disabled]="uploading()"
+                    [disabled]="uploading() || deleting()"
                     (click)="documentInput.click()"
                   >
-                    {{ uploading() ? 'Procesando...' : 'Agregar archivos' }}
+                    {{ uploading() ? 'Procesando...' : 'Cargar archivo' }}
                   </button>
-                } @else {
+                } @else if (!categoria.habilitada || readOnly()) {
                   <span class="text-xs text-gray-400 dark:text-gray-500">
                     Solo consulta
+                  </span>
+                } @else if (isCategoryApproved(categoria)) {
+                  <app-badge variant="success" size="xs" [dot]="true">
+                    Aprobado
+                  </app-badge>
+                } @else {
+                  <span class="text-xs text-gray-500 dark:text-gray-400">
+                    Elimine para reemplazar
                   </span>
                 }
               </td>

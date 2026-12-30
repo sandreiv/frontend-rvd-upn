@@ -31,6 +31,7 @@ import {
 
 import { HiringService } from '../../data/hiring.service';
 import {
+  MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY,
   expectedPreviewMimeType,
   triggerBrowserFileDownload,
 } from '../../../../../shared/models/support-document-files.model';
@@ -46,7 +47,6 @@ import {
   PublicLoadStateTransition,
 } from '../../model/hiring.model';
 
-const SUPPORT_DOCUMENT_UPLOAD_BATCH_SIZE = 10;
 const OBJECT_URL_REVOKE_DELAY_MS = 30000;
 
 @Component({
@@ -625,40 +625,27 @@ export class Hiring {
 
     const requestSequence = this.supportDocumentsRequestSequence;
 
-    const { codigoCategoria, archivos } = request;
-
-    let archivosGuardados = 0;
+    const archivos = request.archivos.slice(0, MAX_ACTIVE_SUPPORT_DOCUMENTS_PER_CATEGORY);
+    const { codigoCategoria } = request;
 
     const isCurrentRequest = () =>
       requestSequence === this.supportDocumentsRequestSequence &&
       this.selectedHiringRecord()?.idCargaDocente === idCargaDocente;
 
     this.supportDocumentsUploading.set(true);
-
-    this.supportDocumentsUploadProgress.set(`0 de ${archivos.length} archivos guardados`);
+    this.supportDocumentsUploadProgress.set('Guardando archivo...');
 
     try {
-      for (let index = 0; index < archivos.length; index += SUPPORT_DOCUMENT_UPLOAD_BATCH_SIZE) {
-        const lote = archivos.slice(index, index + SUPPORT_DOCUMENT_UPLOAD_BATCH_SIZE);
+      const resultado = await firstValueFrom(
+        this.hiringService.uploadSupportDocuments(idCargaDocente, codigoCategoria, archivos),
+      );
 
-        const resultado = await firstValueFrom(
-          this.hiringService.uploadSupportDocuments(idCargaDocente, codigoCategoria, lote),
-        );
-
-        archivosGuardados += lote.length;
-
-        if (!isCurrentRequest()) {
-          return;
-        }
-
-        this.supportDocuments.set(resultado);
-
-        this.supportDocumentsLoadedForId.set(idCargaDocente);
-
-        this.supportDocumentsUploadProgress.set(
-          `${archivosGuardados} de ${archivos.length} archivos guardados`,
-        );
+      if (!isCurrentRequest()) {
+        return;
       }
+
+      this.supportDocuments.set(resultado);
+      this.supportDocumentsLoadedForId.set(idCargaDocente);
     } catch {
       if (isCurrentRequest()) {
         try {
